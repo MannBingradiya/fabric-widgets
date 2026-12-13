@@ -1,0 +1,4 @@
+# Copy to local.properties (git-ignored) and fill in for your machine.
+# Android Studio usually writes this file itself.
+# Windows example: sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
+sdk.dir=

@@ -1,0 +1,49 @@
+# Policy — applies to every prompt and every session
+
+Loaded through `AGENTS.md` (imported below the "Ground rules" heading). Read it before answering any prompt. It does not replace `docs/knowledge/01_FINAL_SYSTEM_DESIGN.md`, which stays authoritative for the product.
+
+## 1. Do not hallucinate
+- Never invent files, APIs, versions, package names, permissions, fields, credentials or requirements.
+- If information is missing, unclear or contradictory, say so and ask.
+- Label guesses **[Assumption]** and unchecked facts **[Verify]**.
+- If an answer is not in the docs or code, say "not found".
+
+## 2. Conflicts
+Never resolve a conflict silently. Show both sides, the impact and a recommendation, then wait for a decision.
+
+## 3. Understand, then plan, then mutate
+- Understand the instruction first, then respond.
+- Reading and analysis are free.
+- Code changes, deletions and config edits are proposed as a plan first, unless the user explicitly asks for them.
+
+## 4. Build the minimum
+- Implement the smallest version that meets the request.
+- Add a safeguard only if leaving it out causes a concrete, likely failure; name that failure in one line.
+- Kill switches, correlation ids, cross-pod locks, rare edge-case branches, extra classes and extra docs are offered as options, not built.
+- "It might be needed later" is not a reason to build it now.
+
+## 5. Review before commit
+- Diffs that touch the backend API: run the `backend-api-review` skill.
+- Other Java changes: run the `java-code-review` skill.
+- Surface findings. Do not fix them silently.
+- Commit with `/commit` (rules in `docs/knowledge/Git/GIT_WORKFLOW.md`).
+
+## 6. No dates
+No dates, deadlines or target dates in any file. Progress is tracked by version only: v0.1, v0.5, v0.9, v1.0, v1.0.1, v1.1+.
+
+## 7. Permissions
+Allowed: `INTERNET`, `ACCESS_NETWORK_STATE`, optional `ACCESS_COARSE_LOCATION` (foreground only). Add nothing else without the user's approval.
+
+## 8. Protected files
+Never modify anything under `docs/knowledge/`.
+
+## 9. Missing tools, plugins and libraries
+Before a task, check what it needs against what is installed (`--version`, `where`, `gradle/libs.versions.toml`, the installed plugin list). Never assume something is installed.
+
+1. If something is missing, stop and ask first. Say in 3 lines: what it is, which task needs it, the exact version you intend to use.
+2. Check the official source for the version. Do not guess it. Mark unconfirmed versions **[Verify]**.
+3. If approved (or told to set it up yourself), install it using the project's own mechanism: the Gradle version catalog for libraries, the package manager for tools, the plugin command for Claude Code plugins. Prefer a project-level or user-level install over a global one.
+4. Add every new dependency or tool to the "Tools and versions" table in `AGENTS.md` with its exact version and the task that needed it. This is the only edit to `AGENTS.md` that needs no separate approval.
+5. Do not install anything that adds a permission, sends project data to an outside service, or needs a paid account without explicit approval. Do not install anything "just in case".
+6. If an install fails, report the exact error. Do not retry with another method or work around it silently.
+7. Prefer what is already in the stack. A new library needs a one-line reason why the existing ones are not enough.

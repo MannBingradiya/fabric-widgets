@@ -1,0 +1,28 @@
+*.iml
+.gradle
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Signing keys
+*.jks
+*.keystore
+keystore.properties
+
+# Env files (templates stay tracked)
+.env
+.env.*
+!.env.example
+
+# Play / Google service-account JSON
+*service-account*.json
+*service_account*.json
+play-*.json
+
+# Claude Code local settings
+.claude/settings.local.json
