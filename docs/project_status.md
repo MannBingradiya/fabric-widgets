@@ -13,21 +13,21 @@ A production-ready Android app with realistic Linen and Denim fabric widgets (22
 - Docs: Architecture, style guide, this status file.
 - Env template: `local.properties.example`.
 - GitHub issue/PR templates; `.gitignore` covers secrets.
-- Local git repo for the Android app with `main`, `dev`, `prod`.
+- Android repo on GitHub (`MannBingradiya/fabric-widgets`, private) with `main`, `dev`, `prod`; issue-based branch flow in use.
 - GitHub CLI 2.106.1 installed.
-- SDK levels set to compile 37 / target 36 / min 31 (branch `chore/sdk-levels`, pending merge). Build, lint and unit tests pass.
+- SDK levels set to compile 37 / target 36 / min 31 (issue #1, pending merge). Build, lint and unit tests pass.
 
 ## Current version
 v0.1 — Foundation, started. No feature code yet.
 
 ## Next steps (v0.1)
-1. Connect the GitHub remote and set up the issue-based branch flow.
-2. Align the JDK and Kotlin versions (`AGENTS.md` tools table).
-3. F1: create the 7 modules with Hilt, Compose, Room (schema export), kotlinx.serialization and WorkManager.
-4. F2: CI (build, unit tests, lint) and version catalog entries.
-5. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
-6. F4: spikes S1–S8, each with a written result.
-7. Start texture photography and the licence ledger; Play account approval in progress.
+1. Align the JDK and Kotlin versions (`AGENTS.md` tools table).
+2. F1: create the 7 modules with Hilt, Compose, Room (schema export), kotlinx.serialization and WorkManager.
+3. F2: CI (build, unit tests, lint) and version catalog entries.
+4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
+5. F4: spikes S1–S8, each with a written result.
+6. Start texture photography and the licence ledger; Play account approval in progress.
+7. Optional: GitHub branch protection rulesets for `main`, `dev`, `prod` (GIT_WORKFLOW §7).
 
 ## Open decisions
 - Weather provider and backend hosting.

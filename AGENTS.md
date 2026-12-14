@@ -16,7 +16,7 @@ The full policy is in `POLICY_FILES.md` and applies to every prompt:
 Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
 
 ## Project context
-- Repos: `fabric-widgets` (this Android repo; local-only until the GitHub remote is connected). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
+- Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
 - 7 Gradle modules (target, per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. Only `:app` exists today.
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
