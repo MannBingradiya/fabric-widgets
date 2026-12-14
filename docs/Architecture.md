@@ -93,7 +93,7 @@ Spring Boot, separate repo (05).
 | v1.1+ | Capability waves (155 definitions), each with its own feature spec |
 
 ## 11. Open items
-1. SDK levels in code (37/37/36) must change to 36/36/31 (decided; pending `chore/` branch).
+1. SDK levels: compile 37 / target 36 / min 31 (decided). This differs from 01 §3 (compileSdk 36) because `core-ktx` 1.19.1 requires compileSdk 37. targetSdk 36 still governs Android 16 behaviour.
 2. Package name `com.widgets.widgetsapp` (code) vs proposed `com.loomwidgets.app`: decide before the first Play upload.
 3. Weather provider and backend hosting not decided.
 4. Raw purchase-token storage (DATABASE_DESIGN §7).
