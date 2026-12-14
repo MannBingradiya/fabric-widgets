@@ -65,7 +65,7 @@ One engine bakes cloth into a bitmap at exact pixel size and serves both preview
 - **Billing** (01 §12): launch flow → **client acknowledges immediately** and unlocks locally → when online, `POST /api/v1/billing/verify` → server verifies, dedupes by SHA-256 of the token, acknowledges idempotently, returns an ES256-signed entitlement → re-verify at most daily → on refund, lock Pro but keep settings. All gating goes through `EntitlementPolicy`.
 
 ## 8. Backend (`fabric-backend`)
-Spring Boot, separate repo (05).
+Spring Boot, separate repo (05). It is built separately, from scratch, and does not exist yet. The app connects to it later through `core-network` (Retrofit) once the endpoints are live; until then the app works offline-first without it.
 - `GET /api/v1/weather?lat&lon` or `?q`: coordinates rounded to 1 decimal; in-memory cache; fresh TTL 20 min and stale-on-error up to 3 h [Proposal]; single-flight per key; returns `usEpaIndex` and `pm25`.
 - `POST /api/v1/billing/verify`; optional `GET /api/v1/billing/status`.
 - Rate limits [Proposal]: 30/h per install, 300/h per IP.

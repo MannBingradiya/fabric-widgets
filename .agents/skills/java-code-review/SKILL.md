@@ -32,7 +32,7 @@ Review the staged or branch diff. Report findings; do not fix them silently. If 
 
 **Minimum build**
 - No speculative abstractions, unused classes, kill switches or extra config the task did not ask for (POLICY_FILES.md §4).
-- No new dependency without a recorded reason and an AGENTS.md row (POLICY_FILES.md §9).
+- No new dependency without a recorded reason and an AGENTS.md row (POLICY_FILES.md §10).
 
 **Tests**
 - Changed logic has unit tests. Repository changes have integration tests against PostgreSQL where the project has them.

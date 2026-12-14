@@ -16,7 +16,7 @@ The full policy is in `POLICY_FILES.md` and applies to every prompt:
 Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
 
 ## Project context
-- Repos: `fabric-widgets` (this Android repo) and `fabric-backend` (Spring Boot, sibling folder `../fabric-backend`). Both are local-only for now (no remote).
+- Repos: `fabric-widgets` (this Android repo; local-only until the GitHub remote is connected). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
 - 7 Gradle modules (target, per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. Only `:app` exists today.
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
@@ -47,7 +47,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | KSP | not added | 2.3.x [Verify] | |
 | Spring Boot | backend not created | 4.2.0 | |
 | Java (backend) | 21.0.11 installed | 25 | Java 25 not installed |
-| PostgreSQL | Docker image `postgres:18.7` (tag exists on Docker Hub; not pulled) | 18.7 | Local dev only (`../fabric-backend/docker-compose.yml`) |
+| PostgreSQL | not set up (backend starts fresh) | 18.7 | Docker image `postgres:18.7` exists on Docker Hub; local dev only |
 | Flyway | not added | managed by Spring Boot | |
 | Docker | 29.9.3 | | Backend and local DB only |
 | git | 2.47.1 | | |
@@ -64,7 +64,7 @@ The full policy is in `docs/knowledge/Git/GIT_WORKFLOW.md`. Commit with `/commit
 - Never commit keystores, `local.properties`, `.env*`, service-account JSON or secrets.
 
 ## Docker scope
-Docker is for the backend and local PostgreSQL only (`../fabric-backend/docker-compose.yml`). Never use it for Android builds.
+Docker is for the backend and local PostgreSQL only (in the backend repo, once it exists). Never use it for Android builds.
 
 ## Documentation index (read before answering)
 | Topic | File |
@@ -81,14 +81,21 @@ Docker is for the backend and local PostgreSQL only (`../fabric-backend/docker-c
 | Git and commits | `docs/knowledge/Git/GIT_WORKFLOW.md` |
 | Visual design | `docs/design/STYLE_GUIDE.md` |
 | Current progress | `docs/project_status.md` |
-| Built features | `docs/features/<feature>.md` |
+| Built features and modules (how they are used, workflows) | `docs/features/<name>.md`, then skill `feature-<name>` |
 
 ## Docs maintenance
-Whenever requirements or features change, update `docs/features/<feature>.md` (only for features that are built), `docs/Architecture.md` and `docs/project_status.md` in the same PR. Never edit `docs/knowledge/`.
+Whenever requirements or features change, update `docs/features/<name>.md`, its `feature-<name>` skill, `docs/Architecture.md` and `docs/project_status.md` in the same PR. Never edit `docs/knowledge/`.
+
+## Feature docs and feature skills
+`docs/features/` is the source for one skill per built feature or module, so each feature's usage and workflows are easy to find.
+- When a feature or module is built, write `docs/features/<name>.md` with: purpose; module(s) and key files; public entry points (classes, screens, providers, endpoints); main workflows step by step; data and permissions used; tests; known limits.
+- In the same PR, generate `.agents/skills/feature-<name>/SKILL.md` from that doc: frontmatter `name` and a `description` saying when to use it, then the key files, the workflows, and a link back to the doc. The doc is the truth; the skill is a short index into it.
+- No doc or skill for a feature that is not built yet.
 
 ## Skills (`.agents/skills/`, linked as `.claude/skills`)
 - `backend-api-review` — review diffs that touch backend endpoints, DTOs or error shapes.
 - `java-code-review` — review other Java changes.
 - `new-widget` — the checklist for adding a widget definition end to end.
+- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md` (none yet).
 
-Add a new skill only after the same instruction has been given three times.
+Add any other new skill only after the same instruction has been given three times. Feature skills are exempt from this rule.
