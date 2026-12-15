@@ -37,7 +37,10 @@ Allowed: `INTERNET`, `ACCESS_NETWORK_STATE`, optional `ACCESS_COARSE_LOCATION` (
 ## 8. Protected files
 Never modify anything under `docs/knowledge/`.
 
-## 9. Missing tools, plugins and libraries
+## 9. Feature docs and feature skills
+When a feature or module is built, write `docs/features/<name>.md` and generate its `feature-<name>` skill from it in the same PR (format in `AGENTS.md`). Keep both current when the feature changes. Feature skills are exempt from the "same instruction three times" rule for new skills.
+
+## 10. Missing tools, plugins and libraries
 Before a task, check what it needs against what is installed (`--version`, `where`, `gradle/libs.versions.toml`, the installed plugin list). Never assume something is installed.
 
 1. If something is missing, stop and ask first. Say in 3 lines: what it is, which task needs it, the exact version you intend to use.

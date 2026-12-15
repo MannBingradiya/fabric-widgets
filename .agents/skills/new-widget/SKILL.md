@@ -28,6 +28,6 @@ Sources: `docs/knowledge/03_WIDGET_CATALOGUE.md`, `01_FINAL_SYSTEM_DESIGN.md` §
 Registry test; validator and clamp tests; golden bake for Linen/Denim × Light/Dark at each supported size; contrast guard; persistence across process death; resize; removal cleanup; offline and permission-denied states.
 
 ## After
-- Create or update `docs/features/<family>.md`, and update `docs/project_status.md` (and `docs/Architecture.md` if the structure changed).
+- Create or update `docs/features/<family>.md`, then generate or refresh the `feature-<family>` skill from it (format in `AGENTS.md`, "Feature docs and feature skills"). Update `docs/project_status.md` (and `docs/Architecture.md` if the structure changed).
 - New texture, font or icon asset: add a licence-ledger row in the same commit.
 - Commit with `/commit` on a `feature/<issue#>-<slug>` branch.
