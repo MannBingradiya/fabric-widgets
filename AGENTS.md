@@ -53,6 +53,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | git | 2.47.1 | | |
 | GitHub CLI (`gh`) | 2.106.1 | | Installed for issue/PR workflow (user scope, winget) |
 | Python | 3.11.7 | 3 + Pillow/NumPy | Texture pipeline; Pillow/NumPy not checked |
+| caveman (Claude Code plugin) | 5.1.0 (commit c5fea1e), user scope | | Terse replies; from `juliusbrussee/caveman`; SessionStart hook needs Node (v24.18.0) |
 
 ## Git rules
 The full policy is in `docs/knowledge/Git/GIT_WORKFLOW.md`. Commit with `/commit` (`.claude/commands/commit.md`).
