@@ -61,7 +61,8 @@ GitHub branch protection is not enabled: it needs GitHub Pro for a private repo.
 - Every change starts as a GitHub issue. Branch from `main`: `feature/<issue#>-<slug>`, `bugfix/<issue#>-<slug>`, `chore/<issue#>-<slug>`, `docs/<issue#>-<slug>`. Hotfix: `hotfix/<issue#>-<slug>` from `prod`.
 - Feature → `main` by PR, squash merge. Promotion `main` → `dev` → `prod` by PR, merge commit. Never merge `main` straight to `prod`, and never merge `prod` back.
 - `git pull --ff-only` before work. Sync from `main` often.
-- Commit format `type(scope): summary`, at most 72 characters. Push only your own branch. A human merges PRs.
+- Commit format `type(scope): summary`, at most 72 characters. Push only your own branch.
+- Claude does the git work for every change: pull, issue, branch, commit, push, PR. Claude merges a PR into `main` (squash) only after the user replies "merge #N" for that PR, having first shown the diff summary and test results. Promotion `main` → `dev` → `prod` happens only on the user's explicit instruction. After a merge: `git pull --ff-only` on `main` and delete the local branch.
 - Never commit keystores, `local.properties`, `.env*`, service-account JSON or secrets.
 
 ## Docker scope
