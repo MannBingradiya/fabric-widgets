@@ -27,6 +27,7 @@ Never resolve a conflict silently. Show both sides, the impact and a recommendat
 - Other Java changes: run the `java-code-review` skill.
 - Surface findings. Do not fix them silently.
 - Commit with `/commit` (rules in `docs/knowledge/Git/GIT_WORKFLOW.md`).
+- Merge a PR into `main` only after the user says "merge #N" for it. Promote `main` → `dev` → `prod` only on explicit instruction.
 
 ## 6. No dates
 No dates, deadlines or target dates in any file. Progress is tracked by version only: v0.1, v0.5, v0.9, v1.0, v1.0.1, v1.1+.
