@@ -31,8 +31,8 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Android Studio | [Verify] | Quail 3 | |
 | AGP | 9.3.3 | 9.3.2+ | |
 | Gradle (wrapper) | 9.5.0 | 9.5.0+ | |
-| JDK | 21.0.11 installed; Gradle daemon toolchain 25; `compileOptions` Java 11 | 17 | Mismatch, open (C4) |
-| Kotlin | 2.2.10 | 2.4.20 [Verify] | Keep 2.2.10 until upgraded on purpose (C3) |
+| JDK | 21.0.11 installed; Gradle daemon toolchain 21; `compileOptions` Java 21 | 17 | Decided: use the installed JDK 21 (C4 closed) |
+| Kotlin | 2.2.10 | 2.4.20 [Verify] | Decided: keep 2.2.10 until upgraded on purpose (C3 closed) |
 | compile / target / min SDK | 37 / 36 / 31 | 36 / 36 / 31 (01 §3) | Decided: compileSdk 37 because `core-ktx` 1.19.1 needs minCompileSdk 37; SDK platform 36 is not installed |
 | Compose BOM | 2026.02.01 | Compose UI 1.13.1 | Which UI version this BOM maps to: [Verify] (C5) |
 | Material 3 | via BOM | 1.5.0 | |

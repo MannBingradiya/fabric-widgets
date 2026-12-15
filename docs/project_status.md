@@ -15,13 +15,15 @@ A production-ready Android app with realistic Linen and Denim fabric widgets (22
 - GitHub issue/PR templates; `.gitignore` covers secrets.
 - Android repo on GitHub (`MannBingradiya/fabric-widgets`, private) with `main`, `dev`, `prod`; issue-based branch flow in use.
 - GitHub CLI 2.106.1 installed.
-- SDK levels set to compile 37 / target 36 / min 31 (issue #1, pending merge). Build, lint and unit tests pass.
+- SDK levels set to compile 37 / target 36 / min 31 (issue #1, merged). Build, lint and unit tests pass.
+- JDK aligned to the installed 21 (Gradle daemon and `compileOptions`); Kotlin kept at 2.2.10 (issue #11).
+- Package and app id decided: keep `com.widgets.widgetsapp` (replaces the proposed `com.loomwidgets.app`).
 
 ## Current version
 v0.1 — Foundation, started. No feature code yet.
 
 ## Next steps (v0.1)
-1. Align the JDK and Kotlin versions (`AGENTS.md` tools table).
+1. Done: align the JDK and Kotlin versions (`AGENTS.md` tools table).
 2. F1: create the 7 modules with Hilt, Compose, Room (schema export), kotlinx.serialization and WorkManager.
 3. F2: CI (build, unit tests, lint) and version catalog entries.
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
@@ -32,7 +34,6 @@ v0.1 — Foundation, started. No feature code yet.
 ## Open decisions
 - Weather provider and backend hosting.
 - Raw purchase-token storage (DATABASE_DESIGN §7).
-- Package and app name (`com.widgets.widgetsapp` in code vs proposed `com.loomwidgets.app`).
 - Module dependency graph (Architecture §3, assumption).
 - [Source needed] data from the original 02–06: preset hex values, accent table, stitch path functions, stretch definition names, wave split, Pro gate list.
 - Play closed-test requirement for the account type [Verify].
