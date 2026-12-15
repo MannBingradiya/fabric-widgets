@@ -56,6 +56,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 
 ## Git rules
 The full policy is in `docs/knowledge/Git/GIT_WORKFLOW.md`. Commit with `/commit` (`.claude/commands/commit.md`).
+GitHub branch protection is not enabled: it needs GitHub Pro for a private repo. Instead, after cloning, run `git config core.hooksPath .githooks`. The hooks block commits on `main`/`dev`/`prod` and any push to them. Never bypass them with `--no-verify`.
 - Branches: `main` (integration), `dev` (staging / closed test), `prod` (production). All three are protected: never commit to them directly. The only exception was the bootstrap commit.
 - Every change starts as a GitHub issue. Branch from `main`: `feature/<issue#>-<slug>`, `bugfix/<issue#>-<slug>`, `chore/<issue#>-<slug>`, `docs/<issue#>-<slug>`. Hotfix: `hotfix/<issue#>-<slug>` from `prod`.
 - Feature → `main` by PR, squash merge. Promotion `main` → `dev` → `prod` by PR, merge commit. Never merge `main` straight to `prod`, and never merge `prod` back.
