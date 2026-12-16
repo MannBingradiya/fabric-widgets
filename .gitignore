@@ -26,3 +26,6 @@ play-*.json
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Python bytecode (CI scripts)
+__pycache__/

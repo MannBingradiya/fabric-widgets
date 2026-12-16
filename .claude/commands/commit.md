@@ -34,6 +34,7 @@ Create ONE commit following docs/knowledge/Git/GIT_WORKFLOW.md. Do exactly these
 - New or changed texture, font or wallpaper asset: the licence ledger must be updated in the same commit.
 - Backend (Spring Boot repo): run the backend unit tests with the repo's wrapper if it exists. Flyway migration changed: check the new migration file is added and no old migration file was edited.
 - Any added document containing a date, deadline or target date for the project: flag it (project rule: versions and effort only).
+- Kotlin or Gradle files changed: run `./gradlew detekt ktlintCheck` (the CI "Quality" job) and report the result. If it fails, do not commit; `./gradlew ktlintFormat` may fix style findings.
 
 If a check cannot be run (tool missing, task name unknown), say so plainly. Do not claim tests passed unless you saw them pass.
 

@@ -31,7 +31,9 @@ v0.1 — Foundation, started. No feature code yet.
    - Decisions: JDK 21 in CI; branch types stay `feature`, `bugfix`, `chore`, `docs`, `hotfix` (hotfix from `prod` only); detekt, ktlint, JaCoCo, gitleaks and a diff-coverage tool approved; modules with no source skip coverage until they have code; CODEOWNERS deferred.
    - Step 2, plan: approved. Approvals 0 while solo; no `security.yml` (needs Advanced Security on a private Free repo); `release.yml`, `nightly.yml` and the licence ledger check deferred; UI-only code excluded from coverage; `docs/knowledge/Photos/` stays uncommitted.
    - Step 3, branch model: unchanged.
-   - Steps 4–5, workflows and coverage: built. `ci.yml` (Quality, Build and test, CI Gate), `repo-rules.yml` (PR rules, Secret scan, Rules Gate), `dependabot.yml`; detekt, ktlint, JaCoCo with `config/coverage.properties` and `scripts/coverage_verify.py`. Baseline: no measurable code after exclusions, so targets 80/70/90 apply from the start with no lowered floor. Awaiting approval.
+   - Steps 4–5, workflows and coverage: built. `ci.yml` (Quality, Build and test, CI Gate), `repo-rules.yml` (PR rules, Secret scan, Rules Gate), `dependabot.yml`; detekt, ktlint, JaCoCo with `config/coverage.properties` and `scripts/coverage_verify.py`. Baseline: no measurable code after exclusions, so targets 80/70/90 apply from the start with no lowered floor. Draft PR #18: all six checks green on GitHub (after marking `gradlew` executable).
+   - Step 6, repo standards: done. PR template (testing, coverage, quality, security checklists), test sections in issue templates, `CONTRIBUTING.md`, `docs/features/ci.md` and skill `feature-ci`, `AGENTS.md` and `/commit` aligned. `CODEOWNERS` waits for real GitHub handles.
+   - Next: step 7 (manual GitHub settings, instructions only) and step 8 (verification).
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
 5. F4: spikes S1–S8, each with a written result.
 6. Start texture photography and the licence ledger; Play account approval in progress.

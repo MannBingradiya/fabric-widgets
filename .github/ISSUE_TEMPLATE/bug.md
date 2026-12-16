@@ -22,5 +22,8 @@ labels: bug
 ## Logs or screenshots
 <!-- Remove tokens, coordinates and personal data first. -->
 
+## Tests
+<!-- The fix needs a unit test that reproduces this bug (POLICY_FILES.md §11). -->
+
 ## Severity
 <!-- Production (hotfix from prod) or non-production (bugfix from main) -->
