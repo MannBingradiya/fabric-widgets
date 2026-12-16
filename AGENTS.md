@@ -46,6 +46,11 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
 | KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
+| detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
+| ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
+| JaCoCo (AGP built-in `enableUnitTestCoverage`) | via AGP 9.3.3 | | F2 CI (#17); thresholds in `config/coverage.properties`, checked by `scripts/coverage_verify.py` |
+| diff-cover (Python, CI only) | 12.0.0 | | F2 CI (#17); new-code coverage; installed by pip in CI |
+| gitleaks-action | v3.0.0 (SHA-pinned) | | F2 CI (#17); secret scan; no licence key for a personal-account repo |
 | Spring Boot | backend not created | 4.2.0 | |
 | Java (backend) | 21.0.11 installed | 25 | Java 25 not installed |
 | PostgreSQL | not set up (backend starts fresh) | 18.7 | Docker image `postgres:18.7` exists on Docker Hub; local dev only |
