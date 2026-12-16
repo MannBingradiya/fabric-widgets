@@ -47,6 +47,11 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
 | KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
+| detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
+| ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
+| JaCoCo (AGP built-in `enableUnitTestCoverage`) | via AGP 9.3.3 | | F2 CI (#17); thresholds in `config/coverage.properties`, checked by `scripts/coverage_verify.py` |
+| diff-cover (Python, CI only) | 12.0.0 | | F2 CI (#17); new-code coverage; installed by pip in CI |
+| gitleaks-action | v3.0.0 (SHA-pinned) | | F2 CI (#17); secret scan; no licence key for a personal-account repo |
 | Spring Boot | backend not created | 4.2.0 | |
 | Java (backend) | 21.0.11 installed | 25 | Java 25 not installed |
 | PostgreSQL | not set up (backend starts fresh) | 18.7 | Docker image `postgres:18.7` exists on Docker Hub; local dev only |
@@ -70,6 +75,7 @@ GitHub branch protection is not enabled: it needs GitHub Pro for a private repo.
 - Commit format `type(scope): summary`, at most 72 characters. Push only your own branch.
 - Claude does the git work for every change: pull, issue, branch, commit, push, PR. Claude merges a PR into `main` (squash) only after the user replies "merge #N" for that PR, having first shown the diff summary and test results. Promotion `main` → `dev` → `prod` happens only on the user's explicit instruction. After a merge: `git pull --ff-only` on `main` and delete the local branch.
 - Never commit keystores, `local.properties`, `.env*`, service-account JSON or secrets.
+- CI: every PR into `main`, `dev` or `prod` runs "CI Gate" (`ci.yml`) and "Rules Gate" (`repo-rules.yml`); both must be green before asking for "merge #N". On GitHub Free they cannot block a merge on the server. Details: `docs/features/ci.md`. Human guide: `CONTRIBUTING.md`.
 
 ## Docker scope
 Docker is for the backend and local PostgreSQL only (in the backend repo, once it exists). Never use it for Android builds.
@@ -86,8 +92,9 @@ Docker is for the backend and local PostgreSQL only (in the backend repo, once i
 | Backend, weather, billing | `docs/knowledge/05_BACKEND_AND_BILLING.md` |
 | Room, DataStore, backend DB | `docs/knowledge/DATABASE_DESIGN.md` |
 | Versions, effort, spikes | `docs/knowledge/06_DELIVERY_PLAN.md`, `docs/knowledge/PLAN/PLAN_00` to `PLAN_06` |
-| Git and commits | `docs/knowledge/Git/GIT_WORKFLOW.md` |
+| Git and commits | `docs/knowledge/Git/GIT_WORKFLOW.md`, `CONTRIBUTING.md` |
 | Visual design | `docs/design/STYLE_GUIDE.md` |
+| CI, code quality, coverage | `docs/features/ci.md` |
 | Current progress | `docs/project_status.md` |
 | Built features and modules (how they are used, workflows) | `docs/features/<name>.md`, then skill `feature-<name>` |
 
@@ -104,6 +111,6 @@ Whenever requirements or features change, update `docs/features/<name>.md`, its 
 - `backend-api-review` — review diffs that touch backend endpoints, DTOs or error shapes.
 - `java-code-review` — review other Java changes.
 - `new-widget` — the checklist for adding a widget definition end to end.
-- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md` (none yet).
+- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`.
 
 Add any other new skill only after the same instruction has been given three times. Feature skills are exempt from this rule.

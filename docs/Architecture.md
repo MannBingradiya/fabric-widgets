@@ -80,6 +80,7 @@ Spring Boot, separate repo (05). It is built separately, from scratch, and does 
 - **Privacy:** manual city by default; coarse foreground location only on opt-in; the privacy policy and Data safety form match the code.
 - **Permissions:** `INTERNET`, `ACCESS_NETWORK_STATE`, optional `ACCESS_COARSE_LOCATION`. No `QUERY_ALL_PACKAGES` (use launcher-intent `<queries>`); no background location. Anything else needs approval.
 - **Accessibility:** font scaling, content descriptions (including baked numerals), 48 dp targets, contrast guard.
+- **CI and code quality:** GitHub Actions `ci.yml` (detekt, ktlint, build, unit tests, Android Lint, JaCoCo coverage, "CI Gate") and `repo-rules.yml` (branch direction, PR title, linked issue, `docs/knowledge/` guard, Room schema check, gitleaks, "Rules Gate"). Details: `docs/features/ci.md`.
 - **API 36** [Verify against the Android 16 behaviour-changes page]: enforced edge-to-edge insets; predictive back (use `BackHandler`, no `onBackPressed()` override); orientation/resizability locks ignored on large screens; inexact background work; 16 KB page size for any native dependency.
 
 ## 10. Build order by version

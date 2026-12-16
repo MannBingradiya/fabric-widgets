@@ -1,0 +1,6 @@
+# Changes on top of detekt's default config (buildUponDefaultConfig = true).
+naming:
+  FunctionNaming:
+    # Jetpack Compose functions are PascalCase by convention.
+    ignoreAnnotated:
+      - 'Composable'

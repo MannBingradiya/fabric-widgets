@@ -46,5 +46,4 @@ fun GreetingPreview() {
     WidgetsAppTheme {
         Greeting("Android")
     }
-
 }
