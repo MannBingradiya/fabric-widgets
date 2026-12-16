@@ -18,13 +18,14 @@ A production-ready Android app with realistic Linen and Denim fabric widgets (22
 - SDK levels set to compile 37 / target 36 / min 31 (issue #1, merged). Build, lint and unit tests pass.
 - JDK aligned to the installed 21 (Gradle daemon and `compileOptions`); Kotlin kept at 2.2.10 (issue #11).
 - Package and app id decided: keep `com.widgets.widgetsapp` (replaces the proposed `com.loomwidgets.app`).
+- F1: 7 modules created with the confirmed dependency graph; Hilt 2.61 (`:app`), KSP 2.3.15, Room 2.8.5 with schema directory, WorkManager 2.12.0, kotlinx.serialization 1.9.0 (issue #13). Build, lint and unit tests pass.
 
 ## Current version
 v0.1 — Foundation, started. No feature code yet.
 
 ## Next steps (v0.1)
 1. Done: align the JDK and Kotlin versions (`AGENTS.md` tools table).
-2. F1: create the 7 modules with Hilt, Compose, Room (schema export), kotlinx.serialization and WorkManager.
+2. Done: F1, create the 7 modules with Hilt, Compose, Room (schema directory; schema v1 exported in D1, v0.5), kotlinx.serialization and WorkManager.
 3. F2: CI (build, unit tests, lint) and version catalog entries.
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
 5. F4: spikes S1–S8, each with a written result.
@@ -34,6 +35,5 @@ v0.1 — Foundation, started. No feature code yet.
 ## Open decisions
 - Weather provider and backend hosting.
 - Raw purchase-token storage (DATABASE_DESIGN §7).
-- Module dependency graph (Architecture §3, assumption).
 - [Source needed] data from the original 02–06: preset hex values, accent table, stitch path functions, stretch definition names, wave split, Pro gate list.
 - Play closed-test requirement for the account type [Verify].

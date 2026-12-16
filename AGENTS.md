@@ -17,7 +17,7 @@ Summary: no hallucination; never resolve a conflict silently; plan before you ch
 
 ## Project context
 - Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
-- 7 Gradle modules (target, per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. Only `:app` exists today.
+- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); only `:app` has code.
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
 - Dev style: issue-based, small PRs; Claude Code writes boilerplate; humans review Fabric Engine maths and billing line by line.
@@ -37,14 +37,15 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Compose BOM | 2026.02.01 | Compose UI 1.13.1 | Which UI version this BOM maps to: [Verify] (C5) |
 | Material 3 | via BOM | 1.5.0 | |
 | Glance | not added | 1.2.0 | |
-| Room | not added | 2.8.5 | |
+| Room (+ `androidx.room` plugin) | 2.8.5 | 2.8.5 | F1; `core-data`; schema dir `core-data/schemas` |
 | DataStore | not added | 1.2.1 | |
-| Hilt | not added | 2.60 [Verify] | |
-| WorkManager | not added | 2.12.0 [Verify] | |
+| Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`; latest stable, needs AGP 9 |
+| WorkManager | 2.12.0 | 2.12.0 | F1; `core-data`; needs minSdk 24 |
+| kotlinx.serialization | plugin 2.2.10, json 1.9.0 | | F1; `core-data`; json 1.10+ needs Kotlin 2.3 |
 | Navigation Compose | not added | 2.10.2 | |
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
-| KSP | not added | 2.3.x [Verify] | |
+| KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
 | Spring Boot | backend not created | 4.2.0 | |
 | Java (backend) | 21.0.11 installed | 25 | Java 25 not installed |
 | PostgreSQL | not set up (backend starts fresh) | 18.7 | Docker image `postgres:18.7` exists on Docker Hub; local dev only |
