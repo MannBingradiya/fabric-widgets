@@ -51,3 +51,11 @@ Before a task, check what it needs against what is installed (`--version`, `wher
 5. Do not install anything that adds a permission, sends project data to an outside service, or needs a paid account without explicit approval. Do not install anything "just in case".
 6. If an install fails, report the exact error. Do not retry with another method or work around it silently.
 7. Prefer what is already in the stack. A new library needs a one-line reason why the existing ones are not enough.
+
+## 11. Unit tests before commit
+- Every task, feature, functionality or code change gets unit tests, written before it is committed.
+- The tests go in the same commit and PR as the code they cover.
+- Run them and see them pass before committing. Never claim tests passed without seeing them pass.
+- No tests, or failing tests: do not commit. Say what is missing.
+- Changes with no code (docs only, config only) need no unit tests; say so in the commit check.
+- If a test framework or library is missing, follow section 10 before adding it.
