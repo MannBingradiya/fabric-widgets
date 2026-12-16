@@ -52,6 +52,7 @@ Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 day
 - First GitHub run: PR #18, all six checks green.
 
 ## Known limits
+- Manual GitHub settings (rulesets, Actions, Dependabot, environments): `docs/github-settings.md`.
 - GitHub Free, private repo: no rulesets, branch protection, code scanning (CodeQL), Dependency Review, push protection or environment reviewers.
 - Not built yet: `release.yml` (needs keystore and Play account), emulator tests (no golden or widget-lifecycle tests yet; planned on PRs into `dev` and `prod`), licence-ledger check (no ledger yet), `CODEOWNERS` (handles pending).
 - detekt is on a 2.0.0 alpha: only that line supports AGP 9 built-in Kotlin.
