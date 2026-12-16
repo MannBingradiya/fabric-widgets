@@ -32,9 +32,9 @@ Rules (01 §4):
 | `feature` | Packages: home, catalog, detail, favourites, settings, paywall |
 | `widgets` | Definitions and renderers, packages by family |
 
-Allowed module dependencies **[Assumption — not specified in the knowledge files; confirm]**: `app` → all; `feature` → `core-design`, `core-data`, `core-fabric`, `widgets` (definitions); `widgets` → `core-fabric`, `core-data`, `core-design`; `core-data` → `core-network`; `core-fabric`, `core-network`, `core-design` → no app modules.
+Allowed module dependencies (not specified in the knowledge files; confirmed by the user for F1): `app` → all; `feature` → `core-design`, `core-data`, `core-fabric`, `widgets` (definitions); `widgets` → `core-fabric`, `core-data`, `core-design`; `core-data` → `core-network`; `core-fabric`, `core-network`, `core-design` → no app modules.
 
-Current state: only `:app` exists (single-module scaffold).
+Current state (F1): all 7 modules exist with their build files and dependency graph. Hilt is wired in `:app` (`FabricApp`, `MainActivity`). `core-data` has Room (schema directory `core-data/schemas`; schema v1 is exported in D1, v0.5), WorkManager and kotlinx.serialization. `core-design` and `feature` have Compose. Library modules hold no code yet.
 
 ## 4. Two runtimes
 The Compose app and the launcher widgets (Glance plus `AndroidRemoteViews` for live clocks) run separately. They share definitions, configs and the Fabric Engine, not UI code. Widgets read cached snapshots only and never do network or heavy work on the render path. Interaction: text input opens a small activity; toggles use callbacks; no sliders (use −/+); no seconds in widgets (01 §5).
@@ -94,10 +94,10 @@ Spring Boot, separate repo (05). It is built separately, from scratch, and does 
 
 ## 11. Open items
 1. SDK levels: compile 37 / target 36 / min 31 (decided). This differs from 01 §3 (compileSdk 36) because `core-ktx` 1.19.1 requires compileSdk 37. targetSdk 36 still governs Android 16 behaviour.
-2. Package name `com.widgets.widgetsapp` (code) vs proposed `com.loomwidgets.app`: decide before the first Play upload.
+2. Package name: decided, `com.widgets.widgetsapp`.
 3. Weather provider and backend hosting not decided.
 4. Raw purchase-token storage (DATABASE_DESIGN §7).
 5. Play closed-test requirement for the account type [Verify].
 6. [Source needed]: preset hex values, accent table, `rrAt`/`rnd(i)`, 12 stretch definition names, wave split of the 155, Pro gate list.
-7. Module dependency graph (§3) is an assumption to confirm.
-8. Version mismatches recorded in `AGENTS.md` (Kotlin, JDK, Compose BOM).
+7. Module dependency graph (§3): confirmed.
+8. Version mismatches recorded in `AGENTS.md`: JDK and Kotlin decided; Compose BOM mapping still [Verify] (C5).
