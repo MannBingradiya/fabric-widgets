@@ -1,3 +1,4 @@
+
 # AGENTS.md — Fabric Widgets (Android repo `fabric-widgets`)
 
 `CLAUDE.md` is a symlink to this file. Edit only this file. Keep it short: it loads every session. Bulky material lives under `docs/` and is linked.
@@ -13,7 +14,7 @@ The full policy is in `POLICY_FILES.md` and applies to every prompt:
 
 @POLICY_FILES.md
 
-Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
+Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; unit tests for every code change, passing, before commit; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
 
 ## Project context
 - Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
@@ -60,6 +61,9 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | GitHub CLI (`gh`) | 2.106.1 | | Installed for issue/PR workflow (user scope, winget) |
 | Python | 3.11.7 | 3 + Pillow/NumPy | Texture pipeline; Pillow/NumPy not checked |
 | caveman (Claude Code plugin) | 5.1.0 (commit c5fea1e), user scope | | Terse replies; from `juliusbrussee/caveman`; SessionStart hook needs Node (v24.18.0) |
+
+## Unit tests (mandatory before commit)
+Every task, feature, functionality or code change gets unit tests before it is committed (`POLICY_FILES.md` §11). Tests go in the same commit and PR, and must pass before `/commit`. No tests or failing tests: no commit. Docs-only or config-only changes are exempt.
 
 ## Git rules
 The full policy is in `docs/knowledge/Git/GIT_WORKFLOW.md`. Commit with `/commit` (`.claude/commands/commit.md`).
