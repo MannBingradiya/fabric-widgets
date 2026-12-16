@@ -50,8 +50,27 @@ Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 day
 ## Tests
 - `scripts/test_coverage_verify.py` (7 tests): missing report, skipped module, pass at the minimum, line and branch under the minimum, exclusions, `--print-tasks`.
 - First GitHub run: PR #18, all six checks green.
+- Step 8 verification (throwaway draft PRs #19–#24, closed, branches deleted):
+
+| Test | Result |
+|---|---|
+| Commit on `main` (local) | Blocked by pre-commit hook |
+| Commit on `dev`, `prod` (local) | **Not blocked**: those branches predate `.githooks/` |
+| Push to `main`, `dev`, `prod` (`git push --dry-run` and hook script) | Blocked by pre-push hook |
+| Push to `hotfix/*` | Allowed |
+| Failing unit test (#19) | `Build and test` and `CI Gate` fail (`ExampleUnitTest > addition_isCorrect FAILED`) |
+| Untested code (#20) | `coverage_verify.py` fails: line 0.0% < 80%, branch 0.0% < 70% |
+| Android Lint error (#21) | `lintDebug` fails on `NewApi`; `CI Gate` fails |
+| detekt and ktlint (#21, #20) | `detekt` fails (`WildcardImport`, `NewLineAtEndOfFile`); `ktlintMainSourceSetCheck` fails |
+| Wrong direction `feature/*` → `dev` (#22) | `PR rules` and `Rules Gate` fail |
+| `docs/knowledge/` change (#23) | `PR rules` and `Rules Gate` fail |
+| `hotfix/*` → `prod` (#24) | **No checks run**: `prod` has no workflows yet |
+| Release approval | Not tested: `release.yml` not built |
 
 ## Known limits
+- `dev` and `prod` still point at the bootstrap commit, so they have no `.githooks/` and no workflows. Until `main` is promoted to `dev` and `prod`, local commits on them are not blocked and PRs from `hotfix/*` into `prod` run no checks.
+- ktlint (`android_studio` style) and detekt allow `java.util.*` wildcard imports by default.
+- Merges are not blocked on the server (GitHub Free): a red gate is a signal only.
 - Manual GitHub settings (rulesets, Actions, Dependabot, environments): `docs/github-settings.md`.
 - GitHub Free, private repo: no rulesets, branch protection, code scanning (CodeQL), Dependency Review, push protection or environment reviewers.
 - Not built yet: `release.yml` (needs keystore and Play account), emulator tests (no golden or widget-lifecycle tests yet; planned on PRs into `dev` and `prod`), licence-ledger check (no ledger yet), `CODEOWNERS` (handles pending).

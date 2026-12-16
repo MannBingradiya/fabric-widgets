@@ -34,7 +34,8 @@ v0.1 — Foundation, started. No feature code yet.
    - Steps 4–5, workflows and coverage: built. `ci.yml` (Quality, Build and test, CI Gate), `repo-rules.yml` (PR rules, Secret scan, Rules Gate), `dependabot.yml`; detekt, ktlint, JaCoCo with `config/coverage.properties` and `scripts/coverage_verify.py`. Baseline: no measurable code after exclusions, so targets 80/70/90 apply from the start with no lowered floor. Draft PR #18: all six checks green on GitHub (after marking `gradlew` executable).
    - Step 6, repo standards: done. PR template (testing, coverage, quality, security checklists), test sections in issue templates, `CONTRIBUTING.md`, `docs/features/ci.md` and skill `feature-ci`, `AGENTS.md` and `/commit` aligned. `CODEOWNERS` waits for real GitHub handles.
    - Step 7, manual GitHub settings: instructions written in `docs/github-settings.md` (current state read through the API; nothing enabled by Claude). Rulesets and branch protection confirmed unavailable on Free (API 403).
-   - Next: step 8 (verification).
+   - Step 8, verification: done (draft PRs #19–#24, closed). Every CI and rules check fails on its probe. Gaps: `dev`/`prod` have no hooks or workflows until `main` is promoted; merges are not blocked on GitHub Free; release approval untested (`release.yml` deferred). Results in `docs/features/ci.md`.
+   - Next: user review of PR #18, then "merge #18".
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
 5. F4: spikes S1–S8, each with a written result.
 6. Start texture photography and the licence ledger; Play account approval in progress.
