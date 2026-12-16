@@ -29,7 +29,9 @@ v0.1 — Foundation, started. No feature code yet.
 3. F2: CI (build, unit tests, lint) and version catalog entries. In progress (issue #17, branch `chore/17-ci-setup`):
    - Step 1, inspection: done. GitHub Free on a private repo, so rulesets, code scanning, Dependency Review and environment reviewers are not available; CI checks report but cannot block merges.
    - Decisions: JDK 21 in CI; branch types stay `feature`, `bugfix`, `chore`, `docs`, `hotfix` (hotfix from `prod` only); detekt, ktlint, JaCoCo, gitleaks and a diff-coverage tool approved; modules with no source skip coverage until they have code; CODEOWNERS deferred.
-   - Step 2, plan: awaiting approval.
+   - Step 2, plan: approved. Approvals 0 while solo; no `security.yml` (needs Advanced Security on a private Free repo); `release.yml`, `nightly.yml` and the licence ledger check deferred; UI-only code excluded from coverage; `docs/knowledge/Photos/` stays uncommitted.
+   - Step 3, branch model: unchanged.
+   - Steps 4–5, workflows and coverage: built. `ci.yml` (Quality, Build and test, CI Gate), `repo-rules.yml` (PR rules, Secret scan, Rules Gate), `dependabot.yml`; detekt, ktlint, JaCoCo with `config/coverage.properties` and `scripts/coverage_verify.py`. Baseline: no measurable code after exclusions, so targets 80/70/90 apply from the start with no lowered floor. Awaiting approval.
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
 5. F4: spikes S1–S8, each with a written result.
 6. Start texture photography and the licence ledger; Play account approval in progress.
