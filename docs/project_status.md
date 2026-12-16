@@ -26,7 +26,10 @@ v0.1 — Foundation, started. No feature code yet.
 ## Next steps (v0.1)
 1. Done: align the JDK and Kotlin versions (`AGENTS.md` tools table).
 2. Done: F1, create the 7 modules with Hilt, Compose, Room (schema directory; schema v1 exported in D1, v0.5), kotlinx.serialization and WorkManager.
-3. F2: CI (build, unit tests, lint) and version catalog entries.
+3. F2: CI (build, unit tests, lint) and version catalog entries. In progress (issue #17, branch `chore/17-ci-setup`):
+   - Step 1, inspection: done. GitHub Free on a private repo, so rulesets, code scanning, Dependency Review and environment reviewers are not available; CI checks report but cannot block merges.
+   - Decisions: JDK 21 in CI; branch types stay `feature`, `bugfix`, `chore`, `docs`, `hotfix` (hotfix from `prod` only); detekt, ktlint, JaCoCo, gitleaks and a diff-coverage tool approved; modules with no source skip coverage until they have code; CODEOWNERS deferred.
+   - Step 2, plan: awaiting approval.
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
 5. F4: spikes S1–S8, each with a written result.
 6. Start texture photography and the licence ledger; Play account approval in progress.
