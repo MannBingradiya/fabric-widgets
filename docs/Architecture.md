@@ -32,9 +32,9 @@ Rules (01 §4):
 | `feature` | Packages: home, catalog, detail, favourites, settings, paywall |
 | `widgets` | Definitions and renderers, packages by family |
 
-Allowed module dependencies **[Assumption — not specified in the knowledge files; confirm]**: `app` → all; `feature` → `core-design`, `core-data`, `core-fabric`, `widgets` (definitions); `widgets` → `core-fabric`, `core-data`, `core-design`; `core-data` → `core-network`; `core-fabric`, `core-network`, `core-design` → no app modules.
+Allowed module dependencies (not specified in the knowledge files; confirmed by the user for F1): `app` → all; `feature` → `core-design`, `core-data`, `core-fabric`, `widgets` (definitions); `widgets` → `core-fabric`, `core-data`, `core-design`; `core-data` → `core-network`; `core-fabric`, `core-network`, `core-design` → no app modules.
 
-Current state: only `:app` exists (single-module scaffold).
+Current state (F1): all 7 modules exist with their build files and dependency graph. Hilt is wired in `:app` (`FabricApp`, `MainActivity`). `core-data` has Room (schema directory `core-data/schemas`; schema v1 is exported in D1, v0.5), WorkManager and kotlinx.serialization. `core-design` and `feature` have Compose. Library modules hold no code yet.
 
 ## 4. Two runtimes
 The Compose app and the launcher widgets (Glance plus `AndroidRemoteViews` for live clocks) run separately. They share definitions, configs and the Fabric Engine, not UI code. Widgets read cached snapshots only and never do network or heavy work on the render path. Interaction: text input opens a small activity; toggles use callbacks; no sliders (use −/+); no seconds in widgets (01 §5).
@@ -65,7 +65,7 @@ One engine bakes cloth into a bitmap at exact pixel size and serves both preview
 - **Billing** (01 §12): launch flow → **client acknowledges immediately** and unlocks locally → when online, `POST /api/v1/billing/verify` → server verifies, dedupes by SHA-256 of the token, acknowledges idempotently, returns an ES256-signed entitlement → re-verify at most daily → on refund, lock Pro but keep settings. All gating goes through `EntitlementPolicy`.
 
 ## 8. Backend (`fabric-backend`)
-Spring Boot, separate repo (05).
+Spring Boot, separate repo (05). It is built separately, from scratch, and does not exist yet. The app connects to it later through `core-network` (Retrofit) once the endpoints are live; until then the app works offline-first without it.
 - `GET /api/v1/weather?lat&lon` or `?q`: coordinates rounded to 1 decimal; in-memory cache; fresh TTL 20 min and stale-on-error up to 3 h [Proposal]; single-flight per key; returns `usEpaIndex` and `pm25`.
 - `POST /api/v1/billing/verify`; optional `GET /api/v1/billing/status`.
 - Rate limits [Proposal]: 30/h per install, 300/h per IP.
@@ -80,6 +80,7 @@ Spring Boot, separate repo (05).
 - **Privacy:** manual city by default; coarse foreground location only on opt-in; the privacy policy and Data safety form match the code.
 - **Permissions:** `INTERNET`, `ACCESS_NETWORK_STATE`, optional `ACCESS_COARSE_LOCATION`. No `QUERY_ALL_PACKAGES` (use launcher-intent `<queries>`); no background location. Anything else needs approval.
 - **Accessibility:** font scaling, content descriptions (including baked numerals), 48 dp targets, contrast guard.
+- **CI and code quality:** GitHub Actions `ci.yml` (detekt, ktlint, build, unit tests, Android Lint, JaCoCo coverage, "CI Gate") and `repo-rules.yml` (branch direction, PR title, linked issue, `docs/knowledge/` guard, Room schema check, gitleaks, "Rules Gate"). Details: `docs/features/ci.md`.
 - **API 36** [Verify against the Android 16 behaviour-changes page]: enforced edge-to-edge insets; predictive back (use `BackHandler`, no `onBackPressed()` override); orientation/resizability locks ignored on large screens; inexact background work; 16 KB page size for any native dependency.
 
 ## 10. Build order by version
@@ -93,11 +94,11 @@ Spring Boot, separate repo (05).
 | v1.1+ | Capability waves (155 definitions), each with its own feature spec |
 
 ## 11. Open items
-1. SDK levels in code (37/37/36) must change to 36/36/31 (decided; pending `chore/` branch).
-2. Package name `com.widgets.widgetsapp` (code) vs proposed `com.loomwidgets.app`: decide before the first Play upload.
+1. SDK levels: compile 37 / target 36 / min 31 (decided). This differs from 01 §3 (compileSdk 36) because `core-ktx` 1.19.1 requires compileSdk 37. targetSdk 36 still governs Android 16 behaviour.
+2. Package name: decided, `com.widgets.widgetsapp`.
 3. Weather provider and backend hosting not decided.
 4. Raw purchase-token storage (DATABASE_DESIGN §7).
 5. Play closed-test requirement for the account type [Verify].
 6. [Source needed]: preset hex values, accent table, `rrAt`/`rnd(i)`, 12 stretch definition names, wave split of the 155, Pro gate list.
-7. Module dependency graph (§3) is an assumption to confirm.
-8. Version mismatches recorded in `AGENTS.md` (Kotlin, JDK, Compose BOM).
+7. Module dependency graph (§3): confirmed.
+8. Version mismatches recorded in `AGENTS.md`: JDK and Kotlin decided; Compose BOM mapping still [Verify] (C5).

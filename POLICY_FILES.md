@@ -27,6 +27,7 @@ Never resolve a conflict silently. Show both sides, the impact and a recommendat
 - Other Java changes: run the `java-code-review` skill.
 - Surface findings. Do not fix them silently.
 - Commit with `/commit` (rules in `docs/knowledge/Git/GIT_WORKFLOW.md`).
+- Merge a PR into `main` only after the user says "merge #N" for it. Promote `main` → `dev` → `prod` only on explicit instruction.
 
 ## 6. No dates
 No dates, deadlines or target dates in any file. Progress is tracked by version only: v0.1, v0.5, v0.9, v1.0, v1.0.1, v1.1+.
@@ -37,7 +38,10 @@ Allowed: `INTERNET`, `ACCESS_NETWORK_STATE`, optional `ACCESS_COARSE_LOCATION` (
 ## 8. Protected files
 Never modify anything under `docs/knowledge/`.
 
-## 9. Missing tools, plugins and libraries
+## 9. Feature docs and feature skills
+When a feature or module is built, write `docs/features/<name>.md` and generate its `feature-<name>` skill from it in the same PR (format in `AGENTS.md`). Keep both current when the feature changes. Feature skills are exempt from the "same instruction three times" rule for new skills.
+
+## 10. Missing tools, plugins and libraries
 Before a task, check what it needs against what is installed (`--version`, `where`, `gradle/libs.versions.toml`, the installed plugin list). Never assume something is installed.
 
 1. If something is missing, stop and ask first. Say in 3 lines: what it is, which task needs it, the exact version you intend to use.
@@ -47,3 +51,11 @@ Before a task, check what it needs against what is installed (`--version`, `wher
 5. Do not install anything that adds a permission, sends project data to an outside service, or needs a paid account without explicit approval. Do not install anything "just in case".
 6. If an install fails, report the exact error. Do not retry with another method or work around it silently.
 7. Prefer what is already in the stack. A new library needs a one-line reason why the existing ones are not enough.
+
+## 11. Unit tests before commit
+- Every task, feature, functionality or code change gets unit tests, written before it is committed.
+- The tests go in the same commit and PR as the code they cover.
+- Run them and see them pass before committing. Never claim tests passed without seeing them pass.
+- No tests, or failing tests: do not commit. Say what is missing.
+- Changes with no code (docs only, config only) need no unit tests; say so in the commit check.
+- If a test framework or library is missing, follow section 10 before adding it.

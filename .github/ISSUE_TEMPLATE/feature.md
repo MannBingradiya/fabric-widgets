@@ -20,6 +20,10 @@ labels: feature
 ## Acceptance criteria
 - [ ]
 
+## Tests
+<!-- Unit tests this work needs (POLICY_FILES.md §11); coverage targets in config/coverage.properties. -->
+- [ ]
+
 ## Permissions / dependencies
 <!-- Any permission beyond INTERNET, ACCESS_NETWORK_STATE, ACCESS_COARSE_LOCATION needs approval. Any new library needs a one-line reason. -->
 
