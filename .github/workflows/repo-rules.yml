@@ -128,6 +128,43 @@ jobs:
           GITLEAKS_ENABLE_COMMENTS: "false" # no PR write permission needed
           # GITLEAKS_LICENSE not needed: the repo belongs to a personal account.
 
+  # Informs only: not in the "Rules Gate" needs, and an error here does not fail the job.
+  docs-sync:
+    name: Docs sync (warning only)
+    if: github.head_ref != 'main' && github.head_ref != 'dev' # promotion PRs repeat merged work
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write # post or delete the one warning comment
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Comment when code changed but the docs did not
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
+          python3 scripts/docs_sync.py < "$RUNNER_TEMP/changed.txt" > "$RUNNER_TEMP/comment.md"
+          old=$(gh api --paginate "repos/$REPO/issues/$PR/comments" --jq \
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- docs-sync -->"))) | .id')
+          if [ -s "$RUNNER_TEMP/comment.md" ]; then
+            echo "::warning::Code changed but docs/features/ and docs/project_status.md did not."
+            if [ -z "$old" ]; then
+              gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"
+            fi
+          else
+            echo "Docs are in sync, or no code changed."
+            for id in $old; do gh api -X DELETE "repos/$REPO/issues/comments/$id"; done
+          fi
+
   rules-gate:
     name: Rules Gate
     if: always()

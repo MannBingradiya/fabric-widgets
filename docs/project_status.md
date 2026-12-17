@@ -37,6 +37,7 @@ v0.1 — Foundation, started. No feature code yet.
    - Step 8, verification: done (draft PRs #19–#24, closed). Every CI and rules check fails on its probe. Gaps: `dev`/`prod` had no hooks or workflows (closed by #28 and #29); merges are not blocked on GitHub Free; release approval untested (`release.yml` deferred). Results in `docs/features/ci.md`.
    - Merged: #16 (unit-test rule) and #18 (CI setup).
    - Dependabot removed (#26): its grouped PR #25 failed and was closed; upgrades are done on purpose, one issue each.
+   - Added (#32): debug APK artifact on every PR, and a docs-sync warning comment that never fails the PR.
    - Promoted: `main` to `dev` (#28) and `dev` to `prod` (#29). Not an app release: no tag, no signed build, no Play upload.
    - Repaired: #28 had been squashed; #36 merged `main` into `dev` with a merge commit, so later promotions list only new commits.
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
