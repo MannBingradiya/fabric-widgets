@@ -31,9 +31,11 @@ Create ONE commit following docs/knowledge/Git/GIT_WORKFLOW.md. Do exactly these
 - `core-data/` entities, DAOs or the database class changed: the Room schema JSON under the schema directory and a migration (if the version changed) with its migration test must be in the commit. Destructive migration or `fallbackToDestructiveMigration` is not allowed. If missing, stop and say what is missing.
 - `core-fabric/` or `widgets/` changed: run the contrast-guard and golden tests with `./gradlew` for those modules and report the result. If they fail, do not commit.
 - Other Kotlin module changed: run `./gradlew :<module>:testDebugUnitTest` for the touched modules. Do not invent task names; if a task does not exist, say so and ask.
+- Any code change (task, feature, functionality, fix): unit tests covering it must be in the same commit (`POLICY_FILES.md` §11). If they are missing, STOP and say what is missing. Docs-only or config-only changes are exempt; say so in the report.
 - New or changed texture, font or wallpaper asset: the licence ledger must be updated in the same commit.
 - Backend (Spring Boot repo): run the backend unit tests with the repo's wrapper if it exists. Flyway migration changed: check the new migration file is added and no old migration file was edited.
 - Any added document containing a date, deadline or target date for the project: flag it (project rule: versions and effort only).
+- Kotlin or Gradle files changed: run `./gradlew detekt ktlintCheck` (the CI "Quality" job) and report the result. If it fails, do not commit; `./gradlew ktlintFormat` may fix style findings.
 
 If a check cannot be run (tool missing, task name unknown), say so plainly. Do not claim tests passed unless you saw them pass.
 

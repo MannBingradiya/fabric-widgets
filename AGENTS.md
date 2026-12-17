@@ -1,3 +1,4 @@
+
 # AGENTS.md — Fabric Widgets (Android repo `fabric-widgets`)
 
 `CLAUDE.md` is a symlink to this file. Edit only this file. Keep it short: it loads every session. Bulky material lives under `docs/` and is linked.
@@ -13,11 +14,11 @@ The full policy is in `POLICY_FILES.md` and applies to every prompt:
 
 @POLICY_FILES.md
 
-Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
+Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; unit tests for every code change, passing, before commit; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
 
 ## Project context
-- Repos: `fabric-widgets` (this Android repo) and `fabric-backend` (Spring Boot, sibling folder `../fabric-backend`). Both are local-only for now (no remote).
-- 7 Gradle modules (target, per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. Only `:app` exists today.
+- Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
+- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); only `:app` has code.
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
 - Dev style: issue-based, small PRs; Claude Code writes boilerplate; humans review Fabric Engine maths and billing line by line.
@@ -31,40 +32,53 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Android Studio | [Verify] | Quail 3 | |
 | AGP | 9.3.3 | 9.3.2+ | |
 | Gradle (wrapper) | 9.5.0 | 9.5.0+ | |
-| JDK | 21.0.11 installed; Gradle daemon toolchain 25; `compileOptions` Java 11 | 17 | Mismatch, open (C4) |
-| Kotlin | 2.2.10 | 2.4.20 [Verify] | Keep 2.2.10 until upgraded on purpose (C3) |
-| compile / target / min SDK | 37 / 37 / 36 in `app/build.gradle.kts` | 36 / 36 / 31 | Decided: change to 36/36/31 in a `chore/` branch (C1) |
+| JDK | 21.0.11 installed; Gradle daemon toolchain 21; `compileOptions` Java 21 | 17 | Decided: use the installed JDK 21 (C4 closed) |
+| Kotlin | 2.2.10 | 2.4.20 [Verify] | Decided: keep 2.2.10 until upgraded on purpose (C3 closed) |
+| compile / target / min SDK | 37 / 36 / 31 | 36 / 36 / 31 (01 §3) | Decided: compileSdk 37 because `core-ktx` 1.19.1 needs minCompileSdk 37; SDK platform 36 is not installed |
 | Compose BOM | 2026.02.01 | Compose UI 1.13.1 | Which UI version this BOM maps to: [Verify] (C5) |
 | Material 3 | via BOM | 1.5.0 | |
 | Glance | not added | 1.2.0 | |
-| Room | not added | 2.8.5 | |
+| Room (+ `androidx.room` plugin) | 2.8.5 | 2.8.5 | F1; `core-data`; schema dir `core-data/schemas` |
 | DataStore | not added | 1.2.1 | |
-| Hilt | not added | 2.60 [Verify] | |
-| WorkManager | not added | 2.12.0 [Verify] | |
+| Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`; latest stable, needs AGP 9 |
+| WorkManager | 2.12.0 | 2.12.0 | F1; `core-data`; needs minSdk 24 |
+| kotlinx.serialization | plugin 2.2.10, json 1.9.0 | | F1; `core-data`; json 1.10+ needs Kotlin 2.3 |
 | Navigation Compose | not added | 2.10.2 | |
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
-| KSP | not added | 2.3.x [Verify] | |
+| KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
+| detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
+| ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
+| JaCoCo (AGP built-in `enableUnitTestCoverage`) | via AGP 9.3.3 | | F2 CI (#17); thresholds in `config/coverage.properties`, checked by `scripts/coverage_verify.py` |
+| diff-cover (Python, CI only) | 12.0.0 | | F2 CI (#17); new-code coverage; installed by pip in CI |
+| gitleaks-action | v3.0.0 (SHA-pinned) | | F2 CI (#17); secret scan; no licence key for a personal-account repo |
 | Spring Boot | backend not created | 4.2.0 | |
 | Java (backend) | 21.0.11 installed | 25 | Java 25 not installed |
-| PostgreSQL | Docker image `postgres:18.7` (tag exists on Docker Hub; not pulled) | 18.7 | Local dev only (`../fabric-backend/docker-compose.yml`) |
+| PostgreSQL | not set up (backend starts fresh) | 18.7 | Docker image `postgres:18.7` exists on Docker Hub; local dev only |
 | Flyway | not added | managed by Spring Boot | |
 | Docker | 29.9.3 | | Backend and local DB only |
 | git | 2.47.1 | | |
 | GitHub CLI (`gh`) | 2.106.1 | | Installed for issue/PR workflow (user scope, winget) |
 | Python | 3.11.7 | 3 + Pillow/NumPy | Texture pipeline; Pillow/NumPy not checked |
+| caveman (Claude Code plugin) | 5.1.0 (commit c5fea1e), user scope | | Terse replies; from `juliusbrussee/caveman`; SessionStart hook needs Node (v24.18.0) |
+
+## Unit tests (mandatory before commit)
+Every task, feature, functionality or code change gets unit tests before it is committed (`POLICY_FILES.md` §11). Tests go in the same commit and PR, and must pass before `/commit`. No tests or failing tests: no commit. Docs-only or config-only changes are exempt.
 
 ## Git rules
 The full policy is in `docs/knowledge/Git/GIT_WORKFLOW.md`. Commit with `/commit` (`.claude/commands/commit.md`).
+GitHub branch protection is not enabled: it needs GitHub Pro for a private repo. Instead, after cloning, run `git config core.hooksPath .githooks`. The hooks block commits on `main`/`dev`/`prod` and any push to them. Never bypass them with `--no-verify`.
 - Branches: `main` (integration), `dev` (staging / closed test), `prod` (production). All three are protected: never commit to them directly. The only exception was the bootstrap commit.
 - Every change starts as a GitHub issue. Branch from `main`: `feature/<issue#>-<slug>`, `bugfix/<issue#>-<slug>`, `chore/<issue#>-<slug>`, `docs/<issue#>-<slug>`. Hotfix: `hotfix/<issue#>-<slug>` from `prod`.
 - Feature → `main` by PR, squash merge. Promotion `main` → `dev` → `prod` by PR, merge commit. Never merge `main` straight to `prod`, and never merge `prod` back.
 - `git pull --ff-only` before work. Sync from `main` often.
-- Commit format `type(scope): summary`, at most 72 characters. Push only your own branch. A human merges PRs.
+- Commit format `type(scope): summary`, at most 72 characters. Push only your own branch.
+- Claude does the git work for every change: pull, issue, branch, commit, push, PR. Claude merges a PR into `main` (squash) only after the user replies "merge #N" for that PR, having first shown the diff summary and test results. Promotion `main` → `dev` → `prod` happens only on the user's explicit instruction. After a merge: `git pull --ff-only` on `main` and delete the local branch.
 - Never commit keystores, `local.properties`, `.env*`, service-account JSON or secrets.
+- CI: every PR into `main`, `dev` or `prod` runs "CI Gate" (`ci.yml`) and "Rules Gate" (`repo-rules.yml`); both must be green before asking for "merge #N". On GitHub Free they cannot block a merge on the server. Details: `docs/features/ci.md`. Human guide: `CONTRIBUTING.md`.
 
 ## Docker scope
-Docker is for the backend and local PostgreSQL only (`../fabric-backend/docker-compose.yml`). Never use it for Android builds.
+Docker is for the backend and local PostgreSQL only (in the backend repo, once it exists). Never use it for Android builds.
 
 ## Documentation index (read before answering)
 | Topic | File |
@@ -78,17 +92,25 @@ Docker is for the backend and local PostgreSQL only (`../fabric-backend/docker-c
 | Backend, weather, billing | `docs/knowledge/05_BACKEND_AND_BILLING.md` |
 | Room, DataStore, backend DB | `docs/knowledge/DATABASE_DESIGN.md` |
 | Versions, effort, spikes | `docs/knowledge/06_DELIVERY_PLAN.md`, `docs/knowledge/PLAN/PLAN_00` to `PLAN_06` |
-| Git and commits | `docs/knowledge/Git/GIT_WORKFLOW.md` |
+| Git and commits | `docs/knowledge/Git/GIT_WORKFLOW.md`, `CONTRIBUTING.md` |
 | Visual design | `docs/design/STYLE_GUIDE.md` |
+| CI, code quality, coverage | `docs/features/ci.md` |
 | Current progress | `docs/project_status.md` |
-| Built features | `docs/features/<feature>.md` |
+| Built features and modules (how they are used, workflows) | `docs/features/<name>.md`, then skill `feature-<name>` |
 
 ## Docs maintenance
-Whenever requirements or features change, update `docs/features/<feature>.md` (only for features that are built), `docs/Architecture.md` and `docs/project_status.md` in the same PR. Never edit `docs/knowledge/`.
+Whenever requirements or features change, update `docs/features/<name>.md`, its `feature-<name>` skill, `docs/Architecture.md` and `docs/project_status.md` in the same PR. Never edit `docs/knowledge/`.
+
+## Feature docs and feature skills
+`docs/features/` is the source for one skill per built feature or module, so each feature's usage and workflows are easy to find.
+- When a feature or module is built, write `docs/features/<name>.md` with: purpose; module(s) and key files; public entry points (classes, screens, providers, endpoints); main workflows step by step; data and permissions used; tests; known limits.
+- In the same PR, generate `.agents/skills/feature-<name>/SKILL.md` from that doc: frontmatter `name` and a `description` saying when to use it, then the key files, the workflows, and a link back to the doc. The doc is the truth; the skill is a short index into it.
+- No doc or skill for a feature that is not built yet.
 
 ## Skills (`.agents/skills/`, linked as `.claude/skills`)
 - `backend-api-review` — review diffs that touch backend endpoints, DTOs or error shapes.
 - `java-code-review` — review other Java changes.
 - `new-widget` — the checklist for adding a widget definition end to end.
+- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`.
 
-Add a new skill only after the same instruction has been given three times.
+Add any other new skill only after the same instruction has been given three times. Feature skills are exempt from this rule.

@@ -24,4 +24,10 @@ dependencyResolutionManagement {
 
 rootProject.name = "WidgetsApp"
 include(":app")
+include(":core-fabric")
+include(":core-data")
+include(":core-network")
+include(":core-design")
+include(":feature")
+include(":widgets")
  

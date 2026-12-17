@@ -1,0 +1,148 @@
+name: Repo rules
+
+# Required check: "Rules Gate". Uses pull_request (never pull_request_target).
+# Branch rules: docs/knowledge/Git/GIT_WORKFLOW.md §3-§4 and AGENTS.md "Git rules".
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+    branches: [main, dev, prod]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rules-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-rules:
+    name: PR rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HEAD_REF: ${{ github.head_ref }}
+      BASE_REF: ${{ github.base_ref }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Branch direction and branch name
+        run: |
+          ok=0
+          case "$BASE_REF" in
+            main) [[ "$HEAD_REF" =~ ^(feature|bugfix|chore|docs|hotfix)/ ]] && ok=1 ;;
+            dev)  [[ "$HEAD_REF" == main || "$HEAD_REF" =~ ^hotfix/ ]] && ok=1 ;;
+            prod) [[ "$HEAD_REF" == dev  || "$HEAD_REF" =~ ^hotfix/ ]] && ok=1 ;;
+          esac
+          if [ $ok -ne 1 ]; then
+            echo "::error::'$HEAD_REF' -> '$BASE_REF' is not an allowed merge direction (GIT_WORKFLOW §4)."
+            exit 1
+          fi
+          if [[ "$HEAD_REF" =~ ^(feature|bugfix|chore|docs|hotfix)/ ]] && \
+             ! [[ "$HEAD_REF" =~ ^(feature|bugfix|chore|docs|hotfix)/[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "::error::Branch '$HEAD_REF' must be <type>/<issue#>-<kebab-slug>."
+            exit 1
+          fi
+          echo "Direction '$HEAD_REF' -> '$BASE_REF' allowed."
+
+      - name: PR title format type(scope) summary
+        run: |
+          types='feat|fix|refactor|perf|test|docs|build|ci|chore|assets'
+          scopes='app|fabric|data|network|design|feature|widgets|db|billing|weather|backend|docs|ci|build|assets'
+          if ! [[ "$PR_TITLE" =~ ^($types)\(($scopes)\):\ [a-z0-9].*[^.]$ ]]; then
+            echo "::error::PR title must be 'type(scope): summary' (lowercase start, no trailing period)."
+            exit 1
+          fi
+          if [ ${#PR_TITLE} -gt 72 ]; then
+            echo "::error::PR title is ${#PR_TITLE} characters; the maximum is 72."
+            exit 1
+          fi
+
+      - name: Linked issue (Closes #n)
+        run: |
+          case "$BASE_REF:$HEAD_REF" in
+            dev:main|prod:dev) echo "Promotion PR: no issue link needed."; exit 0 ;;
+          esac
+          if ! grep -qiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' <<< "$PR_BODY"; then
+            echo "::error::PR body must link an issue, e.g. 'Closes #12'."
+            exit 1
+          fi
+
+      - name: Protected docs/knowledge/ unchanged
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- docs/knowledge/)
+          if [ -n "$changed" ]; then
+            echo "::error::docs/knowledge/ is protected and must not change:"
+            echo "$changed"
+            exit 1
+          fi
+
+      - name: Room schema and migration check
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          fail=0
+          room_src=$(grep -E '^core-data/src/main/.*\.kt$' <<< "$changed" || true)
+          for f in $room_src; do
+            if [ -f "$f" ] && grep -qE '@(Entity|Database)\b' "$f"; then
+              if ! grep -q '^core-data/schemas/' <<< "$changed"; then
+                echo "::error::$f changes a Room entity or database but no file under core-data/schemas/ changed."
+                fail=1
+              fi
+              break
+            fi
+          done
+          new_schemas=$(git diff --name-only --diff-filter=A "$BASE_SHA...$HEAD_SHA" -- 'core-data/schemas/*.json' 'core-data/schemas/**/*.json')
+          if [ -n "$new_schemas" ] && [ -n "$(git ls-tree -r --name-only "$BASE_SHA" -- core-data/schemas/ | grep '\.json$')" ]; then
+            if ! grep -qiE 'migration.*test' <<< "$changed"; then
+              echo "::error::New Room schema version added without a migration test file (*Migration*Test*)."
+              fail=1
+            fi
+          fi
+          if git grep -n 'fallbackToDestructiveMigration' "$HEAD_SHA" -- 'core-data/src/*' ; then
+            echo "::error::Destructive migration is not allowed (GIT_WORKFLOW §10)."
+            fail=1
+          fi
+          exit $fail
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false" # no PR write permission needed
+          # GITLEAKS_LICENSE not needed: the repo belongs to a personal account.
+
+  rules-gate:
+    name: Rules Gate
+    if: always()
+    needs: [pr-rules, secret-scan]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All needed jobs passed or were legitimately skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in
+              success|skipped) ;;
+              *) echo "A needed job ended with: $r"; exit 1 ;;
+            esac
+          done
