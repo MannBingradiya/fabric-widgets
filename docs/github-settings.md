@@ -1,6 +1,6 @@
 # GitHub settings — fabric-widgets (manual)
 
-Instructions only. Nothing here is enabled by CI or by Claude, with one exception: Claude turned off "Automatically delete head branches" with the maintainer's approval (before #29). A maintainer with admin rights applies each setting in the GitHub web UI (Settings tab of the repo). Labels: **[Verify]** = check the current GitHub docs or UI before relying on it.
+Instructions only. Nothing here is enabled by CI or by Claude; a maintainer with admin rights applies each setting in the GitHub web UI (Settings tab of the repo). Labels: **[Verify]** = check the current GitHub docs or UI before relying on it.
 
 ## 1. State read through the GitHub API during CI setup (issue #17)
 | Setting | Value read |
@@ -9,7 +9,7 @@ Instructions only. Nothing here is enabled by CI or by Claude, with one exceptio
 | Default branch | `main` |
 | Merge methods | squash: on, merge commit: on, rebase: off |
 | Squash commit title | `COMMIT_OR_PR_TITLE` |
-| Delete head branch after merge | on at setup; now **off** (§3) |
+| Delete head branch after merge | on |
 | Actions | enabled, all actions allowed, SHA pinning not required |
 | Workflow `GITHUB_TOKEN` default | read; Actions cannot approve PRs |
 | Rulesets, branch protection | not available: API 403 "Upgrade to GitHub Pro or make this repository public" |
@@ -32,8 +32,7 @@ Until rulesets are available, protection is: local hooks (`.githooks`), the red/
    - Allow squash merging: on, default message **Pull request title** (squash commit then matches the checked PR title).
    - Allow merge commits: on (promotion and hotfix PRs). Allow rebase merging: off.
    - Always suggest updating pull request branches: on.
-   - Automatically delete head branches: **off** (already off). Keep it off: `dev` is the head branch of every `dev → prod` PR, and without branch protection GitHub could delete it on merge [Verify]. Delete short-lived branches when their PR is merged.
-   - Promotion and hotfix PRs: choose **Create a merge commit** from the arrow next to the merge button. GitHub Free cannot enforce the method per branch.
+   - Automatically delete head branches: on (already on).
 2. **Settings → Actions → General**
    - Actions permissions: allow actions and reusable workflows; tick **Require actions to be pinned to a full-length commit SHA** [Verify option name]. All workflows already pin SHAs.
    - Workflow permissions: **Read repository contents** (already); leave "Allow GitHub Actions to create and approve pull requests" off (already off).
