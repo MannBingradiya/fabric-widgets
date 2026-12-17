@@ -9,30 +9,40 @@ GitHub Free on a private repo cannot enforce rulesets, so the gates report but d
 | File | Role |
 |---|---|
 | `.github/workflows/ci.yml` | Jobs `Quality`, `Build and test`, `CI Gate` |
-| `.github/workflows/repo-rules.yml` | Jobs `PR rules`, `Secret scan`, `Rules Gate` |
+| `.github/workflows/repo-rules.yml` | Jobs `PR rules`, `Secret scan`, `Docs sync (warning only)`, `Rules Gate` |
 | `build.gradle.kts` (root) | Applies detekt (`dev.detekt`) and ktlint (`org.jlleitschuh.gradle.ktlint`) to every module |
 | `<module>/build.gradle.kts` | `enableUnitTestCoverage = true` on the debug build type (JaCoCo) |
 | `config/detekt/detekt.yml` | detekt changes on top of the default config |
 | `.editorconfig` | ktlint style (`android_studio`) |
 | `config/coverage.properties` | The one central file for coverage thresholds and exclusions |
 | `scripts/coverage_verify.py` | Checks JaCoCo XML reports against the thresholds; tests in `scripts/test_coverage_verify.py` |
+| `scripts/docs_sync.py` | Decides whether a PR needs the docs warning; tests in `scripts/test_docs_sync.py` |
 
 ## Entry points
 - Workflows run on `pull_request` into `main`, `dev`, `prod`; `ci.yml` also on manual `workflow_dispatch`.
 - Gradle tasks: `detekt`, `ktlintCheck`, `ktlintFormat` (local only), `assembleDebug`, `testDebugUnitTest`, `:<module>:createDebugUnitTestCoverageReport`, `lintDebug`, `assembleRelease`.
-- Scripts: `python scripts/coverage_verify.py`, `python scripts/coverage_verify.py --print-tasks`, `python -m unittest discover -s scripts`.
+- Scripts: `python scripts/coverage_verify.py`, `python scripts/coverage_verify.py --print-tasks`, `git diff --name-only BASE...HEAD | python scripts/docs_sync.py`, `python -m unittest discover -s scripts`.
 
 ## Workflows
 ### `ci.yml`
 1. `Quality`: wrapper validation, JDK 21, `./gradlew detekt ktlintCheck --continue`.
-2. `Build and test`: script unit tests; `assembleDebug testDebugUnitTest <coverage tasks> lintDebug`; `assembleRelease` (unsigned, release config check); `coverage_verify.py`; diff-cover for new code against the PR base.
+2. `Build and test`: script unit tests; `assembleDebug testDebugUnitTest <coverage tasks> lintDebug`; upload of the debug APK; `assembleRelease` (unsigned, release config check); `coverage_verify.py`; diff-cover for new code against the PR base.
 3. `CI Gate`: always runs; passes only if every needed job ended `success` or `skipped`.
 Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 days.
 
 ### `repo-rules.yml`
 1. `PR rules`: allowed merge direction (GIT_WORKFLOW §4) and branch name `<type>/<issue#>-<slug>`; PR title `type(scope): summary` ≤ 72; linked issue `Closes #n` (not for `main→dev` or `dev→prod`); `docs/knowledge/` unchanged; Room: entity/database change needs a `core-data/schemas/` change, a new schema version needs a `*Migration*Test*` file, `fallbackToDestructiveMigration` is rejected.
 2. `Secret scan`: gitleaks on the PR commits (no licence key needed for a personal-account repo).
-3. `Rules Gate`: same pattern as `CI Gate`.
+3. `Docs sync (warning only)`: posts one PR comment when code changed but neither `docs/features/` nor `docs/project_status.md` did, and removes it once one of them changes. Never fails the PR and is not part of `Rules Gate`. Promotion PRs are skipped.
+   - Counts as code: module sources and resources, `*.gradle.kts`, `gradle/`, `scripts/`, `.github/workflows/`. Test-only changes do not count.
+4. `Rules Gate`: same pattern as `CI Gate`; needs `PR rules` and `Secret scan`.
+
+### Install a PR's debug APK
+1. Open the PR, then Checks → CI → Summary → Artifacts, and download `debug-apk-pr<number>` (GitHub login with access to the repo needed). Unzip it to get `app-debug.apk`.
+2. Remove any earlier build first: `adb uninstall com.widgets.widgetsapp`. Each CI run signs with a new debug key, so Android refuses to update over another build. This deletes the app's data.
+3. `adb install app-debug.apk`, or open the file on an Android 12+ phone (minSdk 31).
+
+The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It is uploaded even when a test or lint check failed, so check the PR status too. If the artifact quota is full (GitHub Free: 500 MB, shared with Packages), the upload shows an error but the PR does not fail.
 
 ### Coverage
 - Thresholds: 80% line, 70% branch (all modules combined), 90% on new code (diff-cover).
@@ -42,12 +52,13 @@ Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 day
 - New-code coverage measures which changed, executable lines in main sources the JVM unit tests ran. It cannot judge assertion quality, does not see instrumented or emulator tests, ignores non-executable and deleted lines and excluded files, and counts moved code as new.
 
 ## Data and permissions
-- `GITHUB_TOKEN` is `contents: read` everywhere; `Secret scan` adds `pull-requests: read`. No secrets are used or uploaded.
+- `GITHUB_TOKEN` is `contents: read` everywhere; `Secret scan` adds `pull-requests: read`; `Docs sync` adds `pull-requests: write` for its one comment. No secrets are used or uploaded.
 - Third-party actions are pinned to commit SHAs. No `pull_request_target`.
 - No app permission changes.
 
 ## Tests
 - `scripts/test_coverage_verify.py` (7 tests): missing report, skipped module, pass at the minimum, line and branch under the minimum, exclusions, `--print-tasks`.
+- `scripts/test_docs_sync.py` (7 tests): what counts as code, what counts as docs, test-only changes, empty diff, comment text, exit code 0.
 - First GitHub run: PR #18, all six checks green.
 - Step 8 verification (throwaway draft PRs #19–#24, closed, branches deleted). Results are as they were at test time; the two `dev`/`prod` gaps were closed later by #28 and #29:
 
