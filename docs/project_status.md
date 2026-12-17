@@ -39,7 +39,7 @@ v0.1 — Foundation, started. No feature code yet.
    - Dependabot removed (#26): its grouped PR #25 failed and was closed; upgrades are done on purpose, one issue each.
    - Added (#32): debug APK artifact on every PR, and a docs-sync warning comment that never fails the PR.
    - Promoted: `main` to `dev` (#28) and `dev` to `prod` (#29). Not an app release: no tag, no signed build, no Play upload.
-   - Open: #28 was squashed, so repair the history with a second `main` to `dev` PR, merged with a merge commit.
+   - Repaired: #28 had been squashed; #36 merged `main` into `dev` with a merge commit, so later promotions list only new commits.
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
 5. F4: spikes S1–S8, each with a written result.
 6. Start texture photography and the licence ledger; Play account approval in progress.

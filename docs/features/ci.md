@@ -80,7 +80,7 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 ## Known limits
 - No Dependabot (removed in #26): dependency and action upgrades are done on purpose, each with its own issue. Its grouped PR #25 failed (capitalised title; Kotlin 2.5.0 breaks Hilt 2.61; Compose 1.13.1 needs compileSdk 37.1).
 - `dev` and `prod` have had `.githooks/` and the workflows since promotions #28 and #29. The two gaps from step 8 (commits on `dev`/`prod` not blocked, no checks on `hotfix/*` PRs into `prod`) were not re-tested afterwards.
-- #28 (`main → dev`) was squashed instead of merged, so Git does not see `main` as merged into `dev`. A second `main → dev` PR with a merge commit repairs this; until then a `main → dev` PR lists old commits again.
+- Promotion PRs must be merged with a merge commit; GitHub Free cannot enforce it. #28 (`main → dev`) was squashed by mistake, which made the next promotion conflict. Repaired with a merge commit in #36, after `main` was briefly reset to the files of `dev` (#35).
 - ktlint (`android_studio` style) and detekt allow `java.util.*` wildcard imports by default.
 - Merges are not blocked on the server (GitHub Free): a red gate is a signal only.
 - Manual GitHub settings (rulesets, Actions, environments): `docs/github-settings.md`.
