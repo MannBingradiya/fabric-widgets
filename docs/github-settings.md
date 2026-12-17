@@ -12,7 +12,6 @@ Instructions only. Nothing here is enabled by CI or by Claude; a maintainer with
 | Delete head branch after merge | on |
 | Actions | enabled, all actions allowed, SHA pinning not required |
 | Workflow `GITHUB_TOKEN` default | read; Actions cannot approve PRs |
-| Dependabot alerts | off (API 404) |
 | Rulesets, branch protection | not available: API 403 "Upgrade to GitHub Pro or make this repository public" |
 | Environments | none |
 
@@ -24,7 +23,6 @@ Instructions only. Nothing here is enabled by CI or by Claude; a maintainer with
 | Environment required reviewers | No | No; private repos need Enterprise [Verify] | Yes |
 | Code scanning (CodeQL), Dependency Review action | No (needs Advanced Security; orgs only) [Verify] | No [Verify] | Yes |
 | Secret scanning and push protection | No | No | Yes |
-| Dependabot alerts, security and version updates | Yes | Yes | Yes |
 | Actions minutes for private repos | 2,000 / month [Verify] | 3,000 / month [Verify] | Free for public |
 
 Until rulesets are available, protection is: local hooks (`.githooks`), the red/green "CI Gate" and "Rules Gate" checks, gitleaks in CI, and the "merge #N" rule.
@@ -39,8 +37,7 @@ Until rulesets are available, protection is: local hooks (`.githooks`), the red/
    - Actions permissions: allow actions and reusable workflows; tick **Require actions to be pinned to a full-length commit SHA** [Verify option name]. All workflows already pin SHAs.
    - Workflow permissions: **Read repository contents** (already); leave "Allow GitHub Actions to create and approve pull requests" off (already off).
    - Fork pull request workflows: require approval for all outside collaborators.
-3. **Settings → Code security (Advanced Security)**
-   - Dependency graph: on. Dependabot alerts: on. Dependabot security updates: on. (Version updates come from `.github/dependabot.yml`.)
+3. **Settings → Code security**: leave Dependabot off (alerts, security updates and version updates). The project does not use Dependabot (#26).
 4. **Settings → Secrets and variables → Actions**
    - Nothing needed today. When `release.yml` is built, it will ask for the signing values; proposed names (to be confirmed then): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` [Assumption]. Never put them in the repo or logs.
 5. **Collaborators**: add Dev B and Dev C with Write, not Admin, when they join.

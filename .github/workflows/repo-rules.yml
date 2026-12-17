@@ -34,10 +34,9 @@ jobs:
 
       - name: Branch direction and branch name
         run: |
-          case "$HEAD_REF" in dependabot/*) bot=1 ;; *) bot=0 ;; esac
           ok=0
           case "$BASE_REF" in
-            main) [[ "$HEAD_REF" =~ ^(feature|bugfix|chore|docs|hotfix)/ || $bot -eq 1 ]] && ok=1 ;;
+            main) [[ "$HEAD_REF" =~ ^(feature|bugfix|chore|docs|hotfix)/ ]] && ok=1 ;;
             dev)  [[ "$HEAD_REF" == main || "$HEAD_REF" =~ ^hotfix/ ]] && ok=1 ;;
             prod) [[ "$HEAD_REF" == dev  || "$HEAD_REF" =~ ^hotfix/ ]] && ok=1 ;;
           esac
@@ -68,7 +67,7 @@ jobs:
       - name: Linked issue (Closes #n)
         run: |
           case "$BASE_REF:$HEAD_REF" in
-            dev:main|prod:dev|*:dependabot/*) echo "Promotion or Dependabot PR: no issue link needed."; exit 0 ;;
+            dev:main|prod:dev) echo "Promotion PR: no issue link needed."; exit 0 ;;
           esac
           if ! grep -qiE '(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' <<< "$PR_BODY"; then
             echo "::error::PR body must link an issue, e.g. 'Closes #12'."

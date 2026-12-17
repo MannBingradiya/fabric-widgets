@@ -10,7 +10,6 @@ GitHub Free on a private repo cannot enforce rulesets, so the gates report but d
 |---|---|
 | `.github/workflows/ci.yml` | Jobs `Quality`, `Build and test`, `CI Gate` |
 | `.github/workflows/repo-rules.yml` | Jobs `PR rules`, `Secret scan`, `Rules Gate` |
-| `.github/dependabot.yml` | Weekly grouped Gradle and GitHub Actions update PRs into `main` |
 | `build.gradle.kts` (root) | Applies detekt (`dev.detekt`) and ktlint (`org.jlleitschuh.gradle.ktlint`) to every module |
 | `<module>/build.gradle.kts` | `enableUnitTestCoverage = true` on the debug build type (JaCoCo) |
 | `config/detekt/detekt.yml` | detekt changes on top of the default config |
@@ -31,7 +30,7 @@ GitHub Free on a private repo cannot enforce rulesets, so the gates report but d
 Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 days.
 
 ### `repo-rules.yml`
-1. `PR rules`: allowed merge direction (GIT_WORKFLOW §4) and branch name `<type>/<issue#>-<slug>`; PR title `type(scope): summary` ≤ 72; linked issue `Closes #n` (not for `main→dev`, `dev→prod` or Dependabot); `docs/knowledge/` unchanged; Room: entity/database change needs a `core-data/schemas/` change, a new schema version needs a `*Migration*Test*` file, `fallbackToDestructiveMigration` is rejected.
+1. `PR rules`: allowed merge direction (GIT_WORKFLOW §4) and branch name `<type>/<issue#>-<slug>`; PR title `type(scope): summary` ≤ 72; linked issue `Closes #n` (not for `main→dev` or `dev→prod`); `docs/knowledge/` unchanged; Room: entity/database change needs a `core-data/schemas/` change, a new schema version needs a `*Migration*Test*` file, `fallbackToDestructiveMigration` is rejected.
 2. `Secret scan`: gitleaks on the PR commits (no licence key needed for a personal-account repo).
 3. `Rules Gate`: same pattern as `CI Gate`.
 
@@ -68,10 +67,11 @@ Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 day
 | Release approval | Not tested: `release.yml` not built |
 
 ## Known limits
+- No Dependabot (removed in #26): dependency and action upgrades are done on purpose, each with its own issue. Its grouped PR #25 failed (capitalised title; Kotlin 2.5.0 breaks Hilt 2.61; Compose 1.13.1 needs compileSdk 37.1).
 - `dev` and `prod` still point at the bootstrap commit, so they have no `.githooks/` and no workflows. Until `main` is promoted to `dev` and `prod`, local commits on them are not blocked and PRs from `hotfix/*` into `prod` run no checks.
 - ktlint (`android_studio` style) and detekt allow `java.util.*` wildcard imports by default.
 - Merges are not blocked on the server (GitHub Free): a red gate is a signal only.
-- Manual GitHub settings (rulesets, Actions, Dependabot, environments): `docs/github-settings.md`.
+- Manual GitHub settings (rulesets, Actions, environments): `docs/github-settings.md`.
 - GitHub Free, private repo: no rulesets, branch protection, code scanning (CodeQL), Dependency Review, push protection or environment reviewers.
 - Not built yet: `release.yml` (needs keystore and Play account), emulator tests (no golden or widget-lifecycle tests yet; planned on PRs into `dev` and `prod`), licence-ledger check (no ledger yet), `CODEOWNERS` (handles pending).
 - detekt is on a 2.0.0 alpha: only that line supports AGP 9 built-in Kotlin.

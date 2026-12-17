@@ -1,6 +1,6 @@
 ---
 name: feature-ci
-description: How the fabric-widgets GitHub CI works (CI Gate, Rules Gate, detekt, ktlint, JaCoCo coverage, diff-cover, gitleaks, Dependabot). Use when a CI check fails, when changing workflows, coverage thresholds or exclusions, or when asked what CI checks on a PR.
+description: How the fabric-widgets GitHub CI works (CI Gate, Rules Gate, detekt, ktlint, JaCoCo coverage, diff-cover, gitleaks). Use when a CI check fails, when changing workflows, coverage thresholds or exclusions, or when asked what CI checks on a PR.
 ---
 
 # CI and code quality
@@ -10,7 +10,6 @@ Source of truth: `docs/features/ci.md`. Read it before changing anything here.
 ## Key files
 - `.github/workflows/ci.yml`: `Quality`, `Build and test`, `CI Gate`
 - `.github/workflows/repo-rules.yml`: `PR rules`, `Secret scan`, `Rules Gate`
-- `.github/dependabot.yml`
 - `config/coverage.properties` (thresholds and exclusions), `scripts/coverage_verify.py` (+ `scripts/test_coverage_verify.py`)
 - `config/detekt/detekt.yml`, `.editorconfig`, root `build.gradle.kts`
 
