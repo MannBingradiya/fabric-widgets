@@ -49,7 +49,7 @@ Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 day
 ## Tests
 - `scripts/test_coverage_verify.py` (7 tests): missing report, skipped module, pass at the minimum, line and branch under the minimum, exclusions, `--print-tasks`.
 - First GitHub run: PR #18, all six checks green.
-- Step 8 verification (throwaway draft PRs #19–#24, closed, branches deleted):
+- Step 8 verification (throwaway draft PRs #19–#24, closed, branches deleted). Results are as they were at test time; the two `dev`/`prod` gaps were closed later by #28 and #29:
 
 | Test | Result |
 |---|---|
@@ -68,7 +68,8 @@ Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 day
 
 ## Known limits
 - No Dependabot (removed in #26): dependency and action upgrades are done on purpose, each with its own issue. Its grouped PR #25 failed (capitalised title; Kotlin 2.5.0 breaks Hilt 2.61; Compose 1.13.1 needs compileSdk 37.1).
-- `dev` and `prod` still point at the bootstrap commit, so they have no `.githooks/` and no workflows. Until `main` is promoted to `dev` and `prod`, local commits on them are not blocked and PRs from `hotfix/*` into `prod` run no checks.
+- `dev` and `prod` have had `.githooks/` and the workflows since promotions #28 and #29. The two gaps from step 8 (commits on `dev`/`prod` not blocked, no checks on `hotfix/*` PRs into `prod`) were not re-tested afterwards.
+- Promotion PRs must be merged with a merge commit; GitHub Free cannot enforce it. #28 (`main → dev`) was squashed by mistake, which made the next promotion conflict. Repaired with a merge commit in #36, after `main` was briefly reset to the files of `dev` (#35).
 - ktlint (`android_studio` style) and detekt allow `java.util.*` wildcard imports by default.
 - Merges are not blocked on the server (GitHub Free): a red gate is a signal only.
 - Manual GitHub settings (rulesets, Actions, environments): `docs/github-settings.md`.
