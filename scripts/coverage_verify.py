@@ -32,22 +32,33 @@ def modules():
     return re.findall(r'include\("?:([\w-]+)"?\)', settings)
 
 
+def excluded_modules(cfg):
+    return {m.strip() for m in cfg.get("exclude.modules", "").split(",") if m.strip()}
+
+
 def has_sources(module):
     src = ROOT / module / "src/main"
     return any(src.rglob("*.kt")) or any(src.rglob("*.java"))
 
 
 def main():
-    if "--print-tasks" in sys.argv:
-        print(" ".join(f":{m}:createDebugUnitTestCoverageReport" for m in modules() if has_sources(m)))
-        return 0
     cfg = load_config()
+    skipped = excluded_modules(cfg)
+    if "--print-tasks" in sys.argv:
+        print(" ".join(
+            f":{m}:createDebugUnitTestCoverageReport"
+            for m in modules() if m not in skipped and has_sources(m)
+        ))
+        return 0
     patterns = [p for key in ("exclude.generated", "exclude.ui") for p in cfg[key].split(",") if p]
     line_min, branch_min = float(cfg["line.minimum"]), float(cfg["branch.minimum"])
     totals = {"LINE": [0, 0], "BRANCH": [0, 0]}  # missed, covered
     errors = []
 
     for module in modules():
+        if module in skipped:
+            print(f"[skip] :{module} excluded by exclude.modules")
+            continue
         if not has_sources(module):
             print(f"[skip] :{module} has no sources")
             continue

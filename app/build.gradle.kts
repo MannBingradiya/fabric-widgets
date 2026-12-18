@@ -60,6 +60,10 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        // JVM unit tests run against stub android.jar; Timber.DebugTree calls android.util.Log.
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 dependencies {
@@ -69,6 +73,9 @@ dependencies {
     implementation(project(":core-design"))
     implementation(project(":feature"))
     implementation(project(":widgets"))
+    // Spike sandbox (PLAN_01 F4): debug builds only, never in release.
+    debugImplementation(project(":spike"))
+    implementation(libs.timber)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(platform(libs.androidx.compose.bom))

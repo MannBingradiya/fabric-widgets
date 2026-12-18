@@ -18,7 +18,7 @@ Summary: no hallucination; never resolve a conflict silently; plan before you ch
 
 ## Project context
 - Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
-- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); only `:app` has code.
+- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); only `:app` has code. Plus a debug-only `:spike` sandbox for F4 spikes (never in release; deleted after v0.5).
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
 - Dev style: issue-based, small PRs; Claude Code writes boilerplate; humans review Fabric Engine maths and billing line by line.
@@ -37,7 +37,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | compile / target / min SDK | 37 / 36 / 31 | 36 / 36 / 31 (01 §3) | Decided: compileSdk 37 because `core-ktx` 1.19.1 needs minCompileSdk 37; SDK platform 36 is not installed |
 | Compose BOM | 2026.02.01 | Compose UI 1.13.1 | Which UI version this BOM maps to: [Verify] (C5) |
 | Material 3 | via BOM | 1.5.0 | |
-| Glance | not added | 1.2.0 | |
+| Glance (`glance-appwidget`) | 1.2.0 | 1.2.0 | F4 (#48); `:spike` only so far |
 | Room (+ `androidx.room` plugin) | 2.8.5 | 2.8.5 | F1; `core-data`; schema dir `core-data/schemas` |
 | DataStore | not added | 1.2.1 | |
 | Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`; latest stable, needs AGP 9 |
@@ -46,7 +46,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Navigation Compose | not added | 2.10.2 | |
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
-| Timber | not added | [Verify] | Logging (#45); all modules; added by the first code task that logs, after approval |
+| Timber | 5.0.1 | | Logging (#45), added in #48; `:app` (`LogSetup`, DebugTree) and `:spike`; other modules add it with their first code |
 | KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
 | detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
 | ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
@@ -117,6 +117,6 @@ Whenever requirements or features change, update `docs/features/<name>.md`, its 
 - `backend-api-review` — review diffs that touch backend endpoints, DTOs or error shapes.
 - `java-code-review` — review other Java changes.
 - `new-widget` — the checklist for adding a widget definition end to end.
-- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`.
+- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`, `feature-logging`.
 
 Add any other new skill only after the same instruction has been given three times. Feature skills are exempt from this rule.

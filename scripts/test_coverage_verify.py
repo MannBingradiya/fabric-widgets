@@ -98,6 +98,29 @@ class CoverageVerifyTest(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertEqual(":app:createDebugUnitTestCoverageReport", out.strip())
 
+    def add_excluded_spike_module(self):
+        (self.root / "config/coverage.properties").write_text(
+            CONFIG + "exclude.modules=spike\n", encoding="utf-8"
+        )
+        (self.root / "settings.gradle.kts").write_text(
+            'include(":app")\ninclude(":empty")\ninclude(":spike")\n', encoding="utf-8"
+        )
+        (self.root / "spike/src/main/java").mkdir(parents=True)
+        (self.root / "spike/src/main/java/S.kt").write_text("class S", encoding="utf-8")
+
+    def test_excluded_module_with_sources_and_no_report_is_skipped(self):
+        self.add_excluded_spike_module()
+        self.write_report([("com/x/Logic", 0, 10, 0, 4)])
+        code, out = self.run_main()
+        self.assertEqual(0, code)
+        self.assertIn("[skip] :spike excluded by exclude.modules", out)
+
+    def test_print_tasks_leaves_out_excluded_module(self):
+        self.add_excluded_spike_module()
+        code, out = self.run_main("--print-tasks")
+        self.assertEqual(0, code)
+        self.assertEqual(":app:createDebugUnitTestCoverageReport", out.strip())
+
 
 if __name__ == "__main__":
     unittest.main()

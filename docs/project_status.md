@@ -44,7 +44,7 @@ v0.1 — Foundation, started. No feature code yet.
    - F2 gaps closed (#43): CI also runs on push to `main` (not `dev`/`prod`); release signing placeholder reads the git-ignored `keystore.properties` (unsigned without it); hooks re-tested on `dev` and `prod` (commits blocked).
 4. Logging rule (#45): `docs/logging.md`, `POLICY_FILES.md` §12 and `AGENTS.md`. Every code change logs (every function, Timber). Timber is added by the first code task that logs, after approval. Production destination and on-device log file deferred to before go-live (#46).
 5. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
-6. F4: spikes S1–S8, each with a written result.
+6. F4: spikes S1–S8, each with a written result (`docs/spikes/SPIKE_LOG.md`). Plan: 5 items. Item 1 (#48): debug-only `:spike` module, Glance 1.2.0, Timber 5.0.1 with `DebugTree`, `:spike` skipped in coverage; S5 carried to v0.5 (no Play account). Next: S2+S6 bake, S1+S3 clock, S4+S8 pin flow (S8 code-level only until an Android 16 device), S7 staleness.
 7. Start texture photography and the licence ledger; Play account approval in progress.
 8. Optional: GitHub branch protection rulesets for `main`, `dev`, `prod` (GIT_WORKFLOW §7).
 

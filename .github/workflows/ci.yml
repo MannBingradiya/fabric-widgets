@@ -132,6 +132,9 @@ jobs:
           pip install --disable-pip-version-check "diff-cover==${DIFF_COVER_VERSION}"
           minimum=$(grep '^newcode.minimum=' config/coverage.properties | cut -d= -f2)
           excludes=$(grep '^exclude.ui.sources=' config/coverage.properties | cut -d= -f2 | tr ',' ' ')
+          # Whole modules from exclude.modules, as <module>/* globs.
+          module_globs=$(grep '^exclude.modules=' config/coverage.properties | cut -d= -f2 | tr ',' '\n' | sed '/^$/d; s|$|/*|' | tr '\n' ' ')
+          excludes="$excludes $module_globs"
           mapfile -t reports < <(find . -path '*/build/reports/coverage/test/debug/report.xml' | sort)
           mapfile -t roots < <(find . -path ./build -prune -o -type d \( -path '*/src/main/java' -o -path '*/src/main/kotlin' \) -print | sort)
           if [ "${#reports[@]}" -eq 0 ]; then
