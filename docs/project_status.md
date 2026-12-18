@@ -42,13 +42,15 @@ v0.1 — Foundation, started. No feature code yet.
    - Repaired: #28 had been squashed; #36 merged `main` into `dev` with a merge commit, so later promotions list only new commits.
    - Faster CI (#41): `Scope` job skips the heavy jobs for draft PRs, docs-only changes and `dev → prod`; PRs now open as draft and run full CI once when marked ready.
    - F2 gaps closed (#43): CI also runs on push to `main` (not `dev`/`prod`); release signing placeholder reads the git-ignored `keystore.properties` (unsigned without it); hooks re-tested on `dev` and `prod` (commits blocked).
-4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
-5. F4: spikes S1–S8, each with a written result.
-6. Start texture photography and the licence ledger; Play account approval in progress.
-7. Optional: GitHub branch protection rulesets for `main`, `dev`, `prod` (GIT_WORKFLOW §7).
+4. Logging rule (#45): `docs/logging.md`, `POLICY_FILES.md` §12 and `AGENTS.md`. Every code change logs (every function, Timber). Timber is added by the first code task that logs, after approval. Production destination and on-device log file deferred to before go-live (#46).
+5. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
+6. F4: spikes S1–S8, each with a written result.
+7. Start texture photography and the licence ledger; Play account approval in progress.
+8. Optional: GitHub branch protection rulesets for `main`, `dev`, `prod` (GIT_WORKFLOW §7).
 
 ## Open decisions
 - Weather provider and backend hosting.
 - Raw purchase-token storage (DATABASE_DESIGN §7).
 - [Source needed] data from the original 02–06: preset hex values, accent table, stitch path functions, stretch definition names, wave split, Pro gate list.
 - Play closed-test requirement for the account type [Verify].
+- Production log destination and on-device log file, before go-live (#46).

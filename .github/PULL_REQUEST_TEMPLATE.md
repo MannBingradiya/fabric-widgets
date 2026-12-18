@@ -36,6 +36,7 @@ Closes #
 - [ ] No new permission beyond INTERNET, ACCESS_NETWORK_STATE, ACCESS_COARSE_LOCATION (or approved)
 - [ ] New dependency recorded in `AGENTS.md` with version and reason
 - [ ] No tokens, coordinates or personal data in logs
+- [ ] Logs added per `docs/logging.md` (every function; `w`/`e` with exception on failures; no empty catch)
 
 ### Docs
 - [ ] Licence ledger updated (new texture, font or wallpaper)

@@ -14,7 +14,7 @@ The full policy is in `POLICY_FILES.md` and applies to every prompt:
 
 @POLICY_FILES.md
 
-Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; unit tests for every code change, passing, before commit; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
+Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; unit tests for every code change, passing, before commit; logs in every code change; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
 
 ## Project context
 - Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
@@ -46,6 +46,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Navigation Compose | not added | 2.10.2 | |
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
+| Timber | not added | [Verify] | Logging (#45); all modules; added by the first code task that logs, after approval |
 | KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
 | detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
 | ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
@@ -64,6 +65,9 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 
 ## Unit tests (mandatory before commit)
 Every task, feature, functionality or code change gets unit tests before it is committed (`POLICY_FILES.md` §11). Tests go in the same commit and PR, and must pass before `/commit`. No tests or failing tests: no commit. Docs-only or config-only changes are exempt.
+
+## Logging (mandatory in code)
+Every code change adds logs as `docs/logging.md` requires (`POLICY_FILES.md` §12): Timber only, every function logs, `w`/`e` with the exception on every failure, and never coordinates, city, tokens, install id or personal data. Production destination and on-device log file are deferred to before go-live (#46).
 
 ## Git rules
 The full policy is in `docs/knowledge/Git/GIT_WORKFLOW.md`. Commit with `/commit` (`.claude/commands/commit.md`).
@@ -96,6 +100,7 @@ Docker is for the backend and local PostgreSQL only (in the backend repo, once i
 | Git and commits | `docs/knowledge/Git/GIT_WORKFLOW.md`, `CONTRIBUTING.md` |
 | Visual design | `docs/design/STYLE_GUIDE.md` |
 | CI, code quality, coverage | `docs/features/ci.md` |
+| Application logging | `docs/logging.md` |
 | Current progress | `docs/project_status.md` |
 | Built features and modules (how they are used, workflows) | `docs/features/<name>.md`, then skill `feature-<name>` |
 

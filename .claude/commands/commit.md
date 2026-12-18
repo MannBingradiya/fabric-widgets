@@ -32,6 +32,7 @@ Create ONE commit following docs/knowledge/Git/GIT_WORKFLOW.md. Do exactly these
 - `core-fabric/` or `widgets/` changed: run the contrast-guard and golden tests with `./gradlew` for those modules and report the result. If they fail, do not commit.
 - Other Kotlin module changed: run `./gradlew :<module>:testDebugUnitTest` for the touched modules. Do not invent task names; if a task does not exist, say so and ask.
 - Any code change (task, feature, functionality, fix): unit tests covering it must be in the same commit (`POLICY_FILES.md` §11). If they are missing, STOP and say what is missing. Docs-only or config-only changes are exempt; say so in the report.
+- Any Kotlin code change: logs must follow `docs/logging.md` (`POLICY_FILES.md` §12): every new or changed function logs, failures log `w`/`e` with the exception, no empty catch, no direct `android.util.Log`, no coordinates, city, tokens, install id or personal data in log text. If missing or violated, STOP and say where.
 - New or changed texture, font or wallpaper asset: the licence ledger must be updated in the same commit.
 - Backend (Spring Boot repo): run the backend unit tests with the repo's wrapper if it exists. Flyway migration changed: check the new migration file is added and no old migration file was edited.
 - Any added document containing a date, deadline or target date for the project: flag it (project rule: versions and effort only).
