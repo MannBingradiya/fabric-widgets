@@ -23,6 +23,7 @@ Sources: `docs/knowledge/03_WIDGET_CATALOGUE.md`, `01_FINAL_SYSTEM_DESIGN.md` §
 6. Update policy wired (`system_driven`, `midnight_worker`, `power_events`, `weather_worker`, `user_action`). No foreground service; no duplicate workers.
 7. States: bake fallback (solid base plus hem, never blank), offline, permission denied, stale "updated at".
 8. Accessibility: content descriptions (including baked numerals), contrast guard passes, 48 dp targets.
+9. Logging per `docs/logging.md`: every function logs entry (`v`/`d`); bake fallback, stale data and worker retry log `w`; failures log `e` with the exception; no coordinates, city or tokens.
 
 ## Tests (definition of done, 06 §5)
 Registry test; validator and clamp tests; golden bake for Linen/Denim × Light/Dark at each supported size; contrast guard; persistence across process death; resize; removal cleanup; offline and permission-denied states.

@@ -59,3 +59,10 @@ Before a task, check what it needs against what is installed (`--version`, `wher
 - No tests, or failing tests: do not commit. Say what is missing.
 - Changes with no code (docs only, config only) need no unit tests; say so in the commit check.
 - If a test framework or library is missing, follow section 10 before adding it.
+
+## 12. Logging in every code change
+- Every code change adds logs as `docs/logging.md` requires: Timber only, every function logs (`v`/`d` entry), every failure logs `w` or `e` with the exception, no empty catch.
+- Never log coordinates, city name, purchase or entitlement tokens, install id, API keys, personal data or user-entered text.
+- Until Timber is in the project, the first code task that needs it adds it under section 10.
+- The production log destination and the on-device log file are deferred to before go-live (issue #46). Do not add a crash or log service without explicit approval.
+- Docs-only and config-only changes are exempt.

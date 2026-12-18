@@ -77,6 +77,7 @@ Spring Boot, separate repo (05). It is built separately, from scratch, and does 
 - **Errors** (01 §14): cached weather with "updated at"; rate limit → cache plus `retryAfterSeconds`; no network and no cache → "Weather unavailable", tap to retry; bake missing → base plus hem; invalid config → block save on write, clamp on read; migration failure → recover without erasing data; billing unreachable → local Play state still grants Pro. Retry only transient failures, with exponential backoff.
 - **Offline:** the app works offline; Pro works offline once purchased.
 - **Security:** HTTPS only; no provider key in the APK; R8 on with keep rules for Glance and serialization; app-private storage; no tokens or coordinates in logs.
+- **Logging:** Timber in every module (not installed yet); every function logs; `v`/`d`/`i` stripped from release by R8; release keeps `w`/`e` through a redacting `ReleaseTree`. Production destination and on-device log file deferred to before go-live (#46). Rules: `docs/logging.md`.
 - **Privacy:** manual city by default; coarse foreground location only on opt-in; the privacy policy and Data safety form match the code.
 - **Permissions:** `INTERNET`, `ACCESS_NETWORK_STATE`, optional `ACCESS_COARSE_LOCATION`. No `QUERY_ALL_PACKAGES` (use launcher-intent `<queries>`); no background location. Anything else needs approval.
 - **Accessibility:** font scaling, content descriptions (including baked numerals), 48 dp targets, contrast guard.
@@ -102,3 +103,4 @@ Spring Boot, separate repo (05). It is built separately, from scratch, and does 
 6. [Source needed]: preset hex values, accent table, `rrAt`/`rnd(i)`, 12 stretch definition names, wave split of the 155, Pro gate list.
 7. Module dependency graph (§3): confirmed.
 8. Version mismatches recorded in `AGENTS.md`: JDK and Kotlin decided; Compose BOM mapping still [Verify] (C5).
+9. Production log destination (Crashlytics, Sentry or Play vitals only) and on-device log file: decide before go-live (#46).
