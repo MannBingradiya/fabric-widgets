@@ -76,6 +76,7 @@ GitHub branch protection is not enabled: it needs GitHub Pro for a private repo.
 - Claude does the git work for every change: pull, issue, branch, commit, push, PR. Claude merges a PR into `main` (squash) only after the user replies "merge #N" for that PR, having first shown the diff summary and test results. Promotion `main` → `dev` → `prod` happens only on the user's explicit instruction. After a merge: `git pull --ff-only` on `main` and delete the local branch.
 - Never commit keystores, `local.properties`, `.env*`, service-account JSON or secrets.
 - CI: every PR into `main`, `dev` or `prod` runs "CI Gate" (`ci.yml`) and "Rules Gate" (`repo-rules.yml`); both must be green before asking for "merge #N". On GitHub Free they cannot block a merge on the server. Details: `docs/features/ci.md`. Human guide: `CONTRIBUTING.md`.
+- PRs open as draft; push freely while draft, then run local checks and `gh pr ready N` for one full CI run. Heavy CI is skipped for draft, docs-only and `dev → prod` PRs (`scripts/ci_scope.py`).
 
 ## Docker scope
 Docker is for the backend and local PostgreSQL only (in the backend repo, once it exists). Never use it for Android builds.

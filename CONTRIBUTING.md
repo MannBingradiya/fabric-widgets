@@ -28,8 +28,9 @@ Slugs are lowercase kebab-case, for example `feature/21-clock-an1-renderer`. CI 
 2. `git switch main && git pull --ff-only`, then `git switch -c feature/<issue#>-<slug>`.
 3. Write the code **and its unit tests** (`POLICY_FILES.md` §11). Docs-only or config-only changes are exempt.
 4. Run the checks locally (below), then commit with `/commit` or by hand in the format below.
-5. Push your branch and open a PR into `main` with the PR template. The body must contain `Closes #<issue>`.
-6. "CI Gate" and "Rules Gate" must be green and review comments resolved. Squash merge, then delete the branch.
+5. Push your branch and open a **draft** PR into `main` with the PR template. The body must contain `Closes #<issue>`. Push freely while it is a draft: the heavy CI jobs are skipped.
+6. When the work is done and the local checks below pass, mark the PR ready for review (`gh pr ready <N>`). The full CI runs once. Batch later fixes into one push. Docs-only PRs and `dev → prod` promotions also skip the heavy jobs (`docs/features/ci.md`).
+7. "CI Gate" and "Rules Gate" must be green and review comments resolved. Squash merge, then delete the branch.
 
 ## Hotfix flow
 1. Branch `hotfix/<issue#>-<slug>` from the latest `prod`. Make only the minimal fix plus a test that reproduces the bug.
