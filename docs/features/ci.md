@@ -63,7 +63,7 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 - Thresholds: 80% line, 70% branch (all modules combined), 90% on new code (diff-cover).
 - Coverage tasks run only for modules that have sources. AGP fails that task when such a module has no unit tests, which enforces `POLICY_FILES.md` §11.
 - A module with sources but a missing or empty report fails. Modules without sources are skipped and logged.
-- Excluded: generated code (R, BuildConfig, Hilt/Dagger, Room `_Impl`, Compose singletons, serializers) and UI-only code (`*/ui/*` packages, Activities, `FabricApp`). Changing an exclusion needs an approved decision.
+- Excluded: generated code (R, BuildConfig, Hilt/Dagger, Room `_Impl`, Compose singletons, serializers) and UI-only code (`*/ui/*` packages, Activities, `FabricApp`). Whole modules listed in `exclude.modules` (now `spike`, the debug-only F4 sandbox) are skipped by `coverage_verify.py` and excluded from diff-cover as `<module>/*`; detekt, ktlint and lint still run on them. Changing an exclusion needs an approved decision.
 - New-code coverage measures which changed, executable lines in main sources the JVM unit tests ran. It cannot judge assertion quality, does not see instrumented or emulator tests, ignores non-executable and deleted lines and excluded files, and counts moved code as new.
 
 ## Data and permissions
@@ -72,7 +72,7 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 - No app permission changes.
 
 ## Tests
-- `scripts/test_coverage_verify.py` (7 tests): missing report, skipped module, pass at the minimum, line and branch under the minimum, exclusions, `--print-tasks`.
+- `scripts/test_coverage_verify.py` (9 tests): missing report, skipped module, pass at the minimum, line and branch under the minimum, exclusions, `--print-tasks`, excluded module skipped, excluded module left out of `--print-tasks`.
 - `scripts/test_docs_sync.py` (7 tests): what counts as code, what counts as docs, test-only changes, empty diff, comment text, exit code 0.
 - `scripts/test_ci_scope.py` (10 tests): manual run, draft, `dev → prod` skip, `main → dev` and `hotfix/*` heavy, empty diff, docs-only paths, build-relevant paths, mixed change, output lines.
 - First GitHub run: PR #18, all six checks green.

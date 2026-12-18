@@ -28,7 +28,7 @@ python -m unittest discover -s scripts
 ## When a check fails
 - `Quality`: run `./gradlew ktlintFormat` locally for style; fix detekt findings by hand. CI never formats.
 - `Build and test`, coverage task error "no tests were run": the module has sources but no unit tests. Add tests (`POLICY_FILES.md` §11).
-- Coverage under the minimum: add tests. Do not lower thresholds or add exclusions without the user's approval.
+- Coverage under the minimum: add tests. Do not lower thresholds or add exclusions without the user's approval. `exclude.modules` (now only `spike`) skips whole modules.
 - `PR rules`: check branch name `<type>/<issue#>-<slug>`, direction (GIT_WORKFLOW §4), PR title format, `Closes #n`, `docs/knowledge/` untouched, Room schema files.
 - `Secret scan`: remove the secret and rotate it; tell the user.
 - `Docs sync` comment: a warning, not a failure. Update `docs/features/<name>.md` or `docs/project_status.md` if behaviour or progress changed.
