@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="spike_s6_label">Spike S6 bake</string>
+    <string name="spike_s2_label">Spike S2 bitmap</string>
+    <string name="spike_s6_baking">Baking 9 cells…</string>
+    <string name="spike_s2_update_all">Update all S2 widgets</string>
+    <string name="spike_s2_host_label">Spike S2 host</string>
+    <string name="spike_s2_host_bound">Bound %1$d of %2$d S2 widgets</string>
+    <string name="spike_s2_updated">S2 updateAll: %1$.1f ms</string>
+</resources>

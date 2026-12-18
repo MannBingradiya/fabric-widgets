@@ -1,0 +1,110 @@
+package com.widgets.widgetsapp.spike
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.os.Bundle
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.glance.appwidget.updateAll
+import com.widgets.widgetsapp.spike.bake.ClothBaker
+import com.widgets.widgetsapp.spike.bake.ClothPresets
+import com.widgets.widgetsapp.spike.bake.ClothSpec
+import com.widgets.widgetsapp.spike.bake.StitchStyle
+import com.widgets.widgetsapp.spike.bake.TileStore
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import kotlin.system.measureNanoTime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+
+/**
+ * Spike S6 (debug only): bakes 3 presets x 3 stitch styles at the prototype 4x2 size (312x152 CSS px)
+ * at 2x, saves PNGs to the app's external files dir (`s6/`), and shows them. Pull with
+ * `adb pull /sdcard/Android/data/<pkg>/files/s6`. The button updates all S2 widgets (spike S2).
+ */
+class S6BakeActivity : Activity() {
+    private val scope: CoroutineScope = MainScope()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Timber.i("S6BakeActivity created")
+        val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val status = TextView(this).apply { text = getString(R.string.spike_s6_baking) }
+        val update = Button(this).apply {
+            text = getString(R.string.spike_s2_update_all)
+            setOnClickListener { updateWidgets(status) }
+        }
+        column.addView(update)
+        column.addView(status)
+        setContentView(ScrollView(this).apply { addView(column) })
+        scope.launch { bakeAll(column, status) }
+    }
+
+    override fun onDestroy() {
+        Timber.v("S6BakeActivity destroyed")
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private suspend fun bakeAll(column: LinearLayout, status: TextView) {
+        Timber.v("bakeAll")
+        val baker = ClothBaker(TileStore(assets))
+        val dir = File(getExternalFilesDir(null), "s6").apply { mkdirs() }
+        val lines = mutableListOf<String>()
+        for (preset in ClothPresets.SPIKE_SET) {
+            for (style in StitchStyle.entries) {
+                val spec = ClothSpec(preset, style)
+                var bitmap: Bitmap? = null
+                val ms = withContext(Dispatchers.Default) {
+                    measureNanoTime { bitmap = baker.bake(spec, CELL_W, CELL_H, SCALE) } /
+                        NANOS_PER_MS
+                }
+                val name = "${preset.key}_${style.name.lowercase()}"
+                val baked = bitmap ?: continue
+                withContext(Dispatchers.IO) { save(baked, File(dir, "$name.png")) }
+                lines += "$name ${baked.width}x${baked.height} ${"%.1f".format(ms)} ms"
+                Timber.d("S6 bake %s %dx%d %.1f ms", name, baked.width, baked.height, ms)
+                column.addView(ImageView(this).apply { setImageBitmap(baked) })
+            }
+        }
+        status.text = lines.joinToString("\n")
+        Timber.i("S6 done: %d cells in %s", lines.size, dir)
+    }
+
+    private fun save(bitmap: Bitmap, file: File) {
+        Timber.v("save %s", file.name)
+        try {
+            FileOutputStream(file).use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it)
+            }
+        } catch (e: IOException) {
+            Timber.e(e, "S6 save failed: %s", file.name)
+        }
+    }
+
+    private fun updateWidgets(status: TextView) {
+        Timber.v("updateWidgets")
+        scope.launch {
+            val ms = measureNanoTime { S2BakeWidget().updateAll(applicationContext) } / NANOS_PER_MS
+            Timber.i("S2 updateAll took %.1f ms", ms)
+            status.text = getString(R.string.spike_s2_updated, ms)
+        }
+    }
+
+    private companion object {
+        const val CELL_W = 312f
+        const val CELL_H = 152f
+        const val SCALE = 2f
+        const val PNG_QUALITY = 100
+        const val NANOS_PER_MS = 1_000_000.0
+    }
+}

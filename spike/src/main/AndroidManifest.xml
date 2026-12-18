@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only spike sandbox (PLAN_01 F4). Merged into the debug app only (debugImplementation). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name=".S6BakeActivity"
+            android:exported="true"
+            android:label="@string/spike_s6_label">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Spike S2: self-hosted widgets for adb runs. Exported for `am start`; debug builds only. -->
+        <activity
+            android:name=".S2HostActivity"
+            android:exported="true"
+            android:label="@string/spike_s2_host_label" />
+
+        <receiver
+            android:name=".S2BakeWidgetReceiver"
+            android:exported="true"
+            android:label="@string/spike_s2_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/spike_s2_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>
