@@ -20,7 +20,8 @@ GitHub Free on a private repo cannot enforce rulesets, so the gates report but d
 | `scripts/ci_scope.py` | Decides whether `Quality` and `Build and test` run; tests in `scripts/test_ci_scope.py` |
 
 ## Entry points
-- Workflows run on `pull_request` into `main`, `dev`, `prod`; `ci.yml` also on manual `workflow_dispatch` and when a draft PR is marked ready for review.
+- Workflows run on `pull_request` into `main`, `dev`, `prod`; `ci.yml` also on manual `workflow_dispatch`, when a draft PR is marked ready for review, and on `push` to `main` (each merge; full run, no APK upload, no diff-cover). `dev` and `prod` get no push runs.
+- Release signing: `app/build.gradle.kts` reads the git-ignored `keystore.properties` (template `keystore.properties.example`, steps in `CONTRIBUTING.md`). Without it, `assembleRelease` builds `app-release-unsigned.apk`, as in CI.
 - Gradle tasks: `detekt`, `ktlintCheck`, `ktlintFormat` (local only), `assembleDebug`, `testDebugUnitTest`, `:<module>:createDebugUnitTestCoverageReport`, `lintDebug`, `assembleRelease`.
 - Scripts: `python scripts/coverage_verify.py`, `python scripts/coverage_verify.py --print-tasks`, `git diff --name-only BASE...HEAD | python scripts/docs_sync.py`, `git diff --name-only BASE...HEAD | python scripts/ci_scope.py` (env `EVENT`, `DRAFT`, `HEAD_REF`, `BASE_REF`), `python -m unittest discover -s scripts`.
 
@@ -30,7 +31,7 @@ GitHub Free on a private repo cannot enforce rulesets, so the gates report but d
    - a draft PR (they run once the PR is marked ready for review);
    - a docs-only change: every changed path is under `docs/`, `.claude/`, `.agents/`, `.github/ISSUE_TEMPLATE/`, is `.github/pull_request_template.md`, or ends in `.md`;
    - a `dev → prod` promotion (the same code passed CI in `main → dev`).
-   They always run for a manual run, `<type>/* → main`, `main → dev`, `hotfix/* → prod` or `dev`, and any change to sources, tests, Gradle files, `config/`, `scripts/` or `.github/workflows/`.
+   They always run for a manual run, a push to `main`, `<type>/* → main`, `main → dev`, `hotfix/* → prod` or `dev`, and any change to sources, tests, Gradle files, `config/`, `scripts/` or `.github/workflows/`.
 1. `Quality`: wrapper validation, JDK 21, `./gradlew detekt ktlintCheck --continue`.
 2. `Build and test`: script unit tests; `assembleDebug testDebugUnitTest <coverage tasks> lintDebug`; upload of the debug APK; `assembleRelease` (unsigned, release config check); `coverage_verify.py`; diff-cover for new code against the PR base.
 3. `CI Gate`: always runs; passes only if every needed job (`Scope` included) ended `success` or `skipped`.
@@ -80,7 +81,7 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 | Test | Result |
 |---|---|
 | Commit on `main` (local) | Blocked by pre-commit hook |
-| Commit on `dev`, `prod` (local) | **Not blocked**: those branches predate `.githooks/` |
+| Commit on `dev`, `prod` (local) | At test time **not blocked** (branches predated `.githooks/`). Re-test (#43, hook script run on `dev` 26f0197 and `prod` ab8eb84, no commit made): blocked, exit 1 |
 | Push to `main`, `dev`, `prod` (`git push --dry-run` and hook script) | Blocked by pre-push hook |
 | Push to `hotfix/*` | Allowed |
 | Failing unit test (#19) | `Build and test` and `CI Gate` fail (`ExampleUnitTest > addition_isCorrect FAILED`) |
@@ -89,12 +90,15 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 | detekt and ktlint (#21, #20) | `detekt` fails (`WildcardImport`, `NewLineAtEndOfFile`); `ktlintMainSourceSetCheck` fails |
 | Wrong direction `feature/*` → `dev` (#22) | `PR rules` and `Rules Gate` fail |
 | `docs/knowledge/` change (#23) | `PR rules` and `Rules Gate` fail |
-| `hotfix/*` → `prod` (#24) | **No checks run**: `prod` has no workflows yet |
+| `hotfix/*` → `prod` (#24) | At test time **no checks ran** (`prod` had no workflows). Now: PR #40 into `prod` ran all checks; `test_ci_scope.py` covers `hotfix/* → prod` as a full run |
+| Release signing (#43) | No `keystore.properties`: `app-release-unsigned.apk`. Throwaway keystore: `app-release.apk`, `apksigner` shows the test certificate |
 | Release approval | Not tested: `release.yml` not built |
 
 ## Known limits
 - No Dependabot (removed in #26): dependency and action upgrades are done on purpose, each with its own issue. Its grouped PR #25 failed (capitalised title; Kotlin 2.5.0 breaks Hilt 2.61; Compose 1.13.1 needs compileSdk 37.1).
-- `dev` and `prod` have had `.githooks/` and the workflows since promotions #28 and #29. The two gaps from step 8 (commits on `dev`/`prod` not blocked, no checks on `hotfix/*` PRs into `prod`) were not re-tested afterwards.
+- `dev` and `prod` have had `.githooks/` and the workflows since promotions #28 and #29; both step-8 gaps are closed (re-test in #43, see Tests).
+- The push run on `main` costs one full CI run (6–8 min) per merge. It re-checks the merged result; a red run there needs a new issue.
+- Release signing is local only. CI has no signing secrets until `release.yml` is built.
 - Promotion PRs must be merged with a merge commit; GitHub Free cannot enforce it. #28 (`main → dev`) was squashed by mistake, which made the next promotion conflict. Repaired with a merge commit in #36, after `main` was briefly reset to the files of `dev` (#35).
 - `CI Gate` is green on a draft PR, because the heavy jobs are skipped. GitHub cannot merge a draft, and "merge #N" is asked only after the PR is ready and the full CI is green.
 - `dev → prod` does not build. Release safety relies on the `main → dev` run on the same code; `release.yml` is not built yet.
