@@ -41,6 +41,7 @@ v0.1 — Foundation, started. No feature code yet.
    - Promoted: `main` to `dev` (#28) and `dev` to `prod` (#29). Not an app release: no tag, no signed build, no Play upload.
    - Repaired: #28 had been squashed; #36 merged `main` into `dev` with a merge commit, so later promotions list only new commits.
    - Faster CI (#41): `Scope` job skips the heavy jobs for draft PRs, docs-only changes and `dev → prod`; PRs now open as draft and run full CI once when marked ready.
+   - F2 gaps closed (#43): CI also runs on push to `main` (not `dev`/`prod`); release signing placeholder reads the git-ignored `keystore.properties` (unsigned without it); hooks re-tested on `dev` and `prod` (commits blocked).
 4. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
 5. F4: spikes S1–S8, each with a written result.
 6. Start texture photography and the licence ledger; Play account approval in progress.

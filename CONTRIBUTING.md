@@ -56,6 +56,11 @@ python scripts/coverage_verify.py
 `./gradlew ktlintFormat` fixes most style findings locally; CI only checks and never rewrites code.
 Coverage targets live in `config/coverage.properties` (80% line, 70% branch, 90% new code). See `docs/features/ci.md`.
 
+## Release signing (local)
+1. Copy `keystore.properties.example` to `keystore.properties` (git-ignored) and fill in `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
+2. Keep the keystore outside the repo; `storeFile` may be an absolute path.
+3. `./gradlew assembleRelease` then produces a signed `app-release.apk`. Without `keystore.properties` the release build stays unsigned (`app-release-unsigned.apk`), which is what CI builds.
+
 ## Never commit
-Keystores (`*.jks`, `*.keystore`), `local.properties`, `.env*`, Play service-account JSON, API keys or tokens. CI runs gitleaks on every PR.
+Keystores (`*.jks`, `*.keystore`), `keystore.properties`, `local.properties`, `.env*`, Play service-account JSON, API keys or tokens. CI runs gitleaks on every PR.
 Never change `docs/knowledge/` (CI fails the PR).
