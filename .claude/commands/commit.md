@@ -50,7 +50,7 @@ Format: `type(scope): summary`
 ### 5. Commit and report
 - Run `git commit -m "<subject>"` (add a second `-m` for the body if you wrote one).
 - Report: the commit hash and message, files included, which checks ran and their results, and anything skipped.
-- Next step to tell the user: push the branch and open a PR into `main` (or into `prod` for a hotfix) using the PR template. Do not push.
+- Next step to tell the user: push the branch and open a **draft** PR into `main` (or into `prod` for a hotfix) using the PR template; mark it ready (`gh pr ready <N>`) only when the task is done and local checks pass (`docs/features/ci.md` "Push and PR flow"). Do not push.
 
 ## Hard rules
 - One logical change per commit.

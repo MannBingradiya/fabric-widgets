@@ -8,7 +8,7 @@ GitHub Free on a private repo cannot enforce rulesets, so the gates report but d
 ## Modules and key files
 | File | Role |
 |---|---|
-| `.github/workflows/ci.yml` | Jobs `Quality`, `Build and test`, `CI Gate` |
+| `.github/workflows/ci.yml` | Jobs `Scope`, `Quality`, `Build and test`, `CI Gate` |
 | `.github/workflows/repo-rules.yml` | Jobs `PR rules`, `Secret scan`, `Docs sync (warning only)`, `Rules Gate` |
 | `build.gradle.kts` (root) | Applies detekt (`dev.detekt`) and ktlint (`org.jlleitschuh.gradle.ktlint`) to every module |
 | `<module>/build.gradle.kts` | `enableUnitTestCoverage = true` on the debug build type (JaCoCo) |
@@ -17,17 +17,23 @@ GitHub Free on a private repo cannot enforce rulesets, so the gates report but d
 | `config/coverage.properties` | The one central file for coverage thresholds and exclusions |
 | `scripts/coverage_verify.py` | Checks JaCoCo XML reports against the thresholds; tests in `scripts/test_coverage_verify.py` |
 | `scripts/docs_sync.py` | Decides whether a PR needs the docs warning; tests in `scripts/test_docs_sync.py` |
+| `scripts/ci_scope.py` | Decides whether `Quality` and `Build and test` run; tests in `scripts/test_ci_scope.py` |
 
 ## Entry points
-- Workflows run on `pull_request` into `main`, `dev`, `prod`; `ci.yml` also on manual `workflow_dispatch`.
+- Workflows run on `pull_request` into `main`, `dev`, `prod`; `ci.yml` also on manual `workflow_dispatch` and when a draft PR is marked ready for review.
 - Gradle tasks: `detekt`, `ktlintCheck`, `ktlintFormat` (local only), `assembleDebug`, `testDebugUnitTest`, `:<module>:createDebugUnitTestCoverageReport`, `lintDebug`, `assembleRelease`.
-- Scripts: `python scripts/coverage_verify.py`, `python scripts/coverage_verify.py --print-tasks`, `git diff --name-only BASE...HEAD | python scripts/docs_sync.py`, `python -m unittest discover -s scripts`.
+- Scripts: `python scripts/coverage_verify.py`, `python scripts/coverage_verify.py --print-tasks`, `git diff --name-only BASE...HEAD | python scripts/docs_sync.py`, `git diff --name-only BASE...HEAD | python scripts/ci_scope.py` (env `EVENT`, `DRAFT`, `HEAD_REF`, `BASE_REF`), `python -m unittest discover -s scripts`.
 
 ## Workflows
 ### `ci.yml`
+0. `Scope` (about 10 s): `scripts/ci_scope.py` decides whether the two heavy jobs run. They are **skipped** for:
+   - a draft PR (they run once the PR is marked ready for review);
+   - a docs-only change: every changed path is under `docs/`, `.claude/`, `.agents/`, `.github/ISSUE_TEMPLATE/`, is `.github/pull_request_template.md`, or ends in `.md`;
+   - a `dev → prod` promotion (the same code passed CI in `main → dev`).
+   They always run for a manual run, `<type>/* → main`, `main → dev`, `hotfix/* → prod` or `dev`, and any change to sources, tests, Gradle files, `config/`, `scripts/` or `.github/workflows/`.
 1. `Quality`: wrapper validation, JDK 21, `./gradlew detekt ktlintCheck --continue`.
 2. `Build and test`: script unit tests; `assembleDebug testDebugUnitTest <coverage tasks> lintDebug`; upload of the debug APK; `assembleRelease` (unsigned, release config check); `coverage_verify.py`; diff-cover for new code against the PR base.
-3. `CI Gate`: always runs; passes only if every needed job ended `success` or `skipped`.
+3. `CI Gate`: always runs; passes only if every needed job (`Scope` included) ended `success` or `skipped`.
 Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 days.
 
 ### `repo-rules.yml`
@@ -36,6 +42,14 @@ Reports (tests, coverage, lint, detekt, ktlint) upload as artifacts, kept 14 day
 3. `Docs sync (warning only)`: posts one PR comment when code changed but neither `docs/features/` nor `docs/project_status.md` did, and removes it once one of them changes. Never fails the PR and is not part of `Rules Gate`. Promotion PRs are skipped.
    - Counts as code: module sources and resources, `*.gradle.kts`, `gradle/`, `scripts/`, `.github/workflows/`. Test-only changes do not count.
 4. `Rules Gate`: same pattern as `CI Gate`; needs `PR rules` and `Secret scan`.
+
+### Push and PR flow (draft first)
+Each push to a PR that is ready for review costs one full CI run (6–8 min). Push by task state, not by commit count:
+1. First commit of the task done: push and open the PR as a **draft**. CI skips the heavy jobs.
+2. While the PR is a draft: commit and push as often as needed. No CI cost. A small task (1–2 commits) may go straight to step 3.
+3. All commits done and local checks pass (`./gradlew detekt ktlintCheck testDebugUnitTest`, plus module tests per `/commit`): last push, then `gh pr ready <N>`. One full CI run.
+4. After ready: push only to fix CI failures or review findings, all fixes in one push.
+Small doc fixes go into the current feature PR, not into a PR of their own.
 
 ### Install a PR's debug APK
 1. Open the PR, then Checks → CI → Summary → Artifacts, and download `debug-apk-pr<number>` (GitHub login with access to the repo needed). Unzip it to get `app-debug.apk`.
@@ -59,6 +73,7 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 ## Tests
 - `scripts/test_coverage_verify.py` (7 tests): missing report, skipped module, pass at the minimum, line and branch under the minimum, exclusions, `--print-tasks`.
 - `scripts/test_docs_sync.py` (7 tests): what counts as code, what counts as docs, test-only changes, empty diff, comment text, exit code 0.
+- `scripts/test_ci_scope.py` (10 tests): manual run, draft, `dev → prod` skip, `main → dev` and `hotfix/*` heavy, empty diff, docs-only paths, build-relevant paths, mixed change, output lines.
 - First GitHub run: PR #18, all six checks green.
 - Step 8 verification (throwaway draft PRs #19–#24, closed, branches deleted). Results are as they were at test time; the two `dev`/`prod` gaps were closed later by #28 and #29:
 
@@ -81,6 +96,9 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 - No Dependabot (removed in #26): dependency and action upgrades are done on purpose, each with its own issue. Its grouped PR #25 failed (capitalised title; Kotlin 2.5.0 breaks Hilt 2.61; Compose 1.13.1 needs compileSdk 37.1).
 - `dev` and `prod` have had `.githooks/` and the workflows since promotions #28 and #29. The two gaps from step 8 (commits on `dev`/`prod` not blocked, no checks on `hotfix/*` PRs into `prod`) were not re-tested afterwards.
 - Promotion PRs must be merged with a merge commit; GitHub Free cannot enforce it. #28 (`main → dev`) was squashed by mistake, which made the next promotion conflict. Repaired with a merge commit in #36, after `main` was briefly reset to the files of `dev` (#35).
+- `CI Gate` is green on a draft PR, because the heavy jobs are skipped. GitHub cannot merge a draft, and "merge #N" is asked only after the PR is ready and the full CI is green.
+- `dev → prod` does not build. Release safety relies on the `main → dev` run on the same code; `release.yml` is not built yet.
+- A PR whose last push happened while it was a draft gets its full run from the `ready_for_review` event. Marking a PR back to draft does not cancel a run already started.
 - ktlint (`android_studio` style) and detekt allow `java.util.*` wildcard imports by default.
 - Merges are not blocked on the server (GitHub Free): a red gate is a signal only.
 - Manual GitHub settings (rulesets, Actions, environments): `docs/github-settings.md`.

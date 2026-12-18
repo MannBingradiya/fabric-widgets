@@ -1,8 +1,11 @@
 name: CI
 
 # Required check: "CI Gate". No path filters, so the gate is never left pending.
+# The "Scope" job (scripts/ci_scope.py) skips Quality and Build and test for draft PRs,
+# docs-only changes and dev -> prod promotions. Skipped jobs count as passed in CI Gate.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main, dev, prod]
   workflow_dispatch:
 
@@ -18,8 +21,38 @@ env:
   DIFF_COVER_VERSION: "12.0.0"
 
 jobs:
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      heavy: ${{ steps.decide.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide whether the heavy jobs run
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
+          else
+            : > "$RUNNER_TEMP/changed.txt"
+          fi
+          python3 scripts/ci_scope.py < "$RUNNER_TEMP/changed.txt" | tee -a "$GITHUB_OUTPUT"
+
   quality:
     name: Quality
+    needs: scope
+    if: needs.scope.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -47,6 +80,8 @@ jobs:
 
   build-test:
     name: Build and test
+    needs: scope
+    if: needs.scope.outputs.heavy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -121,7 +156,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [quality, build-test]
+    needs: [scope, quality, build-test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
