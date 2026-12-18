@@ -60,7 +60,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Docker | 29.9.3 | | Backend and local DB only |
 | git | 2.47.1 | | |
 | GitHub CLI (`gh`) | 2.106.1 | | Installed for issue/PR workflow (user scope, winget) |
-| Python | 3.11.7 | 3 + Pillow/NumPy | Texture pipeline; Pillow/NumPy not checked |
+| Python | 3.11.7; Pillow 11.1.0 | 3 + Pillow/NumPy | Texture pipeline; Pillow used by `spike/tools/s6_compare.py` (F4 #50); NumPy not checked |
 | caveman (Claude Code plugin) | 5.1.0 (commit c5fea1e), user scope | | Terse replies; from `juliusbrussee/caveman`; SessionStart hook needs Node (v24.18.0) |
 
 ## Unit tests (mandatory before commit)
