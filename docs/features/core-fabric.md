@@ -38,7 +38,7 @@ Engine files (`engine/`):
 
 ## Fabric Engine
 - `FabricEngine(tiles).bake(spec)`: ARGB bitmap of exactly `widthPx` x `heightPx`. Layers in the fixed 01 §6 order: 0 shadow (prototype box-shadows: 0 9 18 -5 dp at 0.42 and 0 2 3 dp at 0.2, then the patch area cleared), 1 base with background opacity, 2 soft light, 3 soft shade, 4 fold (700 dp, soft light), 5 warp (366wz x 183wz dp, soft light), 6 weave (366wz dp, overlay at t, x1.25 in Dark), 7 thread gaps (multiply at 0.24t), 8 edge lines, 9 stitches. Everything inside the shadow is clipped to the shape. Widget alpha (layer 10) is left to the host.
-- Layer order follows 01 §6. The prototype CSS (and the S6 spike) draws fold and warp under the two radial gradients; 01 §6 puts them above. Pixel difference to the prototype is measured by the E4 golden tests.
+- Layer order follows 01 §6. The prototype CSS (and the S6 spike) draws fold and warp under the two radial gradients; 01 §6 puts them above. The one-time prototype comparison is in "Golden tests (E4)".
 - Shapes: rounded rect (corner radius, capped at half the short side), pill, circle (square, centred), arch (prototype `999px 999px 24px 24px`, scaled down the CSS way).
 - Stitches: Running, Topstitch, Blanket; None and background opacity 0.3 or less draw none. Thread and cast shadow are cached as glyph bitmaps per (kind, length in 0.5 dp steps, thickness, twist, colour, density), at most 256.
 - Texture layers 4 to 7 are skipped when `TileSource` returns null. Every tile must be seamless, because the per-instance offset puts tile repeat edges inside the widget (the prototype fold map was not, and showed hard lines in E1 device bakes).
@@ -76,8 +76,22 @@ realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the p
 - Cache hit 1.6–8 ms (key building resolves colours).
 - The 100 ms budget (02 §9) is not met on every preset yet. Bakes run off the main thread and are cached, so a slow bake delays the first frame (the fallback shows) but cannot block the UI.
 
+## Golden tests (E4)
+- `FabricGoldenTest` bakes Ivory, Charcoal and Indigo × running, topstitch and blanket in Light, plus the three presets in Dark with running stitch. That makes 12 bakes at 624×304 px (4×2 at density 2, the S6 cell size), with the shipped tiles and a fixed instance id per case.
+- References: `core-fabric/src/test/resources/golden/<preset>_<style>[_dark].png` (about 3.8 MB). They are our own bakes (decision B), so this is a regression check, not a prototype match. The current look, Dark mottling included, is locked on purpose; a design review that changes it re-records the goldens in the same PR.
+- Match: mean absolute difference at most 1.0 per channel (0..255), and at most 0.5% of pixels with a channel off by more than 16. The tolerance covers small rendering drift between Windows and the Linux CI.
+- On failure, the expected, actual and diff (×4) images go to `core-fabric/build/reports/golden/`; CI uploads them in `build-test-reports`.
+- Re-record on purpose: `./gradlew :core-fabric:testDebugUnitTest "-Pgolden.record"` (quote the flag in PowerShell). Commit the new PNGs with the change that caused them and say why.
+- The same 12 bakes also check contrast on baked pixels: text colours after `forBackground` meet 5.0 / 4.7 / 3.2 against `textBackground`.
+- One-time prototype comparison (`spike/tools/s6_compare.py`, information only; output not committed because it contains the prototype tiles). It used the 9 Light cells baked without the shadow margin, because the prototype cell has none.
+  - Pixel MAE: mean 29.7 of 255 (S6 was 2.4 with the prototype tiles). Different tiles and per-instance offsets make the grain uncorrelated, so per-pixel difference mostly measures grain.
+  - Tone, after a 12 px blur on the interior:
+    - Ivory: difference 5.7–8.8, mean colour within 8 levels.
+    - Charcoal and Indigo: mean colour within 2–15 levels, but blurred difference 17.6–37.4. Their large fold and streak shapes sit in different places; this is the Dark/Charcoal mottling below.
+
 ## Tests
-`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 67 tests):
+`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 70 tests):
+- `FabricGoldenTest`: the 12 golden bakes, contrast on their baked pixels, and the comparison helper (`GoldenImage`) itself (small drift passes; a shift of 6 levels, or a size change, fails).
 - `AssetTileSourceTest`: every engine tile name maps to a file that decodes; size, mean 0.5 and amplitude per file; seam ratio under 1.6 on both axes; one decode per file; bakes with real tiles for 5 presets x Light/Dark, with preview PNGs in `core-fabric/build/tile-preview/`.
 - `FabricEngineTest`, `FabricRendererTest` (Robolectric 4.18.1, SDK 36, `GraphicsMode.NATIVE`; runs on Windows): exact size, clipped corners for every shape, shadow below, base colour at the centre without tiles, every stitch style changes the stitch line, low opacity drops stitches, tiles requested in order and moved per instance, fallback never blank, ink readable on baked pixels for all 30 cases (at least 0.9 x 5.0; the full golden test is E4), cache hit, eviction by bytes, failed bake not cached, glyph cache LRU. `BakeResult.colors` meet 5.0 / 4.7 / 3.2 on the baked pixels for every preset × appearance × running and blanket stitch with the shipped tiles (60 bakes); the fallback uses the flat colours; `textBackground` equals the base without tiles and falls back to the base when there is no text area.
 - `StitchGeometryTest` (prototype values from S6), `PatchGeometryTest`.
@@ -86,7 +100,7 @@ realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the p
 
 ## Known limits
 - One shared CC0 linen for all Linen presets until own photography (one tile per preset).
-- Dark presets and Charcoal look strongly mottled with the fold layer at 0.16; the prototype maps give the same. Tune in a design review or with the E4 golden tests.
+- Dark presets and Charcoal look strongly mottled with the fold layer at 0.16; the prototype maps give the same. Locked in the E4 goldens as is (user decision); tune in a design review and re-record.
 - Bake time is over the 100 ms budget for some presets; re-measure without load, then optimise (for example cache the textured cloth per preset and size, without stitches).
 - The per-category accent table (03 §5) is still [Source needed]; `categoryAccent` is an input with no registry yet.
 - Logging: `resolve`, `ensure` and each bake log once at `d`; fallbacks log `w`; failed bakes log `e`. `ColorMath`, `StitchGeometry` and the layer functions are hot paths and do not log (docs/logging.md §2).

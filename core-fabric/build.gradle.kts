@@ -22,7 +22,10 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // E4: -Pgolden.record rewrites the golden references (FabricGoldenTest).
+        val recordGoldens = providers.gradleProperty("golden.record").isPresent
         unitTests.all { test ->
+            test.systemProperty("golden.record", recordGoldens.toString())
             test.extensions.configure<JacocoTaskExtension> {
                 isIncludeNoLocationClasses = true
                 excludes = listOf("jdk.internal.*")

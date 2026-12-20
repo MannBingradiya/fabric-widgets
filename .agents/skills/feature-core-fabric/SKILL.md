@@ -20,6 +20,7 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 
 ## Rules
 - A preset change or a new preset must keep `ContrastGateTest` green at shade 0 and ±30. Never lower a minimum to pass it.
+- Goldens (E4): any change to the look fails `FabricGoldenTest`. If the change is wanted, re-record with `./gradlew :core-fabric:testDebugUnitTest "-Pgolden.record"`, look at the new PNGs, and commit them with the change and the reason. Never re-record to hide an unexplained difference.
 - Text area for contrast: patch inset `PatchGeometry.TEXT_INSET_DP` (24 dp). Widgets keep text inside it.
 - The guard moves lightness only (02 §6). Do not change hue or chroma, and never change a user-chosen colour.
 - Palette values come from the prototype; record any change and the reason in the feature doc.

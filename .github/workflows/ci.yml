@@ -153,6 +153,7 @@ jobs:
           name: build-test-reports
           path: |
             **/build/reports/tests/
+            **/build/reports/golden/
             **/build/reports/coverage/
             **/build/reports/lint-results-*.html
             **/build/reports/lint-results-*.xml

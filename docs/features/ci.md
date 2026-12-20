@@ -107,5 +107,5 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 - Merges are not blocked on the server (GitHub Free): a red gate is a signal only.
 - Manual GitHub settings (rulesets, Actions, environments): `docs/github-settings.md`.
 - GitHub Free, private repo: no rulesets, branch protection, code scanning (CodeQL), Dependency Review, push protection or environment reviewers.
-- Not built yet: `release.yml` (needs keystore and Play account), emulator tests (no golden or widget-lifecycle tests yet; planned on PRs into `dev` and `prod`), licence-ledger check (no ledger yet), `CODEOWNERS` (handles pending).
+- Not built yet: `release.yml` (needs keystore and Play account), emulator tests (no widget-lifecycle tests yet; planned on PRs into `dev` and `prod`; the E4 golden tests run on the JVM with Robolectric inside `testDebugUnitTest`, and their failure images go to `build-test-reports`), licence-ledger check (no ledger yet), `CODEOWNERS` (handles pending).
 - detekt is on a 2.0.0 alpha: only that line supports AGP 9 built-in Kotlin.
