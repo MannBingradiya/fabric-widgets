@@ -46,12 +46,13 @@ v0.1 — Foundation, started. No feature code yet.
 4. Logging rule (#45): `docs/logging.md`, `POLICY_FILES.md` §12 and `AGENTS.md`. Every code change logs (every function, Timber). Timber is added by the first code task that logs, after approval. Production destination and on-device log file deferred to before go-live (#46).
 5. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
 6. F4: spikes S1–S8, each with a written result (`docs/spikes/SPIKE_LOG.md`). Plan: 5 items. Item 1 (#48): debug-only `:spike` module, Glance 1.2.0, Timber 5.0.1 with `DebugTree`, `:spike` skipped in coverage; S5 carried to v0.5 (no Play account). Item 2 (#50): S6 pass (native cloth bake matches the prototype, mean difference 2.4/255); S2 pass on size and errors, fail on the 100 ms bake budget (105–282 ms per 4x2 widget on the Xiaomi), fallback: bitmap cache; MIUI launcher placement test still open. Item 3 (#54): S1 and S3 pass on a realme (Android 16) launcher and app-hosted: baked dial and hands on `AnalogClock`, `TextClock` in bundled DM Sans (OFL); widgets added by `requestPinAppWidget`; bake runs on the main thread (fix: bake off-thread and cache); MIUI not tested. Item 4 (#56): S4 partial on realme (Android 16): pin and success callback work, but the launcher does not start `ConfigureActivity` for pinned widgets; fallback: claim the pending placement in the pin success callback (device confirmation still open); Samsung and MIUI launchers open. S8 pass on realme: edge-to-edge insets and `BackHandler` routing; predictive animation not checked. Item 5 (#58): S7 code done (15-min worker with network constraint, runs recorded to a file, gap stats), measurement open (realme 4 h with battery saver off and on; Samsung; MIUI with Autostart); S4 callback claim still not confirmed on device. F4 open items: S7 measurement, S4 on Samsung and MIUI, S4 callback claim on device, MIUI checks for S1, S2, S3.
-7. Start texture photography and the licence ledger; Play account approval in progress.
-8. Optional: GitHub branch protection rulesets for `main`, `dev`, `prod` (GIT_WORKFLOW §7).
+7. v0.1 close-out. Decisions document (#60): `docs/decisions/V0.1_DECISIONS.md` (D1 weather provider: WeatherAPI.com decided, paid tier waits for a budget; D2 hosting deferred until a budget and user region are set; D3 hash-only token storage plus the Voided Purchases API decided; D4 package decided, app name needs a trademark check). Next: licence ledger, S7 measurement or carry-over, Play account status.
+8. Start texture photography and the licence ledger; Play account approval in progress.
+9. Optional: GitHub branch protection rulesets for `main`, `dev`, `prod` (GIT_WORKFLOW §7).
 
 ## Open decisions
-- Weather provider and backend hosting.
-- Raw purchase-token storage (DATABASE_DESIGN §7).
+- Backend hosting (D2, deferred until a budget is set): `docs/decisions/V0.1_DECISIONS.md`.
+- App name: trademark check (D4).
 - [Source needed] data from the original 02–06: preset hex values, accent table, stitch path functions, stretch definition names, wave split, Pro gate list.
 - Play closed-test requirement for the account type [Verify].
 - Production log destination and on-device log file, before go-live (#46).
