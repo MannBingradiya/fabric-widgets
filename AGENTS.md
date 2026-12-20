@@ -40,7 +40,8 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Glance (`glance-appwidget`) | 1.2.0 | 1.2.0 | F4 (#48); `:spike` only so far |
 | Room (+ `androidx.room` plugin) | 2.8.5 | 2.8.5 | F1; `core-data`; schema dir `core-data/schemas` |
 | DataStore | not added | 1.2.1 | |
-| Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`; latest stable, needs AGP 9 |
+| Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`, `core-data` (v0.5 D1); latest stable, needs AGP 9 |
+| Robolectric | 4.18.1 | 4.18.1 (latest stable; 4.19 is beta) | v0.5 D1 (#66); `core-data` tests only (`testImplementation`); runs Room DAO and repository tests on the JVM |
 | WorkManager | 2.12.0 | 2.12.0 | F1; `core-data`; needs minSdk 24 |
 | kotlinx.serialization | plugin 2.2.10, json 1.9.0 | | F1; `core-data`; json 1.10+ needs Kotlin 2.3 |
 | Navigation Compose | not added | 2.10.2 | |
