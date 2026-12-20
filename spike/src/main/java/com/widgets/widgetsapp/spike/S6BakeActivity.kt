@@ -16,6 +16,7 @@ import androidx.glance.appwidget.updateAll
 import com.widgets.widgetsapp.spike.bake.ClothBaker
 import com.widgets.widgetsapp.spike.bake.ClothPresets
 import com.widgets.widgetsapp.spike.bake.ClothSpec
+import com.widgets.widgetsapp.spike.bake.E1Timing
 import com.widgets.widgetsapp.spike.bake.StitchStyle
 import com.widgets.widgetsapp.spike.bake.TileStore
 import com.widgets.widgetsapp.spike.pin.S4PinCallbackReceiver
@@ -75,7 +76,17 @@ class S6BakeActivity : Activity() {
         s7Buttons(status).forEach { column.addView(it) }
         column.addView(status)
         setContentView(ScrollView(this).apply { addView(column) })
-        scope.launch { bakeAll(column, status) }
+        if (intent.getBooleanExtra(EXTRA_E1, false)) {
+            scope.launch {
+                val dir = File(getExternalFilesDir(null), "e1")
+                val lines = withContext(Dispatchers.Default) {
+                    E1Timing.run(assets, dir, resources.displayMetrics.density)
+                }
+                status.text = lines.joinToString("\n")
+            }
+        } else {
+            scope.launch { bakeAll(column, status) }
+        }
     }
 
     /** Spike S7: start, show stats of, and stop the periodic staleness worker. */
@@ -195,6 +206,7 @@ class S6BakeActivity : Activity() {
     }
 
     private companion object {
+        const val EXTRA_E1 = "e1"
         const val CELL_W = 312f
         const val CELL_H = 152f
         const val SCALE = 2f
