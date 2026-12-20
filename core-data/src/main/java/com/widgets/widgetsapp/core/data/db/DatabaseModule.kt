@@ -21,7 +21,7 @@ object DatabaseModule {
     @Singleton
     fun database(@ApplicationContext context: Context): FabricDatabase {
         Timber.i("open database %s", FabricDatabase.NAME)
-        // No fallbackToDestructiveMigration(): migrations are explicit.
+        // Never a destructive fallback: every schema change ships an explicit migration.
         return Room.databaseBuilder(
             context,
             FabricDatabase::class.java,
