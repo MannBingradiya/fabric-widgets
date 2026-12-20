@@ -19,9 +19,11 @@ Source of truth: `docs/features/widgets.md`. Read it before changing anything he
   1. Add a receiver with a manifest entry and an info XML.
   2. Add its component to `WidgetLifecycleWorker.liveIds`.
   3. Update its widgets after a restore.
+- Pin: `PinRequester.request(choice)` (from the app), then `PinCallbackReceiver` claims. `ConfigureActivity` claims too, or shows the quick-pick. Both go through `PinClaimer` (idempotent).
 - Read dependencies in Glance code, receivers and workers with `WidgetEntryPoint.get(context)`. Tests set `WidgetEntryPoint.override`.
 
 ## Rules
+- Never assume the launcher starts `ConfigureActivity` or sends `onDeleted` (realme: neither, S4 and #81). The callback claim is the primary path.
 - Never call `goAsync()` in a `GlanceAppWidgetReceiver` override: queue `WidgetLifecycleWorker` and call `super`.
 - Keep logic out of `ui/`: it is excluded from coverage, so anything testable goes in `render/`, `fabric/` or `lifecycle/`.
 - Delete files only inside the app's `files`/`cache` folders (`WidgetLifecycle` checks).

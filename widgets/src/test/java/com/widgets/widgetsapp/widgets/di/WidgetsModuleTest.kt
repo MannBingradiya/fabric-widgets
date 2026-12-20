@@ -1,5 +1,6 @@
 package com.widgets.widgetsapp.widgets.di
 
+import com.widgets.widgetsapp.widgets.ui.GlanceRefresher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
@@ -18,6 +19,11 @@ class WidgetsModuleTest {
     fun rendererIsCreatedWithTheBundledTiles() {
         assertNotNull(WidgetsModule.renderer(app))
         assertEquals(0, WidgetsModule.renderer(app).cachedBytes)
+    }
+
+    @Test
+    fun refresherIsGlance() {
+        assertEquals(GlanceRefresher, WidgetsModule.refresher())
     }
 
     @Test

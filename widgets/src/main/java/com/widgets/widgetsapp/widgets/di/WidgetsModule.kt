@@ -5,6 +5,9 @@ import com.widgets.widgetsapp.core.data.repo.WidgetRepository
 import com.widgets.widgetsapp.core.fabric.engine.AssetTileSource
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.pin.PinClaimer
+import com.widgets.widgetsapp.widgets.pin.WidgetRefresher
+import com.widgets.widgetsapp.widgets.ui.GlanceRefresher
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.EntryPoint
@@ -25,6 +28,9 @@ object WidgetsModule {
         Timber.i("fabric renderer created")
         return FabricRenderer(FabricEngine(AssetTileSource(context.assets)))
     }
+
+    @Provides
+    fun refresher(): WidgetRefresher = GlanceRefresher
 }
 
 /**
@@ -37,6 +43,8 @@ interface WidgetEntryPoint {
     fun repository(): WidgetRepository
 
     fun renderer(): FabricRenderer
+
+    fun pinClaimer(): PinClaimer
 
     companion object {
         /** Tests replace this to run without the Hilt application. */

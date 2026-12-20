@@ -1,0 +1,153 @@
+package com.widgets.widgetsapp.widgets.pin
+
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import androidx.room.Room
+import com.widgets.widgetsapp.core.data.db.FabricDatabase
+import com.widgets.widgetsapp.core.data.db.PendingPlacementEntity
+import com.widgets.widgetsapp.core.data.repo.WidgetRepository
+import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
+import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.clock.ClockAnalog
+import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
+import com.widgets.widgetsapp.widgets.fabric.FabricChoice
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** Pin flow (01 §5): request, callback claim, ConfigureActivity claim and quick-pick. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PinFlowTest {
+    private val app = RuntimeEnvironment.getApplication()
+    private val db = Room.inMemoryDatabaseBuilder(app, FabricDatabase::class.java)
+        .allowMainThreadQueries()
+        .build()
+    private var now = 10_000L
+    private val repo = WidgetRepository(db, db.widgetDao(), db.pendingDao()) { now }
+    private val refreshed = mutableListOf<Int>()
+    private val claimer = PinClaimer(repo) { _: Context, id: Int -> refreshed += id }
+    private val requester = PinRequester(app, repo) { now }
+
+    @After
+    fun close() {
+        WidgetEntryPoint.override = null
+        db.close()
+    }
+
+    private fun pinSupported(supported: Boolean) =
+        shadowOf(AppWidgetManager.getInstance(app)).setRequestPinAppWidgetSupported(supported)
+
+    @Test
+    fun requestWithoutLauncherSupportSavesNothing() = runBlocking {
+        pinSupported(false)
+        assertEquals(PinResult.UNSUPPORTED, requester.request(FabricChoice()))
+        assertNull(db.pendingDao().freshForProvider(ClockAnalog.PROVIDER_KEY, now))
+    }
+
+    @Test
+    fun requestSavesAFreshPendingRowAndPurgesExpiredOnes() = runBlocking {
+        pinSupported(true)
+        db.pendingDao().insert(
+            PendingPlacementEntity(
+                providerKey = "old",
+                definitionId = "x",
+                fabricJson = "{}",
+                configJson = "{}",
+                createdAt = 0,
+                expiresAt = 1
+            )
+        )
+        val result = requester.request(FabricChoice(preset = "indigo"))
+        assertTrue(result == PinResult.REQUESTED || result == PinResult.REFUSED)
+        val row = db.pendingDao().freshForProvider(ClockAnalog.PROVIDER_KEY, now)
+        assertNotNull(row)
+        assertEquals(ClockAnalog.DEFINITION_ID, row!!.definitionId)
+        assertEquals("indigo", FabricChoice.decode(row.fabricJson).preset)
+        assertEquals(now + PinRequester.PENDING_TTL_MS, row.expiresAt)
+        assertTrue(row.configJson.contains(ClockAnalog.DEFINITION_ID))
+        assertNull(db.pendingDao().freshForProvider("old", 0))
+    }
+
+    @Test
+    fun claimUsesThePendingRowOnceAndIsIdempotent() = runBlocking {
+        pinSupported(true)
+        requester.request(FabricChoice(preset = "char"))
+        assertTrue(claimer.claim(app, 7))
+        assertEquals("char", FabricChoice.decode(repo.instance(7)?.config?.fabricJson).preset)
+        assertTrue(claimer.claim(app, 7))
+        assertEquals(listOf(7, 7), refreshed)
+        assertFalse(claimer.claim(app, 8))
+    }
+
+    @Test
+    fun expiredPendingRowGoesToQuickPick() = runBlocking {
+        pinSupported(true)
+        requester.request(FabricChoice())
+        now += PinRequester.PENDING_TTL_MS + 1
+        assertFalse(claimer.claim(app, 7))
+        assertTrue(refreshed.isEmpty())
+    }
+
+    @Test
+    fun quickPickSavesTheChoice() = runBlocking {
+        claimer.saveChoice(app, 9, QuickPick.OPTIONS.last().choice)
+        val saved = repo.instance(9)
+        assertEquals(ClockAnalog.DEFINITION_ID, saved?.instance?.definitionId)
+        assertEquals(
+            QuickPick.OPTIONS.last().choice,
+            FabricChoice.decode(saved?.config?.fabricJson)
+        )
+        assertEquals(listOf(9), refreshed)
+    }
+
+    @Test
+    fun quickPickOffersTheFiveFreePresets() {
+        assertEquals(
+            setOf("ivory", "oat", "char", "indigo", "midnight"),
+            QuickPick.OPTIONS.map { it.choice.preset }.toSet()
+        )
+        assertEquals(5, QuickPick.OPTIONS.size)
+        assertTrue(
+            QuickPick.OPTIONS.all {
+                it.name.isNotBlank() &&
+                    it.choice.appearance == FabricChoice.SYSTEM
+            }
+        )
+    }
+
+    @Test
+    fun callbackClaimsThroughTheEntryPoint() = runBlocking {
+        WidgetEntryPoint.override = object : WidgetEntryPoint {
+            override fun repository() = repo
+            override fun renderer() = FabricRenderer(FabricEngine())
+            override fun pinClaimer() = claimer
+        }
+        pinSupported(true)
+        requester.request(FabricChoice(preset = "oat"))
+        assertFalse(PinCallbackReceiver.handle(app, AppWidgetManager.INVALID_APPWIDGET_ID))
+        assertTrue(PinCallbackReceiver.handle(app, 12))
+        assertEquals("oat", FabricChoice.decode(repo.instance(12)?.config?.fabricJson).preset)
+
+        // The broadcast path: onReceive hands the claim to a background coroutine.
+        requester.request(FabricChoice(preset = "char"))
+        PinCallbackReceiver().onReceive(
+            app,
+            Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 13)
+        )
+        val deadline = System.currentTimeMillis() + 5_000
+        while (repo.instance(13) == null && System.currentTimeMillis() < deadline) Thread.sleep(20)
+        assertEquals("char", FabricChoice.decode(repo.instance(13)?.config?.fabricJson).preset)
+    }
+}

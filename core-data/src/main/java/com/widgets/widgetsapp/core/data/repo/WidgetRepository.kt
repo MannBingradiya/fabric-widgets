@@ -36,9 +36,11 @@ class WidgetRepository @Inject constructor(
     private suspend fun <T> transaction(block: suspend () -> T): T =
         db.useWriterConnection { connection -> connection.immediateTransaction { block() } }
 
+    /** Pin flow step 2. Expired rows are deleted first, so the table stays small. */
     suspend fun savePending(p: PendingPlacementEntity): Long {
+        val purged = pendingDao.purgeExpired(time.now())
         val id = pendingDao.insert(p)
-        Timber.d("pending saved id=%d provider=%s", id, p.providerKey)
+        Timber.d("pending saved id=%d provider=%s, %d expired purged", id, p.providerKey, purged)
         return id
     }
 

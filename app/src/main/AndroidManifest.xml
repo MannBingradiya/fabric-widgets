@@ -24,6 +24,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Widget set-up (01 §5): the launcher starts it with APPWIDGET_CONFIGURE. -->
+        <activity
+            android:name=".pin.ConfigureActivity"
+            android:exported="true"
+            android:label="@string/quick_pick_title"
+            android:theme="@style/Theme.WidgetsApp">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 
 </manifest>

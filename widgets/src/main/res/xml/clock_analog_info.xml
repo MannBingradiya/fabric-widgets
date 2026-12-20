@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- clock-an0 (03 §3): 2x2. No configure activity yet; the pin flow (P1b) adds it. -->
+<!-- clock-an0 (03 §3): 2x2. ConfigureActivity claims the pending placement or shows the
+     quick-pick; no configuration_optional, so picker-added widgets get the quick-pick. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.widgets.widgetsapp.pin.ConfigureActivity"
     android:description="@string/clock_an0_description"
     android:initialLayout="@layout/glance_default_loading_layout"
     android:minWidth="110dp"
