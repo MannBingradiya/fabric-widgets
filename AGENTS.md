@@ -47,7 +47,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
 | Timber | 5.0.1 | | Logging (#45), added in #48; `:app` (`LogSetup`, DebugTree) and `:spike`; other modules add it with their first code |
-| DM Sans font (`res/font/dm_sans.ttf`) | `DMSans[opsz,wght].ttf` from `google/fonts` (blob c672f98) | | F4 S3 (#54); `:spike` only; OFL 1.1, licence in `spike/licenses/` |
+| DM Sans font (`res/font/dm_sans.ttf`) | `DMSans[opsz,wght].ttf` from `google/fonts` (blob c672f98) | | F4 S3 (#54); `:spike` only; OFL 1.1, licence in `spike/licenses/`; ledger row in `docs/licences/LICENCE_LEDGER.md` |
 | KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
 | detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
 | ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
@@ -101,6 +101,7 @@ Docker is for the backend and local PostgreSQL only (in the backend repo, once i
 | Versions, effort, spikes | `docs/knowledge/06_DELIVERY_PLAN.md`, `docs/knowledge/PLAN/PLAN_00` to `PLAN_06` |
 | Git and commits | `docs/knowledge/Git/GIT_WORKFLOW.md`, `CONTRIBUTING.md` |
 | Visual design | `docs/design/STYLE_GUIDE.md` |
+| Asset licences (fonts, textures, wallpapers, icons) | `docs/licences/LICENCE_LEDGER.md` |
 | CI, code quality, coverage | `docs/features/ci.md` |
 | Application logging | `docs/logging.md` |
 | Current progress | `docs/project_status.md` |
