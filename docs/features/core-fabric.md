@@ -33,7 +33,8 @@ Engine files (`engine/`):
 
 ## Guard
 - `ensure(color, background, role)`: if the WCAG contrast is under the minimum, move only the OKLCH lightness toward black or white (binary search, 24 steps). Choose the direction that needs the smaller change; hue and chroma stay, and out-of-gamut values are clipped. If neither direction reaches the minimum, return the better extreme with `reached = false` and a `w` log.
-- The guard currently measures against the flat base colour. 02 §6 step 1 asks for the average of the baked area behind the text; that comes with the Fabric Engine (E1), and the golden test (E4) measures baked pixels.
+- `resolve` guards against the flat base colour. After a bake, `FabricRenderer` measures the average baked colour behind the text (`FabricEngine.textBackground`: the patch inset by `PatchGeometry.TEXT_INSET_DP` = 24 dp, inside the stitch line) and runs the guard again with `ColorResolver.forBackground` (02 §6 step 1). Defaults move; user colours stay and are flagged. Base and thread stay, because the bake used them. `BakeResult.colors` holds the final text colours, cached with the bitmap; the fallback uses the flat resolve (its base is solid).
+- Why (#75): texture, soft shade and stitches change the area behind the text. Against the flat base, 7 of 12 E4 golden bakes missed a minimum on baked pixels (worst `ivory_blanket` secondary 4.23, accent 2.80). Primary text passed everywhere.
 
 ## Fabric Engine
 - `FabricEngine(tiles).bake(spec)`: ARGB bitmap of exactly `widthPx` x `heightPx`. Layers in the fixed 01 §6 order: 0 shadow (prototype box-shadows: 0 9 18 -5 dp at 0.42 and 0 2 3 dp at 0.2, then the patch area cleared), 1 base with background opacity, 2 soft light, 3 soft shade, 4 fold (700 dp, soft light), 5 warp (366wz x 183wz dp, soft light), 6 weave (366wz dp, overlay at t, x1.25 in Dark), 7 thread gaps (multiply at 0.24t), 8 edge lines, 9 stitches. Everything inside the shadow is clipped to the shape. Widget alpha (layer 10) is left to the host.
@@ -76,17 +77,16 @@ realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the p
 - The 100 ms budget (02 §9) is not met on every preset yet. Bakes run off the main thread and are cached, so a slow bake delays the first frame (the fallback shows) but cannot block the UI.
 
 ## Tests
-`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 61 tests):
+`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 67 tests):
 - `AssetTileSourceTest`: every engine tile name maps to a file that decodes; size, mean 0.5 and amplitude per file; seam ratio under 1.6 on both axes; one decode per file; bakes with real tiles for 5 presets x Light/Dark, with preview PNGs in `core-fabric/build/tile-preview/`.
-- `FabricEngineTest`, `FabricRendererTest` (Robolectric 4.18.1, SDK 36, `GraphicsMode.NATIVE`; runs on Windows): exact size, clipped corners for every shape, shadow below, base colour at the centre without tiles, every stitch style changes the stitch line, low opacity drops stitches, tiles requested in order and moved per instance, fallback never blank, ink readable on baked pixels for all 30 cases (at least 0.9 x 5.0; the full golden test is E4), cache hit, eviction by bytes, failed bake not cached, glyph cache LRU.
+- `FabricEngineTest`, `FabricRendererTest` (Robolectric 4.18.1, SDK 36, `GraphicsMode.NATIVE`; runs on Windows): exact size, clipped corners for every shape, shadow below, base colour at the centre without tiles, every stitch style changes the stitch line, low opacity drops stitches, tiles requested in order and moved per instance, fallback never blank, ink readable on baked pixels for all 30 cases (at least 0.9 x 5.0; the full golden test is E4), cache hit, eviction by bytes, failed bake not cached, glyph cache LRU. `BakeResult.colors` meet 5.0 / 4.7 / 3.2 on the baked pixels for every preset × appearance × running and blanket stitch with the shipped tiles (60 bakes); the fallback uses the flat colours; `textBackground` equals the base without tiles and falls back to the base when there is no text area.
 - `StitchGeometryTest` (prototype values from S6), `PatchGeometryTest`.
 - `ContrastGateTest`: the build gate. Every preset × appearance reaches 5.0 / 4.7 / 3.2, also at full shade (±30, after the clamp). It also pins the 18-of-30 audit and the 30-case count.
-- `ContrastGuardTest`, `ColorResolverTest`, `ColorMathTest`: the guard, resolution order, overrides and hints, category accent, shade clamp, and the colour math (OKLCH round trip, prototype `mix` rounding).
+- `ContrastGuardTest`, `ColorResolverTest`, `ColorMathTest`: the guard, resolution order, overrides and hints, the guard against a baked background (`forBackground`), category accent, shade clamp, and the colour math (OKLCH round trip, prototype `mix` rounding).
 
 ## Known limits
 - One shared CC0 linen for all Linen presets until own photography (one tile per preset).
 - Dark presets and Charcoal look strongly mottled with the fold layer at 0.16; the prototype maps give the same. Tune in a design review or with the E4 golden tests.
 - Bake time is over the 100 ms budget for some presets; re-measure without load, then optimise (for example cache the textured cloth per preset and size, without stitches).
-- Average-behind-text sampling (02 §6 step 1) waits for E1.
 - The per-category accent table (03 §5) is still [Source needed]; `categoryAccent` is an input with no registry yet.
 - Logging: `resolve`, `ensure` and each bake log once at `d`; fallbacks log `w`; failed bakes log `e`. `ColorMath`, `StitchGeometry` and the layer functions are hot paths and do not log (docs/logging.md §2).

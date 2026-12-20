@@ -1,7 +1,10 @@
 package com.widgets.widgetsapp.core.fabric.engine
 
 import com.widgets.widgetsapp.core.fabric.color.Appearance
+import com.widgets.widgetsapp.core.fabric.color.ColorMath
 import com.widgets.widgetsapp.core.fabric.color.ColorRequest
+import com.widgets.widgetsapp.core.fabric.color.ColorResolver
+import com.widgets.widgetsapp.core.fabric.color.ContrastRole
 import com.widgets.widgetsapp.core.fabric.color.FabricPresets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -14,6 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -97,5 +101,52 @@ class FabricRendererTest {
         cache.get(k1.copy(length = 10f), make)
         assertEquals(2, cache.size)
         assertEquals(3, made)
+    }
+
+    @Test
+    fun textColoursMeetMinimumsOnTheBakedPixels() = runBlocking {
+        val engine = FabricEngine(AssetTileSource(RuntimeEnvironment.getApplication().assets))
+        val r = FabricRenderer(engine, FabricRenderer.defaultCacheBytes(), Dispatchers.Unconfined)
+        val failures = FabricPresets.ALL.flatMap { preset ->
+            Appearance.entries.flatMap { appearance ->
+                listOf(StitchStyle.RUNNING, StitchStyle.BLANKET).mapNotNull { stitch ->
+                    val s = FabricSpec(
+                        ColorRequest(preset, appearance),
+                        624,
+                        304,
+                        2f,
+                        "contrast",
+                        stitch
+                    )
+                    val result = r.bake(s)
+                    val behind = engine.textBackground(result.bitmap, s)
+                    val c = result.colors
+                    val low = listOf(
+                        ContrastRole.PRIMARY_TEXT to c.ink,
+                        ContrastRole.SECONDARY_TEXT to c.secondaryInk,
+                        ContrastRole.ACCENT_GRAPHIC to c.accent
+                    ).filter { (role, color) -> ColorMath.contrast(color, behind) < role.minimum }
+                    "${preset.key} $appearance $stitch $low".takeIf { low.isNotEmpty() }
+                }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+        assertSame(r.bake(spec).colors, r.bake(spec).colors)
+    }
+
+    @Test
+    fun fallbackUsesTheFlatColours() = runBlocking {
+        val bad = spec.copy(widthPx = 0)
+        assertEquals(ColorResolver.resolve(bad.colors), renderer().bake(bad).colors)
+    }
+
+    @Test
+    fun textBackgroundIsTheBaseWithoutTilesAndTheBaseWhenThereIsNoArea() {
+        val engine = FabricEngine()
+        val base = ColorResolver.resolve(ivory).base
+        val behind = engine.textBackground(engine.bake(spec), spec)
+        assertTrue(ColorMath.contrast(behind, base) < 1.1)
+        val tiny = spec.copy(widthPx = 40, heightPx = 40)
+        assertEquals(base, engine.textBackground(engine.bake(tiny), tiny))
     }
 }

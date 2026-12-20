@@ -2,6 +2,7 @@ package com.widgets.widgetsapp.core.fabric.engine
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import com.widgets.widgetsapp.core.fabric.color.Appearance
 import com.widgets.widgetsapp.core.fabric.color.ColorResolver
@@ -89,6 +90,37 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
         return bitmap
     }
 
+    /**
+     * Average colour of [bitmap] (a bake of [spec]) where text sits: the patch inset by
+     * [PatchGeometry.TEXT_INSET_DP]. Colour channels only; the host's widget alpha is not known.
+     * Falls back to the base colour when the area is empty.
+     */
+    fun textBackground(bitmap: Bitmap, spec: FabricSpec): Int {
+        val s = spec.normalized()
+        val d = s.density.toDouble()
+        val area = patchOf(s).inset(PatchGeometry.TEXT_INSET_DP)
+        val x0 = (area.left * d).toInt().coerceIn(0, bitmap.width)
+        val y0 = (area.top * d).toInt().coerceIn(0, bitmap.height)
+        val w = (area.width * d).toInt().coerceAtMost(bitmap.width - x0)
+        val h = (area.height * d).toInt().coerceAtMost(bitmap.height - y0)
+        if (w <= 0 || h <= 0) {
+            Timber.w("no text area in %dx%d: base colour used", bitmap.width, bitmap.height)
+            return ColorResolver.resolve(s.colors).base
+        }
+        val px = IntArray(w * h)
+        bitmap.getPixels(px, 0, w, x0, y0, w, h)
+        var r = 0L
+        var g = 0L
+        var b = 0L
+        px.forEach {
+            r += Color.red(it)
+            g += Color.green(it)
+            b += Color.blue(it)
+        }
+        val n = px.size
+        return Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()) and RGB_MASK
+    }
+
     private fun patchOf(s: FabricSpec): PatchRect = PatchGeometry.patch(
         s.shape,
         s.widthPx / s.density.toDouble(),
@@ -126,5 +158,6 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
         const val MIN_FALLBACK_OPACITY = 0.35f
         const val OPAQUE = 0xFF
         const val ALPHA_SHIFT = 24
+        const val RGB_MASK = 0xFFFFFF
     }
 }

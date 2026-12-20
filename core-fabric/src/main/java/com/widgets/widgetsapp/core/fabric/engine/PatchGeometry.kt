@@ -34,6 +34,12 @@ object PatchGeometry {
     /** Shadow margin around the patch (01 §6: 6 to 12 dp). */
     const val SHADOW_MARGIN_DP = 12.0
 
+    /**
+     * Inset from the patch edge to the area where text sits, inside the stitch line. The contrast
+     * guard measures the baked pixels there (02 §6 step 1).
+     */
+    const val TEXT_INSET_DP = 24.0
+
     /** Per-instance texture offset range (01 §6: 0 to 420 dp). */
     const val MAX_OFFSET_DP = 420
 
