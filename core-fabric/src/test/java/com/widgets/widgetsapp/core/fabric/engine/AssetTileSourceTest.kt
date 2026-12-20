@@ -91,6 +91,21 @@ class AssetTileSourceTest {
     }
 
     @Test
+    fun missingOrBrokenFilesReturnNullAndAreNotRetried() {
+        val opened = mutableListOf<String>()
+        val missing = AssetTileSource { path ->
+            opened += path
+            throw java.io.FileNotFoundException(path)
+        }
+        assertNull(missing.tile(TileNames.FOLD))
+        assertNull(missing.tile(TileNames.FOLD))
+        assertEquals(listOf("tiles/fold.webp"), opened)
+        val broken = AssetTileSource { "not an image".byteInputStream() }
+        assertNull(broken.tile("denim-wash"))
+        assertNull(broken.tile("denim-wash"))
+    }
+
+    @Test
     fun bakeWithRealTilesDrawsEveryLayerAndWritesPreviews() {
         val engine = FabricEngine(source)
         val plain = FabricEngine()

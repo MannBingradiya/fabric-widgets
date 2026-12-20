@@ -4,15 +4,19 @@ import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import timber.log.Timber
 
 /**
  * Tiles bundled in `core-fabric/src/main/assets/tiles/` (E3, built by scripts/tiles/build_tiles.py).
  * Decoded lazily, once per file, and kept for the process; a missing or broken file returns null,
- * so the engine skips that layer. Thread-safe.
+ * so the engine skips that layer and the file is not tried again. Thread-safe.
+ * [open] reads `tiles/<file>`; the [AssetManager] constructor is the one the app uses.
  */
-class AssetTileSource(private val assets: AssetManager) : TileSource {
+class AssetTileSource(private val open: (String) -> InputStream) : TileSource {
+    constructor(assets: AssetManager) : this({ path -> assets.open(path) })
+
     private val decoded = ConcurrentHashMap<String, Bitmap>()
     private val failed = ConcurrentHashMap.newKeySet<String>()
 
@@ -28,7 +32,7 @@ class AssetTileSource(private val assets: AssetManager) : TileSource {
     private fun load(file: String): Bitmap? {
         val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
         val bitmap = try {
-            assets.open("$DIR/$file").use { BitmapFactory.decodeStream(it, null, options) }
+            open("$DIR/$file").use { BitmapFactory.decodeStream(it, null, options) }
         } catch (e: IOException) {
             Timber.w(e, "tile %s missing: layer skipped", file)
             null
