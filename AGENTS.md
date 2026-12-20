@@ -29,10 +29,10 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 
 | Item | Installed / in project | Target (spec) | Note |
 |---|---|---|---|
-| Android Studio | [Verify] | Quail 3 | |
+| Android Studio | Quail 3 2026.1.3 Canary 3 | Quail 3 (stable) | Decided: keep the installed Canary build |
 | AGP | 9.3.3 | 9.3.2+ | |
 | Gradle (wrapper) | 9.5.0 | 9.5.0+ | |
-| JDK | 21.0.11 installed; Gradle daemon toolchain 21; `compileOptions` Java 21 | 17 | Decided: use the installed JDK 21 (C4 closed) |
+| JDK | Temurin 21.0.11+10 installed (user scope, `JAVA_HOME`); Gradle daemon toolchain 21; `compileOptions` Java 21 | 17 | Decided: use the installed JDK 21 (C4 closed) |
 | Kotlin | 2.2.10 | 2.4.20 [Verify] | Decided: keep 2.2.10 until upgraded on purpose (C3 closed) |
 | compile / target / min SDK | 37 / 36 / 31 | 36 / 36 / 31 (01 §3) | Decided: compileSdk 37 because `core-ktx` 1.19.1 needs minCompileSdk 37; SDK platform 36 is not installed |
 | Compose BOM | 2026.02.01 | Compose UI 1.13.1 | Which UI version this BOM maps to: [Verify] (C5) |
@@ -54,14 +54,15 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | diff-cover (Python, CI only) | 12.0.0 | | F2 CI (#17); new-code coverage; installed by pip in CI |
 | gitleaks-action | v3.0.0 (SHA-pinned) | | F2 CI (#17); secret scan; no licence key for a personal-account repo |
 | Spring Boot | backend not created | 4.2.0 | |
-| Java (backend) | 21.0.11 installed | 25 | Java 25 not installed |
+| Java (backend) | 21.0.11 installed | 25 | Decided: use the installed Java 21; Java 25 not installed |
 | PostgreSQL | not set up (backend starts fresh) | 18.7 | Docker image `postgres:18.7` exists on Docker Hub; local dev only |
 | Flyway | not added | managed by Spring Boot | |
-| Docker | 29.9.3 | | Backend and local DB only |
-| git | 2.47.1 | | |
-| GitHub CLI (`gh`) | 2.106.1 | | Installed for issue/PR workflow (user scope, winget) |
-| Python | 3.11.7; Pillow 11.1.0 | 3 + Pillow/NumPy | Texture pipeline; Pillow used by `spike/tools/s6_compare.py` (F4 #50); NumPy not checked |
-| caveman (Claude Code plugin) | 5.1.0 (commit c5fea1e), user scope | | Terse replies; from `juliusbrussee/caveman`; SessionStart hook needs Node (v24.18.0) |
+| Docker | not installed | 29.9.3 | Backend and local DB only; the user installs it later (needs admin rights) |
+| git | 2.56.1 | | Decided: keep the installed version |
+| GitHub CLI (`gh`) | 2.106.1 | | Installed for issue/PR workflow (user scope, official zip) |
+| Python | 3.11.7 (user scope); Pillow 11.1.0; NumPy 2.4.6 | 3 + Pillow/NumPy | Texture pipeline; Pillow used by `spike/tools/s6_compare.py` (F4 #50); NumPy unused so far |
+| caveman (Claude Code plugin) | 5.1.0 (commit c5fea1e), user scope | | Terse replies; from `juliusbrussee/caveman`; SessionStart hook needs Node |
+| Node.js | v24.18.0 (user scope) | | For the caveman SessionStart hook only |
 
 ## Unit tests (mandatory before commit)
 Every task, feature, functionality or code change gets unit tests before it is committed (`POLICY_FILES.md` §11). Tests go in the same commit and PR, and must pass before `/commit`. No tests or failing tests: no commit. Docs-only or config-only changes are exempt.
