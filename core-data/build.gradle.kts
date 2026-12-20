@@ -1,8 +1,11 @@
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -21,6 +24,19 @@ android {
         }
     }
 
+    testOptions {
+        // Robolectric runs the DAO and repository tests on the JVM (approved, v0.5 D1).
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric loads classes through its own class loader; JaCoCo must include
+        // classes without a location, or those tests add no coverage.
+        unitTests.all { test ->
+            test.extensions.configure<JacocoTaskExtension> {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -28,7 +44,7 @@ android {
 }
 
 room {
-    // Exported schema JSON is committed (DATABASE_DESIGN). Schema v1 is written in D1 (v0.5).
+    // Exported schema JSON is committed (DATABASE_DESIGN); migration tests need it.
     schemaDirectory("$projectDir/schemas")
 }
 
@@ -38,4 +54,9 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.timber)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
