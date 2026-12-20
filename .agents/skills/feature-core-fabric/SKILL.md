@@ -16,10 +16,11 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 - Final colours: `ColorResolver.resolve(ColorRequest(preset, appearance, shade, overrides, categoryAccent))`.
 - Show a hint when `ResolvedColors.hints` is not empty (a user colour misses its minimum).
 - Shade slider limit: use `ResolvedColors.shade`, the value after the per-preset clamp.
-- Show a widget: `renderer.placeholder(spec)` first, then `renderer.bake(spec)` (suspends, off the main thread, cached). `BakeResult.fallback` true means the bake failed; retry later.
+- Show a widget: `renderer.placeholder(spec)` first, then `renderer.bake(spec)` (suspends, off the main thread, cached). `BakeResult.fallback` true means the bake failed; retry later. Draw text with `BakeResult.colors` (guarded against the baked pixels behind the text), not with `ColorResolver.resolve`.
 
 ## Rules
 - A preset change or a new preset must keep `ContrastGateTest` green at shade 0 and ±30. Never lower a minimum to pass it.
+- Text area for contrast: patch inset `PatchGeometry.TEXT_INSET_DP` (24 dp). Widgets keep text inside it.
 - The guard moves lightness only (02 §6). Do not change hue or chroma, and never change a user-chosen colour.
 - Palette values come from the prototype; record any change and the reason in the feature doc.
 - `ColorMath`, `StitchGeometry` and layer code are hot paths: no logging there; the bake logs once.

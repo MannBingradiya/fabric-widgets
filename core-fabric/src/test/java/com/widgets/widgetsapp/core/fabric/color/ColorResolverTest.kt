@@ -117,4 +117,40 @@ class ColorResolverTest {
             )
         assertTrue("shade ${r.shade + 1} should be unsafe", !ok)
     }
+
+    @Test
+    fun forBackgroundMovesDefaultsToMeetMinimumsOnTheBakedColour() {
+        val request = ColorRequest(ivory, Appearance.LIGHT)
+        val flat = ColorResolver.resolve(request)
+        val darker = ColorMath.mix(flat.base, 0x000000, 0.12)
+        val guarded = ColorResolver.forBackground(request, flat, darker)
+        assertTrue(ColorMath.contrast(guarded.ink, darker) >= ContrastRole.PRIMARY_TEXT.minimum)
+        assertTrue(
+            ColorMath.contrast(guarded.secondaryInk, darker) >= ContrastRole.SECONDARY_TEXT.minimum
+        )
+        assertTrue(
+            ColorMath.contrast(guarded.accent, darker) >= ContrastRole.ACCENT_GRAPHIC.minimum
+        )
+        assertEquals(flat.base, guarded.base)
+        assertEquals(flat.thread, guarded.thread)
+        assertTrue(guarded.hints.isEmpty())
+    }
+
+    @Test
+    fun forBackgroundKeepsPassingColoursAndUserColours() {
+        val request = ColorRequest(ivory, Appearance.LIGHT)
+        val flat = ColorResolver.resolve(request)
+        assertEquals(flat, ColorResolver.forBackground(request, flat, flat.base))
+
+        val userAccent = 0xC9B48A
+        val custom = ColorRequest(
+            ivory,
+            Appearance.LIGHT,
+            overrides = ColorOverrides(accent = userAccent)
+        )
+        val resolved = ColorResolver.resolve(custom)
+        val guarded = ColorResolver.forBackground(custom, resolved, 0x9A9080)
+        assertEquals(userAccent, guarded.accent)
+        assertTrue(ContrastRole.ACCENT_GRAPHIC in guarded.hints)
+    }
 }

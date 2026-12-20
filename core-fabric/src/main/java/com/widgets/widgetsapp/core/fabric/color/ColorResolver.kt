@@ -37,8 +37,9 @@ data class ResolvedColors(
 
 /**
  * Colour resolution (01 §6, 02 §6): preset colours for the appearance, then shade, then user
- * overrides, then secondary text (ink blended 30% toward base), then the contrast guard. The
- * guard runs against the base colour here; the golden test (E4) measures baked pixels.
+ * overrides, then secondary text (ink blended 30% toward base), then the contrast guard against
+ * the base colour. After a bake, [forBackground] runs the guard again against the average baked
+ * colour behind the text (02 §6 step 1).
  */
 object ColorResolver {
     const val MAX_SHADE = 30
@@ -91,6 +92,49 @@ object ColorResolver {
             hints
         )
         return ResolvedColors(base, shade, ink, secondary, accent, thread, hints)
+    }
+
+    /**
+     * Runs the guard for ink, secondary text and accent again against [background], the average
+     * baked colour behind the text (02 §6 step 1). Defaults move; user colours from [request] stay
+     * and are flagged. Base and thread are kept: the bake already used them.
+     */
+    fun forBackground(
+        request: ColorRequest,
+        resolved: ResolvedColors,
+        background: Int
+    ): ResolvedColors {
+        val o = request.overrides
+        val hints = resolved.hints.toMutableSet()
+        val ink = guard(resolved.ink, o.ink != null, background, ContrastRole.PRIMARY_TEXT, hints)
+        val secondary = guard(
+            resolved.secondaryInk,
+            o.secondaryInk != null,
+            background,
+            ContrastRole.SECONDARY_TEXT,
+            hints
+        )
+        val accent = guard(
+            resolved.accent,
+            o.accent != null,
+            background,
+            ContrastRole.ACCENT_GRAPHIC,
+            hints
+        )
+        val result = resolved.copy(
+            ink = ink,
+            secondaryInk = secondary,
+            accent = accent,
+            hints = hints
+        )
+        if (result != resolved) {
+            Timber.d(
+                "text colours moved for baked background of %s %s",
+                request.preset.key,
+                request.appearance
+            )
+        }
+        return result
     }
 
     private fun shaded(base: Int, shade: Int): Int = if (shade == 0) {
