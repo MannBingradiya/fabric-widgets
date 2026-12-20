@@ -1,8 +1,10 @@
 package com.widgets.widgetsapp.spike
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.widget.Button
@@ -16,6 +18,9 @@ import com.widgets.widgetsapp.spike.bake.ClothPresets
 import com.widgets.widgetsapp.spike.bake.ClothSpec
 import com.widgets.widgetsapp.spike.bake.StitchStyle
 import com.widgets.widgetsapp.spike.bake.TileStore
+import com.widgets.widgetsapp.spike.pin.S4PinCallbackReceiver
+import com.widgets.widgetsapp.spike.pin.S8SampleActivity
+import com.widgets.widgetsapp.spike.pin.SpikePins
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -49,19 +54,33 @@ class S6BakeActivity : Activity() {
             text = getString(R.string.spike_s1_pin)
             setOnClickListener { requestPin(HostTarget.S1, status) }
         }
-        column.addView(update)
-        column.addView(pin)
-        column.addView(status)
+        val pinPending = Button(this).apply {
+            text = getString(R.string.spike_s4_pin_pending)
+            setOnClickListener { requestPin(HostTarget.S4, status, savePending = true) }
+        }
+        val pinQuick = Button(this).apply {
+            text = getString(R.string.spike_s4_pin_quick)
+            setOnClickListener { requestPin(HostTarget.S4, status, savePending = false) }
+        }
+        val s8 = Button(this).apply {
+            text = getString(R.string.spike_s8_open)
+            setOnClickListener {
+                Timber.d("open S8 sample")
+                startActivity(Intent(this@S6BakeActivity, S8SampleActivity::class.java))
+            }
+        }
+        listOf(update, pin, pinPending, pinQuick, s8, status).forEach { column.addView(it) }
         setContentView(ScrollView(this).apply { addView(column) })
         scope.launch { bakeAll(column, status) }
     }
 
     /**
      * Asks the launcher to pin one [target] widget (`requestPinAppWidget`): the launcher shows its own
-     * confirm prompt. Skips the launcher's widget picker; early data point for S4.
+     * confirm prompt. Skips the launcher's widget picker. S4: [savePending] saves a pending placement
+     * first (claim path); the success callback logs the new appWidgetId.
      */
-    private fun requestPin(target: HostTarget, status: TextView) {
-        Timber.v("requestPin %s", target)
+    private fun requestPin(target: HostTarget, status: TextView, savePending: Boolean = false) {
+        Timber.v("requestPin %s savePending=%s", target, savePending)
         val manager = AppWidgetManager.getInstance(this)
         if (!manager.isRequestPinAppWidgetSupported) {
             Timber.w(
@@ -71,7 +90,20 @@ class S6BakeActivity : Activity() {
             status.text = getString(R.string.spike_pin_unsupported)
             return
         }
-        val accepted = manager.requestPinAppWidget(ComponentName(this, target.receiver), null, null)
+        if (savePending) SpikePins.pending.save(SpikePins.PROVIDER_KEY, "ivory")
+        val callback = PendingIntent.getBroadcast(
+            this,
+            target.ordinal,
+            Intent(this, S4PinCallbackReceiver::class.java)
+                .putExtra(S4PinCallbackReceiver.EXTRA_TARGET, target.name),
+            // Mutable: the system adds EXTRA_APPWIDGET_ID to the callback.
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        )
+        val accepted = manager.requestPinAppWidget(
+            ComponentName(this, target.receiver),
+            null,
+            callback
+        )
         Timber.i("pin %s: request accepted by system=%s", target, accepted)
         status.text = getString(R.string.spike_pin_requested, target.name, accepted.toString())
     }
