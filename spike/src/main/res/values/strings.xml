@@ -10,6 +10,12 @@
     <string name="spike_s4_pin_pending">S4: pin with pending row (claim path)</string>
     <string name="spike_s4_pin_quick">S4: pin without pending row (quick-pick path)</string>
     <string name="spike_s8_open">S8: open edge-to-edge sample</string>
+    <string name="spike_s7_start">S7: start staleness worker</string>
+    <string name="spike_s7_stats">S7: show stats</string>
+    <string name="spike_s7_stop">S7: stop worker</string>
+    <string name="spike_s7_started">S7 worker scheduled every %1$d min</string>
+    <string name="spike_s7_stopped">S7 worker stopped</string>
+    <string name="spike_s7_no_runs">S7: no runs yet</string>
     <string name="spike_pin_unsupported">This launcher does not support pinning widgets</string>
     <string name="spike_pin_requested">Pin %1$s requested (system accepted: %2$s). Confirm in the launcher prompt.</string>
     <string name="spike_s6_baking">Baking 9 cells…</string>

@@ -21,6 +21,8 @@ import com.widgets.widgetsapp.spike.bake.TileStore
 import com.widgets.widgetsapp.spike.pin.S4PinCallbackReceiver
 import com.widgets.widgetsapp.spike.pin.S8SampleActivity
 import com.widgets.widgetsapp.spike.pin.SpikePins
+import com.widgets.widgetsapp.spike.stale.S7Worker
+import com.widgets.widgetsapp.spike.stale.StalenessStats
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -69,9 +71,42 @@ class S6BakeActivity : Activity() {
                 startActivity(Intent(this@S6BakeActivity, S8SampleActivity::class.java))
             }
         }
-        listOf(update, pin, pinPending, pinQuick, s8, status).forEach { column.addView(it) }
+        listOf(update, pin, pinPending, pinQuick, s8).forEach { column.addView(it) }
+        s7Buttons(status).forEach { column.addView(it) }
+        column.addView(status)
         setContentView(ScrollView(this).apply { addView(column) })
         scope.launch { bakeAll(column, status) }
+    }
+
+    /** Spike S7: start, show stats of, and stop the periodic staleness worker. */
+    private fun s7Buttons(status: TextView): List<Button> {
+        Timber.v("s7Buttons")
+        fun button(label: Int, action: () -> Unit) = Button(this).apply {
+            text = getString(label)
+            setOnClickListener { action() }
+        }
+        return listOf(
+            button(R.string.spike_s7_start) {
+                S7Worker.start(this)
+                status.text = getString(R.string.spike_s7_started, S7Worker.PERIOD_MIN)
+            },
+            button(R.string.spike_s7_stats) { status.text = s7Summary() },
+            button(R.string.spike_s7_stop) {
+                S7Worker.stop(this)
+                status.text = getString(R.string.spike_s7_stopped)
+            }
+        )
+    }
+
+    private fun s7Summary(): String {
+        val events = S7Worker.read(this)
+        val phases = StalenessStats.phases(events, S7Worker.PERIOD_MIN.toDouble())
+        val text = phases.joinToString("\n") {
+            "saver=${it.powerSave} runs=${it.runs} median=%.1f max=%.1f min late=${it.lateGaps} charging=${it.chargingRuns}"
+                .format(it.medianGapMin, it.maxGapMin)
+        }.ifEmpty { getString(R.string.spike_s7_no_runs) }
+        Timber.i("S7 summary (%d events): %s", events.size, text)
+        return text
     }
 
     /**
