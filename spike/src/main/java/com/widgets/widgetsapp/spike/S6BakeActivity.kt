@@ -1,6 +1,8 @@
 package com.widgets.widgetsapp.spike
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.graphics.Bitmap
 import android.os.Bundle
 import android.widget.Button
@@ -43,10 +45,35 @@ class S6BakeActivity : Activity() {
             text = getString(R.string.spike_s2_update_all)
             setOnClickListener { updateWidgets(status) }
         }
+        val pin = Button(this).apply {
+            text = getString(R.string.spike_s1_pin)
+            setOnClickListener { requestPin(HostTarget.S1, status) }
+        }
         column.addView(update)
+        column.addView(pin)
         column.addView(status)
         setContentView(ScrollView(this).apply { addView(column) })
         scope.launch { bakeAll(column, status) }
+    }
+
+    /**
+     * Asks the launcher to pin one [target] widget (`requestPinAppWidget`): the launcher shows its own
+     * confirm prompt. Skips the launcher's widget picker; early data point for S4.
+     */
+    private fun requestPin(target: HostTarget, status: TextView) {
+        Timber.v("requestPin %s", target)
+        val manager = AppWidgetManager.getInstance(this)
+        if (!manager.isRequestPinAppWidgetSupported) {
+            Timber.w(
+                UnsupportedOperationException("pin not supported"),
+                "pin: launcher refuses pinning"
+            )
+            status.text = getString(R.string.spike_pin_unsupported)
+            return
+        }
+        val accepted = manager.requestPinAppWidget(ComponentName(this, target.receiver), null, null)
+        Timber.i("pin %s: request accepted by system=%s", target, accepted)
+        status.text = getString(R.string.spike_pin_requested, target.name, accepted.toString())
     }
 
     override fun onDestroy() {
