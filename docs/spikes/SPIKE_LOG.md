@@ -27,8 +27,6 @@ Reproduce S7: charge the phone, open "Spike S6 bake", tap "S7: start staleness w
 
 ## Bundled assets and licences
 
-| Asset | File in repo | Source | Licence | Used by |
-|---|---|---|---|---|
-| DM Sans (variable, upright) | `spike/src/main/res/font/dm_sans.ttf` (240164 bytes, git blob `c672f98060af9b2c85fca704ebd5ad9a8717c1df`) | `google/fonts`, `ofl/dmsans/DMSans[opsz,wght].ttf` | SIL Open Font License 1.1; copy in `spike/licenses/DMSans-OFL.txt` | S3 (`:spike`, debug only) |
+Every bundled asset (spike and release) is recorded in `docs/licences/LICENCE_LEDGER.md`. Spike-only: DM Sans (`:spike`, S3, Verified) and the prototype tiles (S2, S6, Not releasable).
 
 Reference for S6: `docs/knowledge/Prototype/Fabric Studio – Linen & Denim Widgets.html`. Not used: `docs/knowledge/Photos/` (provenance unknown, licence blocker R5).
