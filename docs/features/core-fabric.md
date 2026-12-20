@@ -1,7 +1,7 @@
 # core-fabric: colour, contrast guard and Fabric Engine
 
 ## Purpose
-Turns a fabric preset, appearance, shade and user colours into the final colours a widget draws with, and makes sure text and accents stay readable (01 §6, 02 §6). Colour and guard built in v0.5 E2 (#68). The Fabric Engine (bake, layers, stitches, cache, fallback) built in v0.5 E1 (#70). Releasable texture tiles come with E3.
+Turns a fabric preset, appearance, shade and user colours into the final colours a widget draws with, and makes sure text and accents stay readable (01 §6, 02 §6). Colour and guard built in v0.5 E2 (#68). The Fabric Engine (bake, layers, stitches, cache, fallback) built in v0.5 E1 (#70). Texture tiles and their pipeline built in v0.5 E3 (#72).
 
 ## Module and key files
 Module `:core-fabric`. Package `...core.fabric.color` is pure Kotlin (JVM tests). Package `...core.fabric.engine` draws with `android.graphics` (Robolectric native-graphics tests), except `StitchGeometry`, `PatchGeometry` and `FabricSpec`, which are pure.
@@ -15,6 +15,7 @@ Engine files (`engine/`):
 - `PatchGeometry.kt`: patch rect inside the bitmap (12 dp shadow margin, at most a quarter of the short side), radii per shape, per-instance offset (FNV-1a of the instance id, 0 to 420 dp).
 - `StitchGeometry.kt`: prototype `rnd`, `rrAt`, stitch loop (ported from spike S6, same test values), extended to separate top and bottom radii for the arch.
 - `TileSource.kt`: `TileSource` interface (`NONE` = no tiles) and `TileNames` (`fold`, `warp`, `linen-<key>`, `denim-raw`, `denim-wash`).
+- `AssetTileSource.kt`: loads the bundled tiles (`assets/tiles/*.webp`) lazily, once per file; maps engine names to files (`fileFor`).
 - `ClothLayers.kt`: layers 0 to 8. `StitchPainter.kt`: layer 9 with a glyph cache. `FabricEngine.kt`: `bake`, `fallback`. `FabricRenderer.kt`: async bake plus LRU cache.
 
 ## Preset palette
@@ -39,7 +40,31 @@ Engine files (`engine/`):
 - Layer order follows 01 §6. The prototype CSS (and the S6 spike) draws fold and warp under the two radial gradients; 01 §6 puts them above. Pixel difference to the prototype is measured by the E4 golden tests.
 - Shapes: rounded rect (corner radius, capped at half the short side), pill, circle (square, centred), arch (prototype `999px 999px 24px 24px`, scaled down the CSS way).
 - Stitches: Running, Topstitch, Blanket; None and background opacity 0.3 or less draw none. Thread and cast shadow are cached as glyph bitmaps per (kind, length in 0.5 dp steps, thickness, twist, colour, density), at most 256.
-- Texture layers 4 to 7 are skipped when `TileSource` returns null. Until E3 the app has no releasable tiles. **E3 requirement:** every tile must be seamless, because the per-instance offset puts tile repeat edges inside the widget. The prototype fold map is not seamless (hard lines show in E1 device bakes).
+- Texture layers 4 to 7 are skipped when `TileSource` returns null. Every tile must be seamless, because the per-instance offset puts tile repeat edges inside the widget (the prototype fold map was not, and showed hard lines in E1 device bakes).
+
+## Texture tiles (E3)
+Bundled in `core-fabric/src/main/assets/tiles/` (about 3.1 MB), 8-bit grayscale lossless WebP, mean 0.5:
+| File | Engine names | Source | Amplitude (std) | Size |
+|---|---|---|---|---|
+| `linen.webp` | `linen-<key>` except Ivory, Pearl | Poly Haven `rough_linen` (CC0) | 0.15 | 1024² |
+| `linen-bright.webp` | `linen-ivory`, `linen-pearl` | same | 0.17 | 1024² |
+| `denim-raw.webp` | `denim-raw` (Indigo, Slate, Midnight) | Poly Haven `denim_fabric_03` (CC0) | 0.15 | 1024² |
+| `denim-wash.webp` | `denim-wash` (Washed, Ecru) | Poly Haven `denim_fabric_04` (CC0) | 0.12 | 1024² |
+| `fold.webp` | `fold` | generated (own work) | 0.16 | 1024² |
+| `warp.webp` | `warp` | generated (own work) | 0.075 | 1024 x 512 (2:1, shown 366wz x 183wz dp) |
+
+"Amplitude" is the standard deviation around 0.5; the prototype tiles measure exactly 0.15 / 0.17 / 0.12 / 0.16 / 0.075, so this is how 02 §7 is read. All 10 Linen presets share one CC0 linen until own photos give one tile per preset (user decision).
+
+Pipeline `scripts/tiles/build_tiles.py` (Pillow, numpy; run locally from the repo root):
+1. Download each source once into `build/tile-sources/` (not committed); the manifest pins URL and SHA-256 (`scripts/tiles/manifest.json`).
+2. Measure the weave period (strongest FFT peak) on a 2048 px centre probe; `period_px` in the manifest overrides it when the FFT locks onto fibre noise (`denim_fabric_04`: measured 13.3 px, the twill is 33.9 px like `denim_fabric_03`).
+3. Centre crop sized so the period becomes 14 px at 1024; resample (Lanczos) to 1024 + 28 px.
+4. 28 px seamless edge blend, variance-preserving (a plain cross-fade leaves a flat band at the seam).
+5. Subtract a 26 px Gaussian blur, done circularly (FFT) so the tile stays seamless.
+6. Normalise to mean 0.5 and the target amplitude; write lossless WebP.
+Fold: broad swells plus long, mostly diagonal ridges (integer-frequency waves, so it wraps exactly), blurred. Warp: vertical bands with slow variation and fine grain. Their distributions match the prototype maps (fold 2nd–98th percentile 0.18–0.79 vs 0.19–0.81).
+- Rebuild: `python scripts/tiles/build_tiles.py`. Check the committed files are reproducible: `--check`. Pipeline tests: `python -m unittest discover -s scripts/tiles` (needs Pillow and numpy, so not in CI; CI checks the committed tiles through `AssetTileSourceTest`).
+- Licences: one row per tile in `docs/licences/LICENCE_LEDGER.md` (Verified). New tiles need a row before they ship.
 - `fallback(spec)`: solid base in the shape with a one-line hem (1.2 dp, thread colour, 6 dp inset), never blank, even for size 0 or opacity 0 (shown at 0.35 at least). Does not throw.
 - `FabricRenderer(engine, maxBytes, dispatcher)`: `bake(spec)` suspends, runs on `Dispatchers.Default`, caches by `bakeKey` in an `LruCache` sized in bytes (default one eighth of the heap). A failed bake (`IllegalArgumentException`, `OutOfMemoryError`) logs `e`, returns the fallback with `fallback = true`, and is not cached. `cached(spec)`, `placeholder(spec)` (cached bake or fallback, for the first frame), `clear()`.
 
@@ -51,14 +76,16 @@ realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the p
 - The 100 ms budget (02 §9) is not met on every preset yet. Bakes run off the main thread and are cached, so a slow bake delays the first frame (the fallback shows) but cannot block the UI.
 
 ## Tests
-`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 57 tests):
+`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 61 tests):
+- `AssetTileSourceTest`: every engine tile name maps to a file that decodes; size, mean 0.5 and amplitude per file; seam ratio under 1.6 on both axes; one decode per file; bakes with real tiles for 5 presets x Light/Dark, with preview PNGs in `core-fabric/build/tile-preview/`.
 - `FabricEngineTest`, `FabricRendererTest` (Robolectric 4.18.1, SDK 36, `GraphicsMode.NATIVE`; runs on Windows): exact size, clipped corners for every shape, shadow below, base colour at the centre without tiles, every stitch style changes the stitch line, low opacity drops stitches, tiles requested in order and moved per instance, fallback never blank, ink readable on baked pixels for all 30 cases (at least 0.9 x 5.0; the full golden test is E4), cache hit, eviction by bytes, failed bake not cached, glyph cache LRU.
 - `StitchGeometryTest` (prototype values from S6), `PatchGeometryTest`.
 - `ContrastGateTest`: the build gate. Every preset × appearance reaches 5.0 / 4.7 / 3.2, also at full shade (±30, after the clamp). It also pins the 18-of-30 audit and the 30-case count.
 - `ContrastGuardTest`, `ColorResolverTest`, `ColorMathTest`: the guard, resolution order, overrides and hints, category accent, shade clamp, and the colour math (OKLCH round trip, prototype `mix` rounding).
 
 ## Known limits
-- No releasable tiles until E3; tiles must be seamless (see above).
+- One shared CC0 linen for all Linen presets until own photography (one tile per preset).
+- Dark presets and Charcoal look strongly mottled with the fold layer at 0.16; the prototype maps give the same. Tune in a design review or with the E4 golden tests.
 - Bake time is over the 100 ms budget for some presets; re-measure without load, then optimise (for example cache the textured cloth per preset and size, without stitches).
 - Average-behind-text sampling (02 §6 step 1) waits for E1.
 - The per-category accent table (03 §5) is still [Source needed]; `categoryAccent` is an input with no registry yet.

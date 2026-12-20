@@ -5,12 +5,11 @@ import android.graphics.Bitmap
 import com.widgets.widgetsapp.core.fabric.color.Appearance
 import com.widgets.widgetsapp.core.fabric.color.ColorRequest
 import com.widgets.widgetsapp.core.fabric.color.FabricPresets
+import com.widgets.widgetsapp.core.fabric.engine.AssetTileSource
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
 import com.widgets.widgetsapp.core.fabric.engine.StitchStyle as EngineStitch
-import com.widgets.widgetsapp.core.fabric.engine.TileNames
-import com.widgets.widgetsapp.core.fabric.engine.TileSource
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -20,7 +19,7 @@ import timber.log.Timber
 
 /**
  * v0.5 E1 device timing (debug only): bakes 4x2 widgets through the real `FabricEngine` with the
- * prototype tiles from the S6 asset task, so every layer is drawn. Logs `E1 ` lines and saves PNGs
+ * bundled E3 tiles (`AssetTileSource`), so every layer is drawn. Logs `E1 ` lines and saves PNGs
  * to `files/e1/`. Start with `am start -n <pkg>/.spike.S6BakeActivity --ez e1 true`.
  */
 object E1Timing {
@@ -30,19 +29,9 @@ object E1Timing {
     private const val NANOS_PER_MS = 1_000_000.0
     private const val PNG_QUALITY = 100
 
-    /** Engine tile names to the S6 asset names. */
-    fun assetName(name: String): String = when {
-        name == TileNames.FOLD -> "lm"
-        name == TileNames.WARP -> "sk"
-        name.startsWith("linen-") -> "wts_" + name.removePrefix("linen-")
-        name.startsWith("denim-") -> "dts_" + name.removePrefix("denim-")
-        else -> name
-    }
-
     suspend fun run(assets: AssetManager, dir: File, density: Float): List<String> {
         Timber.i("E1 timing start, density %.2f", density)
-        val store = TileStore(assets)
-        val renderer = FabricRenderer(FabricEngine(TileSource { store.tile(assetName(it)) }))
+        val renderer = FabricRenderer(FabricEngine(AssetTileSource(assets)))
         dir.mkdirs()
         val w = ((PATCH_W + 2 * MARGIN) * density).roundToInt()
         val h = ((PATCH_H + 2 * MARGIN) * density).roundToInt()

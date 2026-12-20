@@ -1,0 +1,33 @@
+{
+  "sources": {
+    "rough_linen": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/8k/rough_linen/rough_linen_diff_8k.jpg",
+      "sha256": "dc8461f2461d27b419df40f2ea4156d318e04803a937574483eda539c4370f09",
+      "page": "https://polyhaven.com/a/rough_linen",
+      "authors": "colormass (photography), Rico Cilliers (processing)",
+      "licence": "CC0 1.0 (https://polyhaven.com/license)"
+    },
+    "denim_fabric_03": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/8k/denim_fabric_03/denim_fabric_03_diff_8k.jpg",
+      "sha256": "06b09e8c702c4b07cd0a7c6dd9b9c258ada4667f43f7e8e72ce93ec56ed72139",
+      "page": "https://polyhaven.com/a/denim_fabric_03",
+      "authors": "colormass (photography), Rico Cilliers (processing)",
+      "licence": "CC0 1.0 (https://polyhaven.com/license)"
+    },
+    "denim_fabric_04": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/8k/denim_fabric_04/denim_fabric_04_diff_8k.jpg",
+      "sha256": "8cac39a844259205ca2a2e131e3df56a8b678ca0897decd8d34cdb9700525d74",
+      "page": "https://polyhaven.com/a/denim_fabric_04",
+      "authors": "colormass (photography), Rico Cilliers (processing)",
+      "licence": "CC0 1.0 (https://polyhaven.com/license)"
+    }
+  },
+  "tiles": [
+    { "out": "linen.webp", "source": "rough_linen", "std": 0.15 },
+    { "out": "linen-bright.webp", "source": "rough_linen", "std": 0.17 },
+    { "out": "denim-raw.webp", "source": "denim_fabric_03", "std": 0.15 },
+    { "out": "denim-wash.webp", "source": "denim_fabric_04", "std": 0.12, "period_px": 33.9 },
+    { "out": "fold.webp", "procedural": "fold", "seed": 7, "std": 0.16 },
+    { "out": "warp.webp", "procedural": "warp", "seed": 11, "std": 0.075 }
+  ]
+}

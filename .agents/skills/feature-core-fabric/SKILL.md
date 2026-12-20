@@ -1,6 +1,6 @@
 ---
 name: feature-core-fabric
-description: How :core-fabric works — colour resolution and contrast guard (15 presets, shade clamp, hints, 5.0/4.7/3.2 build gate) and the Fabric Engine (FabricSpec, layers 0-9, shapes, stitches with glyph cache, TileSource, FabricRenderer off-thread bake with LRU cache, never-blank fallback). Use when changing colours, the guard, the bake, layers, stitches, tiles or the cache, or when a core-fabric test fails.
+description: How :core-fabric works — colour resolution and contrast guard (15 presets, shade clamp, hints, 5.0/4.7/3.2 build gate) and the Fabric Engine (FabricSpec, layers 0-9, shapes, stitches with glyph cache, TileSource and bundled CC0 tiles with their pipeline, FabricRenderer off-thread bake with LRU cache, never-blank fallback). Use when changing colours, the guard, the bake, layers, stitches, tiles or the cache, or when a core-fabric test fails.
 ---
 
 # core-fabric (colour, contrast, Fabric Engine)
@@ -9,7 +9,7 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 
 ## Key files
 - `core-fabric/src/main/java/com/widgets/widgetsapp/core/fabric/color/` — `ColorMath.kt`, `FabricPresets.kt`, `ContrastGuard.kt`, `ColorResolver.kt`
-- `core-fabric/src/main/java/com/widgets/widgetsapp/core/fabric/engine/` — `FabricSpec.kt`, `PatchGeometry.kt`, `StitchGeometry.kt`, `TileSource.kt`, `ClothLayers.kt`, `StitchPainter.kt`, `FabricEngine.kt`, `FabricRenderer.kt`
+- `core-fabric/src/main/java/com/widgets/widgetsapp/core/fabric/engine/` — `FabricSpec.kt`, `PatchGeometry.kt`, `StitchGeometry.kt`, `TileSource.kt`, `AssetTileSource.kt`, `ClothLayers.kt`, `StitchPainter.kt`, `FabricEngine.kt`, `FabricRenderer.kt`
 - Tests: `core-fabric/src/test/java/.../color/` (`ContrastGateTest` is the build gate) and `.../engine/` (Robolectric native graphics)
 
 ## Workflows
@@ -24,5 +24,5 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 - Palette values come from the prototype; record any change and the reason in the feature doc.
 - `ColorMath`, `StitchGeometry` and layer code are hot paths: no logging there; the bake logs once.
 - Layer order is fixed (01 §6). Never return a blank bitmap: every failure path ends in `fallback`.
-- New tiles must be seamless (the per-instance offset shows repeat edges).
+- Tiles: change `scripts/tiles/manifest.json`, run `python scripts/tiles/build_tiles.py`, then `--check`; tiles must be seamless (the per-instance offset shows repeat edges); every tile needs a Verified ledger row.
 - Device timing: debug spike `S6BakeActivity --ez e1 true`, logs `E1 ` lines. Check the phone has no call or other app in front first.
