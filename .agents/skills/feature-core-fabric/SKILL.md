@@ -1,23 +1,28 @@
 ---
 name: feature-core-fabric
-description: How colour resolution and the contrast guard in :core-fabric work (15 Linen/Denim presets, shade with per-preset clamp, user overrides and hints, secondary text, OKLCH lightness-only guard, 5.0/4.7/3.2 build gate). Use when changing preset colours, the resolver or the guard, when adding a preset, or when ContrastGateTest fails.
+description: How :core-fabric works — colour resolution and contrast guard (15 presets, shade clamp, hints, 5.0/4.7/3.2 build gate) and the Fabric Engine (FabricSpec, layers 0-9, shapes, stitches with glyph cache, TileSource, FabricRenderer off-thread bake with LRU cache, never-blank fallback). Use when changing colours, the guard, the bake, layers, stitches, tiles or the cache, or when a core-fabric test fails.
 ---
 
-# core-fabric (colour and contrast)
+# core-fabric (colour, contrast, Fabric Engine)
 
 Source of truth: `docs/features/core-fabric.md`. Read it before changing anything here.
 
 ## Key files
 - `core-fabric/src/main/java/com/widgets/widgetsapp/core/fabric/color/` — `ColorMath.kt`, `FabricPresets.kt`, `ContrastGuard.kt`, `ColorResolver.kt`
-- Tests: `core-fabric/src/test/java/.../color/` — `ContrastGateTest` is the build gate
+- `core-fabric/src/main/java/com/widgets/widgetsapp/core/fabric/engine/` — `FabricSpec.kt`, `PatchGeometry.kt`, `StitchGeometry.kt`, `TileSource.kt`, `ClothLayers.kt`, `StitchPainter.kt`, `FabricEngine.kt`, `FabricRenderer.kt`
+- Tests: `core-fabric/src/test/java/.../color/` (`ContrastGateTest` is the build gate) and `.../engine/` (Robolectric native graphics)
 
 ## Workflows
 - Final colours: `ColorResolver.resolve(ColorRequest(preset, appearance, shade, overrides, categoryAccent))`.
 - Show a hint when `ResolvedColors.hints` is not empty (a user colour misses its minimum).
 - Shade slider limit: use `ResolvedColors.shade`, the value after the per-preset clamp.
+- Show a widget: `renderer.placeholder(spec)` first, then `renderer.bake(spec)` (suspends, off the main thread, cached). `BakeResult.fallback` true means the bake failed; retry later.
 
 ## Rules
 - A preset change or a new preset must keep `ContrastGateTest` green at shade 0 and ±30. Never lower a minimum to pass it.
 - The guard moves lightness only (02 §6). Do not change hue or chroma, and never change a user-chosen colour.
 - Palette values come from the prototype; record any change and the reason in the feature doc.
-- `ColorMath` is a hot path: no logging there.
+- `ColorMath`, `StitchGeometry` and layer code are hot paths: no logging there; the bake logs once.
+- Layer order is fixed (01 §6). Never return a blank bitmap: every failure path ends in `fallback`.
+- New tiles must be seamless (the per-instance offset shows repeat edges).
+- Device timing: debug spike `S6BakeActivity --ez e1 true`, logs `E1 ` lines. Check the phone has no call or other app in front first.

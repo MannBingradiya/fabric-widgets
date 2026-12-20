@@ -1,0 +1,130 @@
+package com.widgets.widgetsapp.core.fabric.engine
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import com.widgets.widgetsapp.core.fabric.color.Appearance
+import com.widgets.widgetsapp.core.fabric.color.ColorResolver
+import com.widgets.widgetsapp.core.fabric.color.ResolvedColors
+import kotlin.math.max
+import timber.log.Timber
+
+/**
+ * The Fabric Engine (02): bakes one [FabricSpec] into an ARGB bitmap of exactly
+ * [FabricSpec.widthPx] x [FabricSpec.heightPx], with the shadow margin, clipped to the shape.
+ * Layer order is fixed (01 §6): shadow, base, soft light, soft shade, fold, warp, weave, thread
+ * gaps, edge lines, stitches. Widget alpha (layer 10) is left to the host.
+ * Thread-safe; call [bake] off the main thread (see [FabricRenderer]).
+ */
+class FabricEngine(tiles: TileSource = TileSource.NONE) {
+    private val layers = ClothLayers(tiles)
+    private val stitches = StitchPainter()
+
+    /** Bakes [spec]. Throws [IllegalArgumentException] for a size or density of 0 or less. */
+    fun bake(spec: FabricSpec): Bitmap {
+        require(spec.widthPx > 0 && spec.heightPx > 0 && spec.density > 0f) {
+            "bad bake size ${spec.widthPx}x${spec.heightPx} @${spec.density}"
+        }
+        val start = System.nanoTime()
+        val s = spec.normalized()
+        val resolved = ColorResolver.resolve(s.colors)
+        val patch = patchOf(s)
+        val bitmap = Bitmap.createBitmap(s.widthPx, s.heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.scale(s.density, s.density)
+        if (s.shadow) layers.shadow(canvas, patch, s.density)
+        canvas.save()
+        canvas.clipPath(patch.toPath())
+        val textured = cloth(canvas, s, resolved, patch)
+        layers.edges(canvas, patch)
+        if (s.drawsStitches) stitches.draw(canvas, patch, s.stitch, resolved.thread, s.density)
+        canvas.restore()
+        Timber.d(
+            "bake %s %s %dx%d @%.2f %s %s: %d texture layers, %.1f ms",
+            s.colors.preset.key,
+            s.colors.appearance,
+            s.widthPx,
+            s.heightPx,
+            s.density,
+            s.shape,
+            s.stitch,
+            textured,
+            (System.nanoTime() - start) / NANOS_PER_MS
+        )
+        return bitmap
+    }
+
+    /**
+     * Never-blank placeholder (01 §6, 02 §9): solid base colour in the shape with a one-line hem
+     * in the thread colour. Shown while a bake runs and when a bake fails. Does not throw.
+     */
+    fun fallback(spec: FabricSpec): Bitmap {
+        val s = spec.normalized()
+        val density = if (s.density > 0f) s.density else 1f
+        val width = max(1, s.widthPx)
+        val height = max(1, s.heightPx)
+        val resolved = ColorResolver.resolve(s.colors)
+        val patch = PatchGeometry.patch(
+            s.shape,
+            width / density.toDouble(),
+            height / density.toDouble(),
+            s.cornerRadiusDp.toDouble(),
+            false
+        )
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.scale(density, density)
+        canvas.clipPath(patch.toPath())
+        layers.base(canvas, patch, resolved.base, max(s.backgroundOpacity, MIN_FALLBACK_OPACITY))
+        val hem = patch.inset(HEM_INSET_DP)
+        if (hem.width > 0 && hem.height > 0) {
+            val paint = Paint(PAINT_FLAGS).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = HEM_WIDTH_DP
+                color = resolved.thread or (OPAQUE shl ALPHA_SHIFT)
+            }
+            canvas.drawPath(hem.toPath(), paint)
+        }
+        Timber.w("fallback %s %dx%d", s.colors.preset.key, width, height)
+        return bitmap
+    }
+
+    private fun patchOf(s: FabricSpec): PatchRect = PatchGeometry.patch(
+        s.shape,
+        s.widthPx / s.density.toDouble(),
+        s.heightPx / s.density.toDouble(),
+        s.cornerRadiusDp.toDouble(),
+        s.shadow
+    )
+
+    /** Layers 1 to 7. Returns how many texture layers were drawn (0 when no tiles exist yet). */
+    private fun cloth(
+        canvas: Canvas,
+        s: FabricSpec,
+        resolved: ResolvedColors,
+        patch: PatchRect
+    ): Int {
+        layers.base(canvas, patch, resolved.base, s.backgroundOpacity)
+        layers.softLight(canvas, patch)
+        layers.softShade(canvas, patch)
+        val offset = PatchGeometry.instanceOffset(s.instanceId)
+        val scale = s.weaveScale * s.zoom
+        val dark = s.colors.appearance == Appearance.DARK
+        val intensity = s.textureIntensity * if (dark) FabricParams.DARK_TEXTURE_FACTOR else 1f
+        var drawn = 0
+        if (layers.fold(canvas, patch, offset)) drawn++
+        if (layers.warp(canvas, patch, scale, offset)) drawn++
+        val weave = ClothLayers.WeaveLayer(scale, intensity)
+        if (layers.weave(canvas, patch, TileNames.weave(s.colors.preset), weave, offset)) drawn += 2
+        return drawn
+    }
+
+    private companion object {
+        const val NANOS_PER_MS = 1_000_000.0
+        const val HEM_INSET_DP = 6.0
+        const val HEM_WIDTH_DP = 1.2f
+        const val MIN_FALLBACK_OPACITY = 0.35f
+        const val OPAQUE = 0xFF
+        const val ALPHA_SHIFT = 24
+    }
+}

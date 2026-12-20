@@ -29,6 +29,7 @@ v0.5 plan (approved): D1 Room v1, E2 colour and contrast guard, E1 Fabric Engine
 v0.5 done:
 - D1 (#66): Room schema v1 exported and committed (7 tables), DAOs, `WidgetRepository` (idempotent claim, quick-pick, delete, restore with overlapping ids, reconcile and orphan purge), `ConfigMigrator` with fabric range clamp, Hilt bindings; Robolectric 4.18.1 tests, `core-data` coverage 97% lines, 94% branches.
 - E2 (#68): colour resolution and contrast guard in `core-fabric` (`docs/features/core-fabric.md`): 15 presets from the prototype palette (reproduces the 18-of-30 audit), resolver (shade, overrides, secondary text, thread), OKLCH lightness-only guard, build-gate test over every preset × appearance at shade 0 and ±30. User decisions: Slate Light base darkened 4% (`#5d7085`), shade clamped per preset where the guard cannot reach the minimums.
+- E1 (#70): Fabric Engine in `core-fabric` (`docs/features/core-fabric.md`): `FabricSpec`, layers 0–9 in the 01 §6 order, 4 shapes, 3 stitch styles plus None (S6 geometry, glyph cache), `TileSource` (texture layers skipped until E3 tiles), `FabricRenderer` (bake on `Dispatchers.Default`, LRU bitmap cache), never-blank fallback. kotlinx-coroutines 1.11.0; Robolectric native graphics in `core-fabric` tests. Device timing (realme, preliminary, during a call): running stitch 4x2 79–217 ms, over the 100 ms budget for some presets; to be measured again. Found: prototype fold map is not seamless, so E3 tiles must be.
 
 v0.1 exit criteria (PLAN_01) at close:
 1. CI green on a clean checkout: met.
