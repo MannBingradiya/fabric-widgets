@@ -70,7 +70,7 @@ Fold: broad swells plus long, mostly diagonal ridges (integer-frequency waves, s
 - `FabricRenderer(engine, maxBytes, dispatcher)`: `bake(spec)` suspends, runs on `Dispatchers.Default`, caches by `bakeKey` in an `LruCache` sized in bytes (default one eighth of the heap). A failed bake (`IllegalArgumentException`, `OutOfMemoryError`) logs `e`, returns the fallback with `fallback = true`, and is not cached. `cached(spec)`, `placeholder(spec)` (cached bake or fallback, for the first frame), `evict(instanceId)` (a removed widget's bakes), `clear()`.
 
 ## Bake timing (E1, preliminary)
-realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the prototype tiles (debug spike, `S6BakeActivity --ez e1 true`). Measured while a video call ran on the phone, so CPU was shared; to be measured again.
+realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the prototype tiles (debug spike `S6BakeActivity --ez e1 true`, deleted with `:spike` in #87; the re-run uses the `FabricEngine` bake log lines from the widget and the debug preview instead). Measured while a video call ran on the phone, so CPU was shared; to be measured again.
 - Running stitch: Charcoal 79–110 ms, Indigo 88–102 ms, Ivory 179–217 ms (first bake of a process up to 570 ms, tile load and JIT).
 - Topstitch 108–192 ms, Blanket 92–186 ms.
 - Cache hit 1.6–8 ms (key building resolves colours).
@@ -83,7 +83,7 @@ realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the p
 - On failure, the expected, actual and diff (×4) images go to `core-fabric/build/reports/golden/`; CI uploads them in `build-test-reports`.
 - Re-record on purpose: `./gradlew :core-fabric:testDebugUnitTest "-Pgolden.record"` (quote the flag in PowerShell). Commit the new PNGs with the change that caused them and say why.
 - The same 12 bakes also check contrast on baked pixels: text colours after `forBackground` meet 5.0 / 4.7 / 3.2 against `textBackground`.
-- One-time prototype comparison (`spike/tools/s6_compare.py`, information only; output not committed because it contains the prototype tiles). It used the 9 Light cells baked without the shadow margin, because the prototype cell has none.
+- One-time prototype comparison (`spike/tools/s6_compare.py`, deleted with `:spike` in #87; information only; output not committed because it contains the prototype tiles). It used the 9 Light cells baked without the shadow margin, because the prototype cell has none.
   - Pixel MAE: mean 29.7 of 255 (S6 was 2.4 with the prototype tiles). Different tiles and per-instance offsets make the grain uncorrelated, so per-pixel difference mostly measures grain.
   - Tone, after a 12 px blur on the interior:
     - Ivory: difference 5.7–8.8, mean colour within 8 levels.

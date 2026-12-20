@@ -73,8 +73,6 @@ dependencies {
     implementation(project(":core-design"))
     implementation(project(":feature"))
     implementation(project(":widgets"))
-    // Spike sandbox (PLAN_01 F4): debug builds only, never in release.
-    debugImplementation(project(":spike"))
     implementation(libs.timber)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

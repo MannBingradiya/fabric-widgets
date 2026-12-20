@@ -18,7 +18,7 @@ Summary: no hallucination; never resolve a conflict silently; plan before you ch
 
 ## Project context
 - Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
-- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); `:app`, `core-data`, `core-fabric` and `widgets` have code. Plus a debug-only `:spike` sandbox for F4 spikes (never in release; deleted after v0.5).
+- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); `:app`, `core-data`, `core-fabric` and `widgets` have code. The debug-only F4 `:spike` sandbox was deleted after W1 (#87); its results are in `docs/spikes/SPIKE_LOG.md`.
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
 - Dev style: issue-based, small PRs; Claude Code writes boilerplate; humans review Fabric Engine maths and billing line by line.
@@ -37,7 +37,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | compile / target / min SDK | 37 / 36 / 31 | 36 / 36 / 31 (01 §3) | Decided: compileSdk 37 because `core-ktx` 1.19.1 needs minCompileSdk 37; SDK platform 36 is not installed |
 | Compose BOM | 2026.02.01 | Compose UI 1.13.1 | Which UI version this BOM maps to: [Verify] (C5) |
 | Material 3 | via BOM | 1.5.0 | |
-| Glance (`glance-appwidget`) | 1.2.0 | 1.2.0 | F4 (#48); `:spike` only so far |
+| Glance (`glance-appwidget`) | 1.2.0 | 1.2.0 | F4 (#48); `widgets` (`clock-an0`, P1a #78) |
 | Room (+ `androidx.room` plugin) | 2.8.5 | 2.8.5 | F1; `core-data`; schema dir `core-data/schemas` |
 | DataStore | not added | 1.2.1 | |
 | Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`, `core-data` (v0.5 D1); latest stable, needs AGP 9 |
@@ -49,8 +49,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Navigation Compose | not added | 2.10.2 | |
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
-| Timber | 5.0.1 | | Logging (#45), added in #48; `:app` (`LogSetup`, DebugTree), `:spike`, `core-data`, `core-fabric`; other modules add it with their first code |
-| DM Sans font (`res/font/dm_sans.ttf`) | `DMSans[opsz,wght].ttf` from `google/fonts` (blob c672f98) | | F4 S3 (#54); `:spike` only; OFL 1.1, licence in `spike/licenses/`; ledger row in `docs/licences/LICENCE_LEDGER.md` |
+| Timber | 5.0.1 | | Logging (#45), added in #48; `:app` (`LogSetup`, DebugTree), `core-data`, `core-fabric`, `widgets`; other modules add it with their first code |
 | KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
 | detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
 | ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
@@ -64,7 +63,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Docker | not installed | 29.9.3 | Backend and local DB only; the user installs it later (needs admin rights) |
 | git | 2.56.1 | | Decided: keep the installed version |
 | GitHub CLI (`gh`) | 2.106.1 | | Installed for issue/PR workflow (user scope, official zip) |
-| Python | 3.11.7 (user scope); Pillow 11.1.0; NumPy 2.4.6 | 3 + Pillow/NumPy | Texture pipeline; Pillow used by `spike/tools/s6_compare.py` (F4 #50); NumPy unused so far |
+| Python | 3.11.7 (user scope); Pillow 11.1.0; NumPy 2.4.6 | 3 + Pillow/NumPy | Texture pipeline; NumPy unused so far (the F4 `s6_compare.py` user of Pillow was deleted with `:spike`, #87) |
 | caveman (Claude Code plugin) | 5.1.0 (commit c5fea1e), user scope | | Terse replies; from `juliusbrussee/caveman`; SessionStart hook needs Node |
 | Node.js | v24.18.0 (user scope) | | For the caveman SessionStart hook only |
 
