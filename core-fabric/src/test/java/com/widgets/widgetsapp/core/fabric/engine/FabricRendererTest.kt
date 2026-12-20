@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -43,6 +44,18 @@ class FabricRendererTest {
         assertSame(first.bitmap, second.bitmap)
         assertSame(first.bitmap, r.placeholder(spec))
         assertTrue(r.cachedBytes > 0)
+    }
+
+    @Test
+    fun evictDropsOnlyThatInstance() = runBlocking {
+        val r = renderer()
+        r.bake(spec)
+        r.bake(spec.copy(widthPx = 100))
+        r.bake(spec.copy(instanceId = "w2"))
+        assertEquals(2, r.evict("w1"))
+        assertNull(r.cached(spec))
+        assertNotNull(r.cached(spec.copy(instanceId = "w2")))
+        assertEquals(0, r.evict("w1"))
     }
 
     @Test

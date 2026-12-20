@@ -109,6 +109,12 @@ class WidgetRepository @Inject constructor(
         id
     }
 
+    /** The widget's instance and config, or null before it is claimed. Read-only. */
+    suspend fun instance(appWidgetId: Int): InstanceWithConfig? =
+        widgetDao.instanceWithConfig(appWidgetId).also {
+            Timber.v("instance appWidgetId=%d found=%s", appWidgetId, it != null)
+        }
+
     /** Returns false when the widget has no instance row. */
     suspend fun saveConfig(appWidgetId: Int, fabricJson: String, configJson: String): Boolean =
         transaction {

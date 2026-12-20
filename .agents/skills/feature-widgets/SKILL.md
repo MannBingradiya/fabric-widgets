@@ -1,0 +1,30 @@
+---
+name: feature-widgets
+description: How the launcher widgets in :widgets work (Glance providers, clock-an0 skeleton, baked-cloth render path, FabricChoice fabric JSON, delete/restore through WidgetLifecycleWorker, WidgetEntryPoint). Use when adding or changing a widget provider, its rendering, its stored fabric JSON or its remove/restore handling, or when a widgets test or coverage check fails.
+---
+
+# widgets (Glance)
+
+Source of truth: `docs/features/widgets.md`. Read it before changing anything here.
+
+## Key files
+- `widgets/src/main/java/com/widgets/widgetsapp/widgets/clock/` — `ClockAnalog.kt` (ids), `ClockAnalogProvider.kt` (receiver)
+- `widgets/src/main/java/com/widgets/widgetsapp/widgets/ui/ClockAnalogWidget.kt` — Glance UI (no logic here; excluded from coverage)
+- `render/WidgetState.kt`, `fabric/FabricChoice.kt`, `lifecycle/`, `di/WidgetsModule.kt`
+- `widgets/src/main/res/xml/clock_analog_info.xml`, `widgets/src/main/AndroidManifest.xml`
+
+## Workflows
+- Render: `WidgetState.of(id, repository.instance(id))`, then `state.spec(dp size, density, night)`. Show `renderer.placeholder(spec)`, then `renderer.bake(spec)` off the main thread.
+- New provider:
+  1. Add a receiver with a manifest entry and an info XML.
+  2. Add its component to `WidgetLifecycleWorker.liveIds`.
+  3. Update its widgets after a restore.
+- Read dependencies in Glance code, receivers and workers with `WidgetEntryPoint.get(context)`. Tests set `WidgetEntryPoint.override`.
+
+## Rules
+- Never call `goAsync()` in a `GlanceAppWidgetReceiver` override: queue `WidgetLifecycleWorker` and call `super`.
+- Keep logic out of `ui/`: it is excluded from coverage, so anything testable goes in `render/`, `fabric/` or `lifecycle/`.
+- Delete files only inside the app's `files`/`cache` folders (`WidgetLifecycle` checks).
+- `FabricChoice.decode` must never throw: a bad row still renders the default cloth.
+- No network or heavy work on the render path (01 §5); bakes go through `FabricRenderer`.
+- Tests: `./gradlew :widgets:testDebugUnitTest` (Robolectric). New code needs 90% line coverage (CI diff-cover).

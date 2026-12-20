@@ -67,7 +67,7 @@ Fold: broad swells plus long, mostly diagonal ridges (integer-frequency waves, s
 - Rebuild: `python scripts/tiles/build_tiles.py`. Check the committed files are reproducible: `--check`. Pipeline tests: `python -m unittest discover -s scripts/tiles` (needs Pillow and numpy, so not in CI; CI checks the committed tiles through `AssetTileSourceTest`).
 - Licences: one row per tile in `docs/licences/LICENCE_LEDGER.md` (Verified). New tiles need a row before they ship.
 - `fallback(spec)`: solid base in the shape with a one-line hem (1.2 dp, thread colour, 6 dp inset), never blank, even for size 0 or opacity 0 (shown at 0.35 at least). Does not throw.
-- `FabricRenderer(engine, maxBytes, dispatcher)`: `bake(spec)` suspends, runs on `Dispatchers.Default`, caches by `bakeKey` in an `LruCache` sized in bytes (default one eighth of the heap). A failed bake (`IllegalArgumentException`, `OutOfMemoryError`) logs `e`, returns the fallback with `fallback = true`, and is not cached. `cached(spec)`, `placeholder(spec)` (cached bake or fallback, for the first frame), `clear()`.
+- `FabricRenderer(engine, maxBytes, dispatcher)`: `bake(spec)` suspends, runs on `Dispatchers.Default`, caches by `bakeKey` in an `LruCache` sized in bytes (default one eighth of the heap). A failed bake (`IllegalArgumentException`, `OutOfMemoryError`) logs `e`, returns the fallback with `fallback = true`, and is not cached. `cached(spec)`, `placeholder(spec)` (cached bake or fallback, for the first frame), `evict(instanceId)` (a removed widget's bakes), `clear()`.
 
 ## Bake timing (E1, preliminary)
 realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the prototype tiles (debug spike, `S6BakeActivity --ez e1 true`). Measured while a video call ran on the phone, so CPU was shared; to be measured again.
@@ -90,7 +90,7 @@ realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the p
     - Charcoal and Indigo: mean colour within 2–15 levels, but blurred difference 17.6–37.4. Their large fold and streak shapes sit in different places; this is the Dark/Charcoal mottling below.
 
 ## Tests
-`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 70 tests):
+`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 71 tests):
 - `FabricGoldenTest`: the 12 golden bakes, contrast on their baked pixels, and the comparison helper (`GoldenImage`) itself (small drift passes; a shift of 6 levels, or a size change, fails).
 - `AssetTileSourceTest`: every engine tile name maps to a file that decodes; size, mean 0.5 and amplitude per file; seam ratio under 1.6 on both axes; one decode per file; bakes with real tiles for 5 presets x Light/Dark, with preview PNGs in `core-fabric/build/tile-preview/`.
 - `FabricEngineTest`, `FabricRendererTest` (Robolectric 4.18.1, SDK 36, `GraphicsMode.NATIVE`; runs on Windows): exact size, clipped corners for every shape, shadow below, base colour at the centre without tiles, every stitch style changes the stitch line, low opacity drops stitches, tiles requested in order and moved per instance, fallback never blank, ink readable on baked pixels for all 30 cases (at least 0.9 x 5.0; the full golden test is E4), cache hit, eviction by bytes, failed bake not cached, glyph cache LRU. `BakeResult.colors` meet 5.0 / 4.7 / 3.2 on the baked pixels for every preset × appearance × running and blanket stitch with the shipped tiles (60 bakes); the fallback uses the flat colours; `textBackground` equals the base without tiles and falls back to the base when there is no text area.

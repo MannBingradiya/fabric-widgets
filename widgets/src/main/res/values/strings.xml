@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="clock_an0_label">Analog clock</string>
+    <string name="clock_an0_description">An analog clock on linen or denim.</string>
+    <string name="widget_not_set_up">Not set up yet. Open the app to choose a fabric.</string>
+</resources>

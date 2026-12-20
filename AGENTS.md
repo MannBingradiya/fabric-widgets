@@ -18,7 +18,7 @@ Summary: no hallucination; never resolve a conflict silently; plan before you ch
 
 ## Project context
 - Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
-- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); `:app`, `core-data` and `core-fabric` have code. Plus a debug-only `:spike` sandbox for F4 spikes (never in release; deleted after v0.5).
+- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); `:app`, `core-data`, `core-fabric` and `widgets` have code. Plus a debug-only `:spike` sandbox for F4 spikes (never in release; deleted after v0.5).
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
 - Dev style: issue-based, small PRs; Claude Code writes boilerplate; humans review Fabric Engine maths and billing line by line.

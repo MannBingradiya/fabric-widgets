@@ -95,6 +95,14 @@ class FabricRenderer(
         return Baked(bitmap, colors)
     }
 
+    /** Drops the cached bakes of one widget instance (widget removed). Returns how many. */
+    fun evict(instanceId: String): Int {
+        val keys = cache.snapshot().keys.filter { it.instanceId == instanceId }
+        keys.forEach { cache.remove(it) }
+        Timber.d("bake cache evicted %d entries for instance %s", keys.size, instanceId)
+        return keys.size
+    }
+
     /** Drops every cached bake (for example after a tile or font change). */
     fun clear() {
         Timber.d("bake cache cleared: %d entries", cache.size())
