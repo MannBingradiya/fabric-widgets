@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- clock-an0: system-driven AnalogClock; the dial and hands are baked bitmaps set with setIcon. -->
+<AnalogClock xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clock_an0_analog"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />

@@ -1,12 +1,16 @@
 # widgets: launcher widgets
 
 ## Purpose
-Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). The dial and `AnalogClock` hands are W1.
+Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands.
 
 ## Module and key files
 Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `clock/ClockAnalog.kt`: `clock-an0` ids. Definition `clock-an0`, provider key `ClockAnalogProvider`, size class `2x2` (03 §3).
 - `clock/ClockAnalogProvider.kt`: the `GlanceAppWidgetReceiver`; queues delete and restore work.
+- `clock/ClockFace.kt`: the prototype clock (`R.an`, dial 0) in its 100-unit box: 76 ticks (60 minute, 12 hour, 4 quarter) and the slim hour and minute hands.
+- `clock/ClockBaker.kt`: draws the dial, hour hand and minute hand (with the accent centre cap) as square bitmaps for `AnalogClock`; small LRU cache per size and colours.
+- `clock/ClockGeometry.kt`: the clock square, centred on the patch, 12 dp inside its edge (clears the stitch line).
+- `res/layout/widget_clock_an0.xml`: the `AnalogClock` shown through Glance `AndroidRemoteViews`.
 - `ui/ClockAnalogWidget.kt`: the `GlanceAppWidget` (`SizeMode.Exact`).
 - `render/WidgetState.kt`: what one widget shows (claimed or not, fabric choice, texture key) and its bake spec.
 - `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`.
@@ -24,6 +28,9 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
    - No row, or an orphaned row, means "not claimed".
 3. The spec uses the widget's exact size: dp × density, rounded, at least 1 px. Appearance `SYSTEM` follows the phone's dark theme.
 4. The widget shows `FabricRenderer.placeholder` first (the cached bake, or the never-blank fallback). A claimed widget then bakes off the main thread (`LaunchedEffect`) and swaps the image in.
+   - Then the clock bitmaps are drawn on `Dispatchers.Default`, with the ink and accent from `BakeResult.colors` (guarded against the baked pixels, #76), and the `AnalogClock` appears.
+   - `setIcon` sets `setDial`, `setHourHand` and `setMinuteHand` (API 31+). The system turns the hands, so the time stays right with no update work (also when WorkManager is blocked, #81).
+   - No second hand (01 §5: no seconds in widgets).
 5. A widget that is not claimed shows the fallback cloth and the note "Not set up yet. Tap to choose a fabric." A tap opens `ConfigureActivity` with its id.
 
 ## Stored fabric JSON
@@ -53,6 +60,13 @@ Logcat was recorded to a file.
 - **WorkManager blocked (#81):** after the app was swiped away, `OplusAppStartupManager` blocked `SystemJobService` for the app 5 times. This may affect Glance refreshes and the lifecycle worker while the app is closed.
 - Not checked yet: the quick-pick path (this launcher's widget picker does not bind widgets, S4), restore, and other launchers (Pixel emulator, Samsung).
 
+## Device check (W1a, realme RMX3997, Android 16)
+Logcat was recorded to a file; the look was confirmed by the user.
+- The app update redrew widgets 28 (Ivory) and 29 (Indigo). Each showed the fallback first, then the bake, then `clock bitmaps baked 196px` (98 dp clock on a 146 dp widget). No inflate or `ActionException` errors on the launcher side.
+- Ticks and both hands visible, correct time, the minute hand moves. The centre cap is the accent colour, the ticks are readable on the Dark cloth, and the size looks right.
+- The bakes took 598 ms and 755 ms, run at the same time right after the process started (P1b: 63 to 132 ms). Re-check with the E1 timing re-run.
+- Not checked: Light appearance on the device, resize, other launchers.
+
 ## Lifecycle (01 §5 Cleanup, DATABASE_DESIGN §3.5)
 - `GlanceAppWidgetReceiver` calls `goAsync()` itself, and its docs say an override must not call it again. So the receiver queues a one-time `WidgetLifecycleWorker` (WorkManager) and then calls `super`. This replaces DATABASE_DESIGN's "goAsync and a coroutine"; a worker also survives the process being killed. Glance does the same on some OEMs.
 - **Delete:**
@@ -66,7 +80,10 @@ Logcat was recorded to a file.
   3. Update every `clock-an0` widget.
 
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 22 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 35 tests):
+- `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
+- `ClockBakerTest` (native graphics): size and density, ink ticks with a clear centre, hands at 12, accent cap on the minute hand, cache, size check, opacity.
+- `ClockGeometryTest`: shadow margin and inset, short side of a wide widget, never 0.
 - `PinFlowTest` (in-memory Room, Robolectric's `AppWidgetManager` with pin support on or off):
   - without pin support, nothing is saved;
   - a request saves a fresh pending row with the choice, a 2-minute expiry and the config, after purging expired rows;
@@ -89,6 +106,6 @@ Logcat was recorded to a file.
 ## Known limits
 - realme: removed widgets are not released, and WorkManager is blocked after a swipe (#81).
 - The quick-pick has only the free presets; Pro presets come with the entitlement work. There is no reconfigure entry yet.
-- No dial or hands yet (W1). No text colours drawn on the cloth yet; W1 uses `BakeResult.colors`.
+- One dial only (prototype dial 0, slim hands); the prototype's other dials and bold hands are not built. No text on the cloth yet.
 - Not checked on a device: quick-pick, restore, and launchers other than the realme.
 - `liveIds` covers `ClockAnalogProvider` only; each new provider must be added there.
