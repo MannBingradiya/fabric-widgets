@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +22,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
@@ -30,6 +33,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
@@ -38,15 +42,21 @@ import com.widgets.widgetsapp.core.fabric.color.ColorResolver
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.R
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
+import com.widgets.widgetsapp.widgets.clock.ClockBaker
+import com.widgets.widgetsapp.widgets.clock.ClockBitmaps
+import com.widgets.widgetsapp.widgets.clock.ClockGeometry
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
 import com.widgets.widgetsapp.widgets.render.WidgetState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
- * `clock-an0`, P1 skeleton: the baked cloth at the exact widget size (01 §5 render path). The
- * cached bake or the never-blank fallback shows first; the bake runs off the main thread and
- * replaces it. The dial and hands come with W1. A widget without an instance row shows the
- * fallback cloth and a set-up note; a tap opens set-up.
+ * `clock-an0`: the baked cloth at the exact widget size (01 §5 render path) with a system-driven
+ * `AnalogClock` on it (W1). The cached bake or the never-blank fallback shows first; the bake and
+ * the dial and hand bitmaps run off the main thread and replace it. The clock uses the text
+ * colours guarded against the baked pixels (`BakeResult.colors`). No second hand (01 §5). A
+ * widget without an instance row shows the fallback cloth and a set-up note; a tap opens set-up.
  */
 class ClockAnalogWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -70,8 +80,21 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
         state.spec(size.width.value, size.height.value, density, night)
     }
     var bitmap by remember(spec) { mutableStateOf(renderer.placeholder(spec)) }
+    var clock by remember(spec) { mutableStateOf<ClockBitmaps?>(null) }
     if (state.claimed) {
-        LaunchedEffect(spec) { bitmap = renderer.bake(spec).bitmap }
+        LaunchedEffect(spec) {
+            val result = renderer.bake(spec)
+            bitmap = result.bitmap
+            clock = withContext(Dispatchers.Default) {
+                val dpi = context.resources.displayMetrics.densityDpi
+                ClockBaker.bake(
+                    ClockGeometry.sidePx(spec),
+                    dpi,
+                    result.colors.ink,
+                    result.colors.accent
+                )
+            }
+        }
     }
     val box = if (state.claimed) {
         GlanceModifier.fillMaxSize()
@@ -85,6 +108,7 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
             modifier = GlanceModifier.fillMaxSize(),
             contentScale = ContentScale.FillBounds
         )
+        clock?.let { ClockHands(it, ClockGeometry.sideDp(spec)) }
         if (!state.claimed) {
             val ink = ColorResolver.resolve(spec.colors).ink
             Text(
@@ -98,6 +122,20 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
             )
         }
     }
+}
+
+/** The `AnalogClock` with the baked dial and hands; the system moves the hands. */
+@Composable
+private fun ClockHands(clock: ClockBitmaps, sideDp: Float) {
+    val context = LocalContext.current
+    val views = remember(clock) {
+        RemoteViews(context.packageName, R.layout.widget_clock_an0).apply {
+            setIcon(R.id.clock_an0_analog, "setDial", Icon.createWithBitmap(clock.dial))
+            setIcon(R.id.clock_an0_analog, "setHourHand", Icon.createWithBitmap(clock.hour))
+            setIcon(R.id.clock_an0_analog, "setMinuteHand", Icon.createWithBitmap(clock.minute))
+        }
+    }
+    AndroidRemoteViews(remoteViews = views, modifier = GlanceModifier.size(sideDp.dp))
 }
 
 /** Opens set-up for a widget that has no row (added before the pin flow finished). */

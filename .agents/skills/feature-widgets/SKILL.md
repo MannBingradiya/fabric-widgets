@@ -8,13 +8,14 @@ description: How the launcher widgets in :widgets work (Glance providers, clock-
 Source of truth: `docs/features/widgets.md`. Read it before changing anything here.
 
 ## Key files
-- `widgets/src/main/java/com/widgets/widgetsapp/widgets/clock/` — `ClockAnalog.kt` (ids), `ClockAnalogProvider.kt` (receiver)
+- `widgets/src/main/java/com/widgets/widgetsapp/widgets/clock/` — `ClockAnalog.kt` (ids), `ClockAnalogProvider.kt` (receiver), `ClockFace.kt`, `ClockBaker.kt`, `ClockGeometry.kt` (dial and hands)
 - `widgets/src/main/java/com/widgets/widgetsapp/widgets/ui/ClockAnalogWidget.kt` — Glance UI (no logic here; excluded from coverage)
 - `render/WidgetState.kt`, `fabric/FabricChoice.kt`, `lifecycle/`, `di/WidgetsModule.kt`
 - `widgets/src/main/res/xml/clock_analog_info.xml`, `widgets/src/main/AndroidManifest.xml`
 
 ## Workflows
-- Render: `WidgetState.of(id, repository.instance(id))`, then `state.spec(dp size, density, night)`. Show `renderer.placeholder(spec)`, then `renderer.bake(spec)` off the main thread.
+- Render: `WidgetState.of(id, repository.instance(id))`, then `state.spec(dp size, density, night)`. Show `renderer.placeholder(spec)`, then `renderer.bake(spec)` off the main thread. Draw anything on the cloth with `BakeResult.colors`, never the flat resolve.
+- Clock: `ClockBaker.bake(ClockGeometry.sidePx(spec), dpi, ink, accent)` on `Dispatchers.Default`, then `setIcon` on the `AnalogClock` (`setDial`, `setHourHand`, `setMinuteHand`). Never add a second hand (01 §5).
 - New provider:
   1. Add a receiver with a manifest entry and an info XML.
   2. Add its component to `WidgetLifecycleWorker.liveIds`.
