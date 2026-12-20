@@ -22,9 +22,25 @@ A production-ready Android app with realistic Linen and Denim fabric widgets (22
 - F1: 7 modules created with the confirmed dependency graph; Hilt 2.61 (`:app`), KSP 2.3.15, Room 2.8.5 with schema directory, WorkManager 2.12.0, kotlinx.serialization 1.9.0 (issue #13). Build, lint and unit tests pass.
 
 ## Current version
-v0.1 — Foundation, started. No feature code yet.
+v0.1 — Foundation, **closed** by user decision (#64). Next: v0.5 — Vertical slice (PLAN_02), not started. No feature code yet.
 
-## Next steps (v0.1)
+v0.1 exit criteria (PLAN_01) at close:
+1. CI green on a clean checkout: met.
+2. All 8 spikes have a recorded result: met. S1, S3, S6, S8 pass; S2 and S4 have a fallback chosen; S5 and S7 carried to v0.5 (allowed by PLAN_01).
+3. Provider and hosting decided: weather provider decided (WeatherAPI.com); hosting not decided.
+4. Photography and licence ledger started, Play account application in progress: ledger started; photography and Play account not started.
+
+Carried into v0.5 (open when v0.1 closed):
+- S5 billing sandbox (needs the Play account) and S7 staleness measurement (realme 4 h with battery saver off and on; Samsung; MIUI with Autostart).
+- Backend hosting (D2): needs a monthly budget and the main user region. Paid weather tier: needs a budget.
+- Play Console account application (one-time registration fee: budget); needed for S5, billing and the 12-tester, 14-day closed test before release.
+- App-name trademark check (D4).
+- Texture and wallpaper photography (licence ledger rows pending).
+- Room schema v1 export (D1, v0.5); PLAN_01 test plan lists it for v0.1.
+- S4 on Samsung and MIUI launchers; S4 callback claim confirmed on device; MIUI checks for S1, S2, S3.
+- WeatherAPI.com Free key and one test call (air quality on Free, attribution).
+
+## Steps done in v0.1
 1. Done: align the JDK and Kotlin versions (`AGENTS.md` tools table).
 2. Done: F1, create the 7 modules with Hilt, Compose, Room (schema directory; schema v1 exported in D1, v0.5), kotlinx.serialization and WorkManager.
 3. Done: F2, CI (build, unit tests, lint) and version catalog entries (issue #17):
