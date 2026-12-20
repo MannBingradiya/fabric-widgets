@@ -1,5 +1,6 @@
 package com.widgets.widgetsapp.spike
 
+import com.widgets.widgetsapp.spike.pin.S4PinWidgetReceiver
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -24,5 +25,6 @@ class HostTargetTest {
     fun targetsPointAtTheirReceivers() {
         assertEquals(S1ClockWidgetReceiver::class.java, HostTarget.S1.receiver)
         assertEquals(S2BakeWidgetReceiver::class.java, HostTarget.S2.receiver)
+        assertEquals(S4PinWidgetReceiver::class.java, HostTarget.S4.receiver)
     }
 }
