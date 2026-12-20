@@ -16,6 +16,7 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
 ## Public entry points
 - `WidgetRepository` (inject with Hilt):
   - `savePending(row)`: pin flow step 2 (01 §5).
+  - `instance(appWidgetId)`: the instance and config, or null before the widget is claimed (render path).
   - `createFromPending(appWidgetId, providerKey, sizeClass)`: claims the newest fresh pending row for the provider and creates instance + config in one transaction. Idempotent per `appWidgetId`. Null means no fresh row: use the quick-pick path. Call it from `ConfigureActivity` and from the pin success callback (S4: some launchers never start `ConfigureActivity`).
   - `createFromChoice(...)`: quick-pick path.
   - `saveConfig(appWidgetId, fabricJson, configJson)`: false when the widget has no row.

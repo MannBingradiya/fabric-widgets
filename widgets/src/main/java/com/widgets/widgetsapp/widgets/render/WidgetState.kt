@@ -1,0 +1,48 @@
+package com.widgets.widgetsapp.widgets.render
+
+import android.content.res.Configuration
+import com.widgets.widgetsapp.core.data.db.InstanceWithConfig
+import com.widgets.widgetsapp.core.data.db.WidgetStatus
+import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
+import com.widgets.widgetsapp.widgets.fabric.FabricChoice
+import kotlin.math.max
+import kotlin.math.roundToInt
+
+/**
+ * What one widget shows. [claimed] is false when no instance row exists yet (pin flow not
+ * finished, or added from the system picker before set-up): the widget then shows the fallback
+ * cloth and a set-up note. [instanceKey] seeds the per-instance texture offset; the database id
+ * is used, so the look survives an appWidgetId remap after restore.
+ */
+data class WidgetState(
+    val appWidgetId: Int,
+    val claimed: Boolean,
+    val choice: FabricChoice,
+    val instanceKey: String
+) {
+    /** The bake spec for the widget's size in dp on a screen of [density]. */
+    fun spec(widthDp: Float, heightDp: Float, density: Float, night: Boolean): FabricSpec =
+        choice.toSpec(
+            max(1, (widthDp * density).roundToInt()),
+            max(1, (heightDp * density).roundToInt()),
+            density,
+            instanceKey,
+            night
+        )
+
+    companion object {
+        fun of(appWidgetId: Int, row: InstanceWithConfig?): WidgetState {
+            val active = row?.takeIf { it.instance.status == WidgetStatus.ACTIVE }
+            return WidgetState(
+                appWidgetId = appWidgetId,
+                claimed = active != null,
+                choice = FabricChoice.decode(active?.config?.fabricJson),
+                instanceKey = active?.instance?.instanceId?.toString() ?: "unclaimed-$appWidgetId"
+            )
+        }
+
+        fun isNight(configuration: Configuration): Boolean =
+            configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                Configuration.UI_MODE_NIGHT_YES
+    }
+}

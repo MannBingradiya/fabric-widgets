@@ -1,0 +1,52 @@
+package com.widgets.widgetsapp.widgets.di
+
+import android.content.Context
+import com.widgets.widgetsapp.core.data.repo.WidgetRepository
+import com.widgets.widgetsapp.core.fabric.engine.AssetTileSource
+import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
+import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import timber.log.Timber
+
+/** One Fabric Engine and bitmap cache for the whole process (02 §9). */
+@Module
+@InstallIn(SingletonComponent::class)
+object WidgetsModule {
+    @Provides
+    @Singleton
+    fun renderer(@ApplicationContext context: Context): FabricRenderer {
+        Timber.i("fabric renderer created")
+        return FabricRenderer(FabricEngine(AssetTileSource(context.assets)))
+    }
+}
+
+/**
+ * Widget parts that Hilt cannot inject (Glance widgets, receivers whose superclass must run
+ * first, workers without a Hilt worker factory) read their dependencies here.
+ */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface WidgetEntryPoint {
+    fun repository(): WidgetRepository
+
+    fun renderer(): FabricRenderer
+
+    companion object {
+        /** Tests replace this to run without the Hilt application. */
+        @Volatile
+        var override: WidgetEntryPoint? = null
+
+        fun get(context: Context): WidgetEntryPoint = override
+            ?: EntryPointAccessors.fromApplication(
+                context.applicationContext,
+                WidgetEntryPoint::class.java
+            )
+    }
+}

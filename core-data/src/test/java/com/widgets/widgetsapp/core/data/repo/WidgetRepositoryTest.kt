@@ -54,6 +54,14 @@ class WidgetRepositoryTest {
     }
 
     @Test
+    fun instanceReadsTheClaimedRowOrNull() = runBlocking {
+        assertNull(repo.instance(5))
+        repo.createFromChoice(5, "clock", "2x2", "clock-an0", "{}", "{}")
+        assertEquals("clock-an0", repo.instance(5)?.instance?.definitionId)
+        assertEquals("{}", repo.instance(5)?.config?.fabricJson)
+    }
+
+    @Test
     fun createFromPendingWithoutFreshRowReturnsNull() = runBlocking {
         repo.savePending(pending(createdAt = 0, expiresAt = now))
         assertNull(repo.createFromPending(7, "clock", "2x2"))

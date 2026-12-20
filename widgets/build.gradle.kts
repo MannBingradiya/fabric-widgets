@@ -1,5 +1,11 @@
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -18,6 +24,21 @@ android {
         }
     }
 
+    buildFeatures {
+        compose = true
+    }
+
+    testOptions {
+        // Robolectric runs the widget lifecycle tests on the JVM (as in core-data and core-fabric).
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            test.extensions.configure<JacocoTaskExtension> {
+                isIncludeNoLocationClasses = true
+                excludes = listOf("jdk.internal.*")
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -28,4 +49,14 @@ dependencies {
     implementation(project(":core-fabric"))
     implementation(project(":core-data"))
     implementation(project(":core-design"))
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.timber)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    // In-memory FabricDatabase for the lifecycle tests (core-data keeps Room internal).
+    testImplementation(libs.androidx.room.runtime)
 }
