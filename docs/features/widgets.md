@@ -1,7 +1,7 @@
 # widgets: launcher widgets
 
 ## Purpose
-Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands.
+Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview.
 
 ## Module and key files
 Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
@@ -11,6 +11,8 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `clock/ClockBaker.kt`: draws the dial, hour hand and minute hand (with the accent centre cap) as square bitmaps for `AnalogClock`; small LRU cache per size and colours.
 - `clock/ClockGeometry.kt`: the clock square, centred on the patch, 12 dp inside its edge (clears the stitch line).
 - `res/layout/widget_clock_an0.xml`: the `AnalogClock` shown through Glance `AndroidRemoteViews`.
+- `preview/SliceSelection.kt`: what the debug screen has picked (material, preset of that material, appearance, stitch) and its `FabricChoice`.
+- `preview/PreviewRenderer.kt`: the live preview as one bitmap: the cloth baked like the widget, then the same dial and hands turned to the current time, in `BakeResult.colors`.
 - `ui/ClockAnalogWidget.kt`: the `GlanceAppWidget` (`SizeMode.Exact`).
 - `render/WidgetState.kt`: what one widget shows (claimed or not, fabric choice, texture key) and its bake spec.
 - `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`.
@@ -19,7 +21,13 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `di/WidgetsModule.kt`: one `FabricRenderer` per process (bundled tiles), the Glance `WidgetRefresher`, and `WidgetEntryPoint`.
 - `ui/GlanceRefresher.kt`: redraws one widget after its row changes.
 - `res/xml/clock_analog_info.xml`: 2×2, resizable, no periodic updates, `android:configure` = `ConfigureActivity`. There is no `configuration_optional`, so a widget added from the system picker gets the quick-pick, and no `reconfigurable`, so the launcher has no "change" entry yet.
-- In `:app`: `pin/ConfigureActivity.kt`, `ui/configure/QuickPickScreen.kt`, and `ui/debug/PinDebugScreen.kt` (minimal debug screen, shown by `MainActivity`).
+- In `:app`: `pin/ConfigureActivity.kt`, `ui/configure/QuickPickScreen.kt`, and `ui/debug/DebugScreen.kt` (the v0.5 debug screen, shown by `MainActivity`).
+
+## Debug screen (W1b, PLAN_02 "Minimal UI for the slice")
+- Chips for material (Linen, Denim), appearance (Light, Dark, System; user decision), preset and stitch (Running, Topstitch, Blanket, None).
+- The preset list is every preset of the material. Pro presets are labelled "Pro" and not locked until the billing work (user decision).
+- The live preview is a 180 dp square. It redraws when a choice changes (the previous bake is cancelled) and every 30 s, so the hands follow the clock. Its bake key is `preview`, so it never shares a texture offset with a real widget.
+- "Add to home screen" calls `PinRequester.request` with the chosen `FabricChoice` and shows the result.
 
 ## Render path (01 §5)
 1. `provideGlance` reads the instance row with `WidgetRepository.instance(appWidgetId)`.
@@ -67,6 +75,14 @@ Logcat was recorded to a file; the look was confirmed by the user.
 - The bakes took 598 ms and 755 ms, run at the same time right after the process started (P1b: 63 to 132 ms). Re-check with the E1 timing re-run.
 - Not checked: Light appearance on the device, resize, other launchers.
 
+## Device check (W1b, realme RMX3997, Android 16)
+Logcat was recorded to a file. The recording stopped by itself partway, so later taps are confirmed by the user only.
+- Changing material, preset (ivory, washed, slate, ecru, indigo) and stitch (Running, Blanket, None, Topstitch) redrew the preview each time. Preview bakes took 47 to 78 ms at 360 px; the first one of the process took 461 ms.
+- Pro presets carry the "Pro" label (user).
+- Pin from the screen: `pending saved id=5`, then `pin callback id=32`, then `pending id=5 consumed`, then the widget drew indigo with Running stitch. The user confirmed that the widget matches the preview.
+- Light turns the preview light (user only; not in the log).
+- A swipe from recents made realme remove the app process (`remove task`); the widgets then redrew in a new process.
+
 ## Lifecycle (01 §5 Cleanup, DATABASE_DESIGN §3.5)
 - `GlanceAppWidgetReceiver` calls `goAsync()` itself, and its docs say an override must not call it again. So the receiver queues a one-time `WidgetLifecycleWorker` (WorkManager) and then calls `super`. This replaces DATABASE_DESIGN's "goAsync and a coroutine"; a worker also survives the process being killed. Glance does the same on some OEMs.
 - **Delete:**
@@ -80,7 +96,9 @@ Logcat was recorded to a file; the look was confirmed by the user.
   3. Update every `clock-an0` widget.
 
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 35 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 45 tests):
+- `SliceSelectionTest`: defaults, all presets of the material (Pro included), changing material picks its first preset, presets of the other material or unknown keys are ignored, appearance and stitch reach the choice.
+- `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.
 - `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
 - `ClockBakerTest` (native graphics): size and density, ink ticks with a clear centre, hands at 12, accent cap on the minute hand, cache, size check, opacity.
 - `ClockGeometryTest`: shadow margin and inset, short side of a wide widget, never 0.
