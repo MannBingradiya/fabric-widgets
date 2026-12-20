@@ -23,3 +23,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 }
+
+dependencies {
+    implementation(libs.timber)
+    testImplementation(libs.junit)
+}
