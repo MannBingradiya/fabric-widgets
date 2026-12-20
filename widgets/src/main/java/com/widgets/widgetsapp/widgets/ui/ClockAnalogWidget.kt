@@ -1,6 +1,9 @@
 package com.widgets.widgetsapp.widgets.ui
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,9 +19,11 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -32,6 +37,7 @@ import androidx.glance.unit.ColorProvider
 import com.widgets.widgetsapp.core.fabric.color.ColorResolver
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.R
+import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
 import com.widgets.widgetsapp.widgets.render.WidgetState
 import timber.log.Timber
@@ -40,7 +46,7 @@ import timber.log.Timber
  * `clock-an0`, P1 skeleton: the baked cloth at the exact widget size (01 §5 render path). The
  * cached bake or the never-blank fallback shows first; the bake runs off the main thread and
  * replaces it. The dial and hands come with W1. A widget without an instance row shows the
- * fallback cloth and a set-up note.
+ * fallback cloth and a set-up note; a tap opens set-up.
  */
 class ClockAnalogWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -67,7 +73,12 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
     if (state.claimed) {
         LaunchedEffect(spec) { bitmap = renderer.bake(spec).bitmap }
     }
-    Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val box = if (state.claimed) {
+        GlanceModifier.fillMaxSize()
+    } else {
+        GlanceModifier.fillMaxSize().clickable(actionStartActivity(setUpIntent(context, state)))
+    }
+    Box(modifier = box, contentAlignment = Alignment.Center) {
         Image(
             provider = ImageProvider(bitmap),
             contentDescription = null,
@@ -88,5 +99,11 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
         }
     }
 }
+
+/** Opens set-up for a widget that has no row (added before the pin flow finished). */
+private fun setUpIntent(context: Context, state: WidgetState): Intent = Intent()
+    .setComponent(ComponentName(context.packageName, ClockAnalog.CONFIGURE_ACTIVITY))
+    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, state.appWidgetId)
+    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 private const val OPAQUE = -0x1000000

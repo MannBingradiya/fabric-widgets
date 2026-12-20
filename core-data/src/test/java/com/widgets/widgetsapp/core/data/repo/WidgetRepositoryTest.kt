@@ -54,6 +54,14 @@ class WidgetRepositoryTest {
     }
 
     @Test
+    fun savePendingPurgesExpiredRowsAndKeepsFreshOnes() = runBlocking {
+        db.pendingDao().insert(pending(provider = "old", createdAt = 0, expiresAt = now))
+        repo.savePending(pending(createdAt = now, expiresAt = now + 1))
+        assertEquals(0, db.pendingDao().purgeExpired(now))
+        assertNotNull(db.pendingDao().freshForProvider("clock", now))
+    }
+
+    @Test
     fun instanceReadsTheClaimedRowOrNull() = runBlocking {
         assertNull(repo.instance(5))
         repo.createFromChoice(5, "clock", "2x2", "clock-an0", "{}", "{}")

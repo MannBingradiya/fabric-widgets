@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">WidgetsApp</string>
+    <string name="quick_pick_title">Choose a fabric</string>
+    <string name="debug_title">Pin test (debug)</string>
+    <string name="debug_add_ivory">Add Ivory clock</string>
+    <string name="debug_add_indigo">Add Indigo clock (Dark)</string>
+    <string name="pin_requested">Confirm on the home screen to add the widget.</string>
+    <string name="pin_unsupported">This launcher cannot add widgets from apps. Add it from the widget list.</string>
+    <string name="pin_refused">The launcher did not accept the request.</string>
 </resources>

@@ -11,6 +11,7 @@ import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.clock.ClockAnalogProvider
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
+import com.widgets.widgetsapp.widgets.pin.PinClaimer
 import java.util.concurrent.Executors
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -47,6 +48,7 @@ class WidgetLifecycleWorkerTest {
         WidgetEntryPoint.override = object : WidgetEntryPoint {
             override fun repository() = repo
             override fun renderer() = FabricRenderer(FabricEngine())
+            override fun pinClaimer() = PinClaimer(repo) { _, _ -> }
         }
         repo.createFromChoice(1, "p", "2x2", "clock-an0", "{}", "{}")
         repo.createFromChoice(2, "p", "2x2", "clock-an0", "{}", "{}")
