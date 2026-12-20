@@ -17,6 +17,7 @@ A production-ready Android app with realistic Linen and Denim fabric widgets (22
 - GitHub CLI 2.106.1 installed.
 - SDK levels set to compile 37 / target 36 / min 31 (issue #1, merged). Build, lint and unit tests pass.
 - JDK aligned to the installed 21 (Gradle daemon and `compileOptions`); Kotlin kept at 2.2.10 (issue #11).
+- Dev machine tools checked against the `AGENTS.md` table: JDK 21.0.11, Python 3.11.7 (Pillow 11.1.0, NumPy 2.4.6), Node v24.18.0 and gh 2.106.1 installed in user scope. Decided: keep git 2.56.1 and Android Studio Quail 3 2026.1.3 Canary 3; the backend uses Java 21. Docker not installed yet (the user installs it later).
 - Package and app id decided: keep `com.widgets.widgetsapp` (replaces the proposed `com.loomwidgets.app`).
 - F1: 7 modules created with the confirmed dependency graph; Hilt 2.61 (`:app`), KSP 2.3.15, Room 2.8.5 with schema directory, WorkManager 2.12.0, kotlinx.serialization 1.9.0 (issue #13). Build, lint and unit tests pass.
 

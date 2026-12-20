@@ -102,5 +102,5 @@ Spring Boot, separate repo (05). It is built separately, from scratch, and does 
 5. Play closed-test requirement for the account type [Verify].
 6. [Source needed]: preset hex values, accent table, `rrAt`/`rnd(i)`, 12 stretch definition names, wave split of the 155, Pro gate list.
 7. Module dependency graph (§3): confirmed.
-8. Version mismatches recorded in `AGENTS.md`: JDK and Kotlin decided; Compose BOM mapping still [Verify] (C5).
+8. Version mismatches recorded in `AGENTS.md`: JDK, Kotlin, backend Java (21), git and Android Studio decided; Compose BOM mapping still [Verify] (C5).
 9. Production log destination (Crashlytics, Sentry or Play vitals only) and on-device log file: decide before go-live (#46).
