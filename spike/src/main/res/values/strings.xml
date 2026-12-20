@@ -2,6 +2,10 @@
 <resources>
     <string name="spike_s6_label">Spike S6 bake</string>
     <string name="spike_s2_label">Spike S2 bitmap</string>
+    <string name="spike_s1_label">Spike S1 clock</string>
+    <string name="spike_s1_pin">Add S1 clock to home screen</string>
+    <string name="spike_pin_unsupported">This launcher does not support pinning widgets</string>
+    <string name="spike_pin_requested">Pin %1$s requested (system accepted: %2$s). Confirm in the launcher prompt.</string>
     <string name="spike_s6_baking">Baking 9 cells…</string>
     <string name="spike_s2_update_all">Update all S2 widgets</string>
     <string name="spike_s2_host_label">Spike S2 host</string>

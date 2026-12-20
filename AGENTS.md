@@ -47,6 +47,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
 | Timber | 5.0.1 | | Logging (#45), added in #48; `:app` (`LogSetup`, DebugTree) and `:spike`; other modules add it with their first code |
+| DM Sans font (`res/font/dm_sans.ttf`) | `DMSans[opsz,wght].ttf` from `google/fonts` (blob c672f98) | | F4 S3 (#54); `:spike` only; OFL 1.1, licence in `spike/licenses/` |
 | KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
 | detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
 | ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
