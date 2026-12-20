@@ -1,6 +1,6 @@
 # Spike log — v0.1 F4
 
-PLAN_01 F4: each spike gets a written result (pass, fail, fallback chosen). Spike code lives in the debug-only `:spike` module and is deleted after v0.5 rebuilds the real code; only this log is kept.
+PLAN_01 F4: each spike gets a written result (pass, fail, fallback chosen). Spike code lived in the debug-only `:spike` module. It was deleted after v0.5 W1 rebuilt the real code (#87); only this log is kept. S7 was not measured before the deletion (user decision): redo it with the real weather worker (see also #81).
 
 Test devices: one Samsung phone (One UI launcher), one aggressive-battery OEM phone (Xiaomi M2101K7BI, MIUI, Android 13) and a realme RMX3997 (realme UI 7.0, Android 16 / API 36, launcher `com.android.launcher`, 720×1604, density 320). No emulator, no Pixel.
 
@@ -15,7 +15,7 @@ Test devices: one Samsung phone (One UI launcher), one aggressive-battery OEM ph
 | S7 | WorkManager staleness on an aggressive-battery OEM | realme RMX3997 (realme UI 7.0), Android 16 (API 36): planned | `S7Worker`: 15-min `PeriodicWorkRequest` (WorkManager 2.12.0) with a `CONNECTED` network constraint, like the weather worker (01 §9). Each run appends to app-private `files/s7_runs.csv`: time, battery saver, Doze idle, standby bucket, charging, attempt (a file: logcat on the realme keeps about 90 s). `StalenessStats` gives per-phase gap median, max and late gaps (more than 2× the period); unit-tested. Plan: about 4 h unplugged and idle with battery saver off, then 4 h with it on | Not measured: the worker was not started on the device | **Carried to v0.5** (allowed by PLAN_01; user decision; code done) | "Updated at" label (01 §19) if gaps are late | Run both 4-h phases on the realme; Samsung as control; MIUI: broadcasts were blocked without Autostart (`process is not permitted to auto start`, seen in S2), so test the worker there with Autostart off and on |
 | S8 | API 36 edge-to-edge and predictive back (sample screen, ConfigureActivity) | realme RMX3997 (realme UI 7.0), Android 16 (API 36), targetSdk 36, gesture navigation | `S8SampleActivity` and `S4ConfigureActivity`: `enableEdgeToEdge()`, content padded with `WindowInsets.safeDrawing`, `BackHandler` enabled only on the detail screen (`S8Back`), `android:enableOnBackInvokedCallback="true"`, no `onBackPressed()` override. Insets logged in px; screenshot of the spike screen only | Content draws behind the bars; `safeDrawing` top = 64 px (status bar 64 px), bottom = 0 (gesture bar has no inset); first row starts below the status bar. Back (key event and left-edge swipe) closes the detail to the list; back on the list leaves to the launcher. Predictive back animation not checked visually | Pass (insets, back routing); predictive animation open | None needed | Check the predictive back animation by hand; `ConfigureActivity` insets not seen on device (launcher never opened it) |
 
-Reproduce S6: build the debug APK, open "Spike S6 bake", `adb pull /sdcard/Android/data/com.widgets.widgetsapp/files/s6 <dir>`, then `python spike/tools/s6_compare.py export --chrome <chrome.exe> --out <out>` and `python spike/tools/s6_compare.py compare --native <dir> --prototype <out>/prototype.png --out <out>`. The comparison sheet is not committed: it contains the prototype tiles.
+Reproduce S6 (only from a commit before #87, which deleted `:spike`): build the debug APK, open "Spike S6 bake", `adb pull /sdcard/Android/data/com.widgets.widgetsapp/files/s6 <dir>`, then `python spike/tools/s6_compare.py export --chrome <chrome.exe> --out <out>` and `python spike/tools/s6_compare.py compare --native <dir> --prototype <out>/prototype.png --out <out>`. The comparison sheet is not committed: it contains the prototype tiles.
 
 Reproduce S2: `adb shell appwidget grantbind --package com.widgets.widgetsapp`, then `adb shell am start -n com.widgets.widgetsapp/com.widgets.widgetsapp.spike.S2HostActivity --ei rounds 5`, and read `S2 ` lines in logcat.
 
@@ -27,6 +27,6 @@ Reproduce S7: charge the phone, open "Spike S6 bake", tap "S7: start staleness w
 
 ## Bundled assets and licences
 
-Every bundled asset (spike and release) is recorded in `docs/licences/LICENCE_LEDGER.md`. Spike-only: DM Sans (`:spike`, S3, Verified) and the prototype tiles (S2, S6, Not releasable).
+Every bundled asset (spike and release) is recorded in `docs/licences/LICENCE_LEDGER.md`. Spike-only, both removed with `:spike` (#87): DM Sans (S3) and the prototype tiles (S2, S6, Not releasable).
 
 Reference for S6: `docs/knowledge/Prototype/Fabric Studio – Linen & Denim Widgets.html`. Not used: `docs/knowledge/Photos/` (provenance unknown, licence blocker R5).

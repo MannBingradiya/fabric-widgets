@@ -37,6 +37,7 @@ v0.5 done:
 - P1b (#80): pin flow: `PinRequester` (pending row 2 min, `requestPinAppWidget` with success callback), `PinCallbackReceiver` claim, `ConfigureActivity` (claim or quick-pick of the five free presets, edge-to-edge), unset widget opens set-up on tap, minimal debug screen. Device (realme): callback claim confirmed (closes the S4 open item), two instances with their own fabrics; remove not confirmed: the launcher keeps the removed widget id, and WorkManager jobs are blocked after a swipe (#81).
 - W1a (#83): `clock-an0` dial (prototype dial 0) and system-driven `AnalogClock` hour and minute hands over the cloth, in the colours guarded against the baked pixels; clock bitmaps drawn off the main thread; no second hand (01 §5). Device (realme): hands visible and moving, correct time, readable on Dark cloth.
 - W1b (#85): v0.5 debug screen: material, appearance (Light, Dark, System), preset (all, Pro labelled), stitch, live preview of `clock-an0` (cloth plus dial and hands at the current time), "Add to home screen". Device (realme): preview follows each choice, pinned widget matches the preview.
+- `:spike` deleted (#87) after W1, as planned: S1–S8 code, DM Sans, prototype-tile extraction. Results stay in `docs/spikes/SPIKE_LOG.md`. S7 was not measured; it is redone later with the real weather worker (user decision).
 
 v0.1 exit criteria (PLAN_01) at close:
 1. CI green on a clean checkout: met.
