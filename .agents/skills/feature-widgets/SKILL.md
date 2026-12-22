@@ -26,7 +26,7 @@ Source of truth: `docs/features/widgets.md`. Read it before changing anything he
 
 ## Rules
 - Never assume the launcher starts `ConfigureActivity` or sends `onDeleted` (realme: no `ConfigureActivity` (S4); `onDeleted` missing in P1b but delivered in the v0.5 exit check, #81). The callback claim is the primary path.
-- `SizeMode.Exact` bakes every size the launcher lists on a resize (11 in parallel on the realme, #96).
+- Glance draws every size in the launcher's list (`SizeMode.Exact`; 11 on the realme). Bake only `MainSize` (portrait rule, dp-based, #96); never add a bake per drawn size.
 - Never call `goAsync()` in a `GlanceAppWidgetReceiver` override: queue `WidgetLifecycleWorker` and call `super`.
 - Keep logic out of `ui/`: it is excluded from coverage, so anything testable goes in `render/`, `fabric/` or `lifecycle/`.
 - Delete files only inside the app's `files`/`cache` folders (`WidgetLifecycle` checks).

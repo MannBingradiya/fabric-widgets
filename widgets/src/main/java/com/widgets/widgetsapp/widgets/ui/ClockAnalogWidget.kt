@@ -25,6 +25,7 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
@@ -46,6 +47,7 @@ import com.widgets.widgetsapp.widgets.clock.ClockBaker
 import com.widgets.widgetsapp.widgets.clock.ClockBitmaps
 import com.widgets.widgetsapp.widgets.clock.ClockGeometry
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
+import com.widgets.widgetsapp.widgets.render.MainSize
 import com.widgets.widgetsapp.widgets.render.WidgetState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -57,6 +59,8 @@ import timber.log.Timber
  * the dial and hand bitmaps run off the main thread and replace it. The clock uses the text
  * colours guarded against the baked pixels (`BakeResult.colors`). No second hand (01 §5). A
  * widget without an instance row shows the fallback cloth and a set-up note; a tap opens set-up.
+ * Glance draws one copy per launcher size; only the main size ([MainSize], #96) is baked, the
+ * others show the cached bake or the fallback, with the clock in the plain resolved colours.
  */
 class ClockAnalogWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -76,23 +80,27 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
     val size = LocalSize.current
     val night = WidgetState.isNight(context.resources.configuration)
     val density = context.resources.displayMetrics.density
+    val options = LocalAppWidgetOptions.current
+    val main = remember(options) { MainSize.fromOptions(options) }
+    val bakeHere = MainSize.isMain(MainSize.Box(size.width.value, size.height.value), main)
     val spec = remember(size, night) {
         state.spec(size.width.value, size.height.value, density, night)
     }
     var bitmap by remember(spec) { mutableStateOf(renderer.placeholder(spec)) }
     var clock by remember(spec) { mutableStateOf<ClockBitmaps?>(null) }
     if (state.claimed) {
-        LaunchedEffect(spec) {
-            val result = renderer.bake(spec)
-            bitmap = result.bitmap
+        LaunchedEffect(spec, bakeHere) {
+            val colors = if (bakeHere) {
+                val result = renderer.bake(spec)
+                bitmap = result.bitmap
+                result.colors
+            } else {
+                Timber.v("clock-an0 id=%d size %s not main: no bake", state.appWidgetId, size)
+                ColorResolver.resolve(spec.normalized().colors)
+            }
             clock = withContext(Dispatchers.Default) {
                 val dpi = context.resources.displayMetrics.densityDpi
-                ClockBaker.bake(
-                    ClockGeometry.sidePx(spec),
-                    dpi,
-                    result.colors.ink,
-                    result.colors.accent
-                )
+                ClockBaker.bake(ClockGeometry.sidePx(spec), dpi, colors.ink, colors.accent)
             }
         }
     }

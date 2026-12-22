@@ -15,6 +15,7 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `preview/PreviewRenderer.kt`: the live preview as one bitmap: the cloth baked like the widget, then the same dial and hands turned to the current time, in `BakeResult.colors`.
 - `ui/ClockAnalogWidget.kt`: the `GlanceAppWidget` (`SizeMode.Exact`).
 - `render/WidgetState.kt`: what one widget shows (claimed or not, fabric choice, texture key) and its bake spec.
+- `render/MainSize.kt`: the one launcher size that gets a full bake (#96).
 - `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`.
 - `lifecycle/WidgetLifecycle.kt`, `lifecycle/WidgetLifecycleWorker.kt`: remove and restore.
 - `pin/PinRequester.kt`, `pin/PinCallbackReceiver.kt`, `pin/PinClaimer.kt`, `pin/QuickPick.kt`: the pin flow.
@@ -36,6 +37,8 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
    - No row, or an orphaned row, means "not claimed".
 3. The spec uses the widget's exact size: dp × density, rounded, at least 1 px. Appearance `SYSTEM` follows the phone's dark theme.
 4. The widget shows `FabricRenderer.placeholder` first (the cached bake, or the never-blank fallback). A claimed widget then bakes off the main thread (`LaunchedEffect`) and swaps the image in.
+   - Glance draws one copy per size in the launcher's `OPTION_APPWIDGET_SIZES` (`SizeMode.Exact`). Only the main size is baked (#96): the portrait size (minimum width × maximum height from the launcher's options), matched to the closest listed size within 0.5 dp. With no list, the portrait size itself; with neither a list nor min and max sizes, every drawn size is baked (Glance then draws one). The rule works in dp, so it is the same on every screen size and density.
+   - Other sizes keep the placeholder, and their clock uses the plain resolved colours (`ColorResolver.resolve`) instead of the colours guarded against a bake.
    - Then the clock bitmaps are drawn on `Dispatchers.Default`, with the ink and accent from `BakeResult.colors` (guarded against the baked pixels, #76), and the `AnalogClock` appears.
    - `setIcon` sets `setDial`, `setHourHand` and `setMinuteHand` (API 31+). The system turns the hands, so the time stays right with no update work (also when WorkManager is blocked, #81).
    - No second hand (01 §5: no seconds in widgets).
@@ -113,7 +116,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   3. Update every `clock-an0` widget.
 
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 45 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 56 tests):
 - `SliceSelectionTest`: defaults, all presets of the material (Pro included), changing material picks its first preset, presets of the other material or unknown keys are ignored, appearance and stitch reach the choice.
 - `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.
 - `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
@@ -128,6 +131,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   - the callback claims through the entry point, both directly and through `onReceive`.
 - `FabricChoiceTest`: round trip, bad JSON, unknown values, SYSTEM appearance.
 - `WidgetStateTest`: claimed, unclaimed and orphaned rows; pixel size; night mode.
+- `MainSizeTest`: no list (portrait size), no list and no min/max (bake all), one size, portrait and landscape, the realme's 11-size list (one baked), list without min/max, fractional dp tolerance, the same dp rule on small and large screens, reading the options bundle.
 - `WidgetLifecycleTest` (in-memory Room):
   - delete removes rows, files inside the app folders and cached bakes;
   - delete keeps files outside the app folders, and `../` paths;
@@ -140,7 +144,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 
 ## Known limits
 - realme: removed widgets were not released in P1b, but were released in the v0.5 exit check; WorkManager is blocked after a swipe (#81).
-- A resize bakes every size the launcher lists (`SizeMode.Exact`), up to 11 in parallel at 108–479 ms each (#96).
+- A resize used to bake every size the launcher lists (up to 11 in parallel at 108–479 ms each); now only the main size is baked (#96). Not yet checked on a device: whether the realme's min and max sizes point at the size it shows. If not, a resized widget shows the plain fallback cloth until the next bake of that size.
 - The quick-pick has only the free presets; Pro presets come with the entitlement work. There is no reconfigure entry yet.
 - One dial only (prototype dial 0, slim hands); the prototype's other dials and bold hands are not built. No text on the cloth yet.
 - Not checked on a device: quick-pick, restore, and launchers other than the realme.
