@@ -66,7 +66,7 @@ Logcat was recorded to a file.
   - The fallback showed first, then the bake: 132.4 ms (Ivory, first bake of the process) and 63.3 ms (Indigo), at 292×292 px.
 - **Remove: not confirmed (#81).** After removing Indigo and the Undo snackbar closing, `dumpsys appwidget` still lists id 29. The launcher never released it, so `onDeleted` never ran.
 - **WorkManager blocked (#81):** after the app was swiped away, `OplusAppStartupManager` blocked `SystemJobService` for the app 5 times. This may affect Glance refreshes and the lifecycle worker while the app is closed.
-- Not checked yet: the quick-pick path (this launcher's widget picker does not bind widgets, S4), restore, and other launchers (Pixel emulator, Samsung).
+- Not checked yet: the quick-pick path (this launcher's widget picker does not bind widgets, S4), restore, and other launchers (Samsung, if used; the Pixel emulator was dropped in favour of the realme, #91).
 
 ## Device check (W1a, realme RMX3997, Android 16)
 Logcat was recorded to a file; the look was confirmed by the user.

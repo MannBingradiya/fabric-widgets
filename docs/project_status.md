@@ -24,7 +24,7 @@ A production-ready Android app with realistic Linen and Denim fabric widgets (22
 ## Current version
 v0.5 — Vertical slice (PLAN_02), started. v0.1 — Foundation, **closed** by user decision (#64).
 
-v0.5 plan (approved): D1 Room v1, E2 colour and contrast guard, E1 Fabric Engine (bake off the main thread plus a bitmap cache), E3 tile pipeline (CC0 starter textures until own photos), E4 golden tests (own baked images as references), P1 pin flow (claim in the pin callback first), W1 `clock-an0` plus debug screen, B1 weather endpoint in a new backend repo (local proof; staging waits for hosting; platform changed to Firebase by D5, #89). Robolectric for DAO tests; Pixel emulator for the launcher matrix.
+v0.5 plan (approved): D1 Room v1, E2 colour and contrast guard, E1 Fabric Engine (bake off the main thread plus a bitmap cache), E3 tile pipeline (CC0 starter textures until own photos), E4 golden tests (own baked images as references), P1 pin flow (claim in the pin callback first), W1 `clock-an0` plus debug screen, B1 weather endpoint in a new backend repo (local proof; staging waits for hosting; platform changed to Firebase by D5, #89). Robolectric for DAO tests; device checks on the connected realme RMX3997 (Android 16) instead of a Pixel emulator (user decision, #91): no emulator image or hypervisor driver is installed.
 
 v0.5 done:
 - D1 (#66): Room schema v1 exported and committed (7 tables), DAOs, `WidgetRepository` (idempotent claim, quick-pick, delete, restore with overlapping ids, reconcile and orphan purge), `ConfigMigrator` with fabric range clamp, Hilt bindings; Robolectric 4.18.1 tests, `core-data` coverage 97% lines, 94% branches.
