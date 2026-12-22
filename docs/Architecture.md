@@ -65,13 +65,13 @@ One engine bakes cloth into a bitmap at exact pixel size and serves both preview
 - **Billing** (01 §12): launch flow → **client acknowledges immediately** and unlocks locally → when online, `POST /api/v1/billing/verify` → server verifies, dedupes by SHA-256 of the token, acknowledges idempotently, returns an ES256-signed entitlement → re-verify at most daily → on refund, lock Pro but keep settings. All gating goes through `EntitlementPolicy`.
 
 ## 8. Backend (`fabric-backend`)
-Spring Boot, separate repo (05). It is built separately, from scratch, and does not exist yet. The app connects to it later through `core-network` (Retrofit) once the endpoints are live; until then the app works offline-first without it.
-- `GET /api/v1/weather?lat&lon` or `?q`: coordinates rounded to 1 decimal; in-memory cache; fresh TTL 20 min and stale-on-error up to 3 h [Proposal]; single-flight per key; returns `usEpaIndex` and `pm25`.
-- `POST /api/v1/billing/verify`; optional `GET /api/v1/billing/status`.
-- Rate limits [Proposal]: 30/h per install, 300/h per IP.
+**Firebase**, separate repo `MannBingradiya/fabric-backend` (decision D5, `docs/decisions/D5_BACKEND_FIREBASE.md`; replaces Spring Boot and PostgreSQL from 05). Cloud Functions 2nd gen in TypeScript behind a Firebase Hosting rewrite of `/api/v1/**`, Firestore, Secret Manager, Cloud Scheduler. Built in its own repo; the app connects later through `core-network` (Retrofit); until then the app works offline-first without it. The app-facing contract is unchanged:
+- `GET /api/v1/weather?lat&lon` or `?q`: coordinates rounded to 1 decimal; cache in instance memory plus a shared Firestore document; fresh TTL 20 min and stale-on-error up to 3 h [Proposal]; single-flight per key (in-instance promise plus Firestore lease); returns `usEpaIndex` and `pm25`.
+- `POST /api/v1/billing/verify`; optional `GET /api/v1/billing/status`; `GET /api/v1/health`.
+- Rate limits [Proposal]: 30/h per install, 300/h per IP (Firestore counters keyed by an HMAC, no raw id or IP stored). From v0.9, App Check (Play Integrity) header `X-Firebase-AppCheck`.
 - One error shape `{ "error": { "code", "message", "retryAfterSeconds" } }`.
-- One table `purchase_verification` (Flyway V1, unique token hash).
-- Weather provider and hosting: **not decided**.
+- One collection `purchase_verifications`, document id = SHA-256 of the token (unique by id); append-only migration scripts replace Flyway. Firestore rules deny all app access.
+- Weather provider: WeatherAPI.com (D1). Platform: Firebase (D5). Region and budget: **open** (D2).
 
 ## 9. Cross-cutting
 - **Errors** (01 §14): cached weather with "updated at"; rate limit → cache plus `retryAfterSeconds`; no network and no cache → "Weather unavailable", tap to retry; bake missing → base plus hem; invalid config → block save on write, clamp on read; migration failure → recover without erasing data; billing unreachable → local Play state still grants Pro. Retry only transient failures, with exponential backoff.
@@ -97,10 +97,10 @@ Spring Boot, separate repo (05). It is built separately, from scratch, and does 
 ## 11. Open items
 1. SDK levels: compile 37 / target 36 / min 31 (decided). This differs from 01 §3 (compileSdk 36) because `core-ktx` 1.19.1 requires compileSdk 37. targetSdk 36 still governs Android 16 behaviour.
 2. Package name: decided, `com.widgets.widgetsapp`.
-3. Weather provider and backend hosting not decided.
-4. Raw purchase-token storage (DATABASE_DESIGN §7).
+3. Weather provider decided (WeatherAPI.com, D1); backend platform decided (Firebase, D5); region and budget open (D2).
+4. Raw purchase-token storage: decided, hash only plus the Voided Purchases API (D3).
 5. Play closed-test requirement for the account type [Verify].
 6. [Source needed]: preset hex values, accent table, `rrAt`/`rnd(i)`, 12 stretch definition names, wave split of the 155, Pro gate list.
 7. Module dependency graph (§3): confirmed.
-8. Version mismatches recorded in `AGENTS.md`: JDK, Kotlin, backend Java (21), git and Android Studio decided; Compose BOM mapping still [Verify] (C5).
+8. Version mismatches recorded in `AGENTS.md`: JDK, Kotlin, git and Android Studio decided (backend tools live in `fabric-backend`, D5); Compose BOM mapping still [Verify] (C5).
 9. Production log destination (Crashlytics, Sentry or Play vitals only) and on-device log file: decide before go-live (#46).

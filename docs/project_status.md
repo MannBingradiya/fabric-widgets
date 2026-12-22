@@ -3,12 +3,12 @@
 No dates or deadlines. Progress is tracked by version only.
 
 ## End goal
-A production-ready Android app with realistic Linen and Denim fabric widgets (22 core definitions in v1.0), Free plus a one-time Pro unlock, passing Google Play review, with a thin Spring Boot backend for weather and purchase verification.
+A production-ready Android app with realistic Linen and Denim fabric widgets (22 core definitions in v1.0), Free plus a one-time Pro unlock, passing Google Play review, with a thin Firebase backend (Cloud Functions in TypeScript, Firestore; D5) for weather and purchase verification.
 
 ## Accomplished
 - Knowledge base: 01 v1.2 (authoritative), project spec, 02–06, DATABASE_DESIGN, PLAN_00–06, Git workflow and `/commit` command.
 - Android Studio scaffold: single `:app` module, AGP 9.3.3, Gradle 9.5.0.
-- Agent setup: `AGENTS.md` (+ `CLAUDE.md` link), `POLICY_FILES.md`, skills (`backend-api-review`, `java-code-review`, `new-widget`), `/commit` command.
+- Agent setup: `AGENTS.md` (+ `CLAUDE.md` link), `POLICY_FILES.md`, skills (`backend-api-review`, `java-code-review` (renamed `functions-code-review` with D5, #89), `new-widget`), `/commit` command.
 - Rule: each built feature or module gets `docs/features/<name>.md` plus a generated `feature-<name>` skill.
 - Docs: Architecture, style guide, this status file.
 - Env template: `local.properties.example`.
@@ -17,14 +17,14 @@ A production-ready Android app with realistic Linen and Denim fabric widgets (22
 - GitHub CLI 2.106.1 installed.
 - SDK levels set to compile 37 / target 36 / min 31 (issue #1, merged). Build, lint and unit tests pass.
 - JDK aligned to the installed 21 (Gradle daemon and `compileOptions`); Kotlin kept at 2.2.10 (issue #11).
-- Dev machine tools checked against the `AGENTS.md` table: JDK 21.0.11, Python 3.11.7 (Pillow 11.1.0, NumPy 2.4.6), Node v24.18.0 and gh 2.106.1 installed in user scope. Decided: keep git 2.56.1 and Android Studio Quail 3 2026.1.3 Canary 3; the backend uses Java 21. Docker not installed yet (the user installs it later).
+- Dev machine tools checked against the `AGENTS.md` table: JDK 21.0.11, Python 3.11.7 (Pillow 11.1.0, NumPy 2.4.6), Node v24.18.0 and gh 2.106.1 installed in user scope. Decided: keep git 2.56.1 and Android Studio Quail 3 2026.1.3 Canary 3; the backend uses Java 21 (superseded by D5: the backend is TypeScript on Firebase). Docker not installed yet (later found installed, 29.10.2; not needed by the Firebase backend).
 - Package and app id decided: keep `com.widgets.widgetsapp` (replaces the proposed `com.loomwidgets.app`).
 - F1: 7 modules created with the confirmed dependency graph; Hilt 2.61 (`:app`), KSP 2.3.15, Room 2.8.5 with schema directory, WorkManager 2.12.0, kotlinx.serialization 1.9.0 (issue #13). Build, lint and unit tests pass.
 
 ## Current version
 v0.5 — Vertical slice (PLAN_02), started. v0.1 — Foundation, **closed** by user decision (#64).
 
-v0.5 plan (approved): D1 Room v1, E2 colour and contrast guard, E1 Fabric Engine (bake off the main thread plus a bitmap cache), E3 tile pipeline (CC0 starter textures until own photos), E4 golden tests (own baked images as references), P1 pin flow (claim in the pin callback first), W1 `clock-an0` plus debug screen, B1 weather endpoint in a new backend repo (local proof; staging waits for hosting). Robolectric for DAO tests; Pixel emulator for the launcher matrix.
+v0.5 plan (approved): D1 Room v1, E2 colour and contrast guard, E1 Fabric Engine (bake off the main thread plus a bitmap cache), E3 tile pipeline (CC0 starter textures until own photos), E4 golden tests (own baked images as references), P1 pin flow (claim in the pin callback first), W1 `clock-an0` plus debug screen, B1 weather endpoint in a new backend repo (local proof; staging waits for hosting; platform changed to Firebase by D5, #89). Robolectric for DAO tests; Pixel emulator for the launcher matrix.
 
 v0.5 done:
 - D1 (#66): Room schema v1 exported and committed (7 tables), DAOs, `WidgetRepository` (idempotent claim, quick-pick, delete, restore with overlapping ids, reconcile and orphan purge), `ConfigMigrator` with fabric range clamp, Hilt bindings; Robolectric 4.18.1 tests, `core-data` coverage 97% lines, 94% branches.
@@ -37,6 +37,7 @@ v0.5 done:
 - P1b (#80): pin flow: `PinRequester` (pending row 2 min, `requestPinAppWidget` with success callback), `PinCallbackReceiver` claim, `ConfigureActivity` (claim or quick-pick of the five free presets, edge-to-edge), unset widget opens set-up on tap, minimal debug screen. Device (realme): callback claim confirmed (closes the S4 open item), two instances with their own fabrics; remove not confirmed: the launcher keeps the removed widget id, and WorkManager jobs are blocked after a swipe (#81).
 - W1a (#83): `clock-an0` dial (prototype dial 0) and system-driven `AnalogClock` hour and minute hands over the cloth, in the colours guarded against the baked pixels; clock bitmaps drawn off the main thread; no second hand (01 §5). Device (realme): hands visible and moving, correct time, readable on Dark cloth.
 - W1b (#85): v0.5 debug screen: material, appearance (Light, Dark, System), preset (all, Pro labelled), stitch, live preview of `clock-an0` (cloth plus dial and hands at the current time), "Add to home screen". Device (realme): preview follows each choice, pinned widget matches the preview.
+- Backend platform (#89, decision D5, `docs/decisions/D5_BACKEND_FIREBASE.md`): the user moved the backend from Java Spring Boot + PostgreSQL to Firebase (Cloud Functions 2nd gen in TypeScript, Firestore, Secret Manager, Cloud Scheduler, Hosting rewrites). App contract unchanged; every backend rule mapped (two-level cache, Firestore lease for single-flight, HMAC-keyed Firestore rate-limit counters, document id = token hash, append-only migration scripts instead of Flyway, deny-all Firestore rules). App Check (Play Integrity) planned for v0.9; region still open. Backend phases 0–8 replace the backend parts of F3, B1 and M2.
 - `:spike` deleted (#87) after W1, as planned: S1–S8 code, DM Sans, prototype-tile extraction. Results stay in `docs/spikes/SPIKE_LOG.md`. S7 was not measured; it is redone later with the real weather worker (user decision).
 
 v0.1 exit criteria (PLAN_01) at close:
@@ -47,7 +48,7 @@ v0.1 exit criteria (PLAN_01) at close:
 
 Carried into v0.5 (open when v0.1 closed):
 - S5 billing sandbox (needs the Play account) and S7 staleness measurement (realme 4 h with battery saver off and on; Samsung; MIUI with Autostart).
-- Backend hosting (D2): needs a monthly budget and the main user region. Paid weather tier: needs a budget.
+- Backend hosting (D2): platform now Firebase (D5); still needs a monthly budget (Blaze plan, budget alerts) and the main user region. Paid weather tier: needs a budget.
 - Play Console account application (one-time registration fee: budget); needed for S5, billing and the 12-tester, 14-day closed test before release.
 - App-name trademark check (D4).
 - Texture and wallpaper photography (licence ledger rows pending).
@@ -75,14 +76,15 @@ Carried into v0.5 (open when v0.1 closed):
    - Faster CI (#41): `Scope` job skips the heavy jobs for draft PRs, docs-only changes and `dev → prod`; PRs now open as draft and run full CI once when marked ready.
    - F2 gaps closed (#43): CI also runs on push to `main` (not `dev`/`prod`); release signing placeholder reads the git-ignored `keystore.properties` (unsigned without it); hooks re-tested on `dev` and `prod` (commits blocked).
 4. Logging rule (#45): `docs/logging.md`, `POLICY_FILES.md` §12 and `AGENTS.md`. Every code change logs (every function, Timber). Timber is added by the first code task that logs, after approval. Production destination and on-device log file deferred to before go-live (#46).
-5. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later.
+5. F3: backend, built separately as a new Spring Boot project from scratch (health endpoint, error shape, Flyway, per-environment config); connected to the app later. Superseded by D5 (#89): the skeleton is a Firebase project (D5 Phase 1).
 6. F4: spikes S1–S8, each with a written result (`docs/spikes/SPIKE_LOG.md`). Plan: 5 items. Item 1 (#48): debug-only `:spike` module, Glance 1.2.0, Timber 5.0.1 with `DebugTree`, `:spike` skipped in coverage; S5 carried to v0.5 (no Play account). Item 2 (#50): S6 pass (native cloth bake matches the prototype, mean difference 2.4/255); S2 pass on size and errors, fail on the 100 ms bake budget (105–282 ms per 4x2 widget on the Xiaomi), fallback: bitmap cache; MIUI launcher placement test still open. Item 3 (#54): S1 and S3 pass on a realme (Android 16) launcher and app-hosted: baked dial and hands on `AnalogClock`, `TextClock` in bundled DM Sans (OFL); widgets added by `requestPinAppWidget`; bake runs on the main thread (fix: bake off-thread and cache); MIUI not tested. Item 4 (#56): S4 partial on realme (Android 16): pin and success callback work, but the launcher does not start `ConfigureActivity` for pinned widgets; fallback: claim the pending placement in the pin success callback (device confirmation still open); Samsung and MIUI launchers open. S8 pass on realme: edge-to-edge insets and `BackHandler` routing; predictive animation not checked. Item 5 (#58): S7 code done (15-min worker with network constraint, runs recorded to a file, gap stats), measurement open (realme 4 h with battery saver off and on; Samsung; MIUI with Autostart); S4 callback claim still not confirmed on device. F4 open items: S7 measurement, S4 on Samsung and MIUI, S4 callback claim on device, MIUI checks for S1, S2, S3.
 7. v0.1 close-out. Decisions document (#60): `docs/decisions/V0.1_DECISIONS.md` (D1 weather provider: WeatherAPI.com decided, paid tier waits for a budget; D2 hosting deferred until a budget and user region are set; D3 hash-only token storage plus the Voided Purchases API decided; D4 package decided, app name needs a trademark check). Licence ledger started (#62): `docs/licences/LICENCE_LEDGER.md` (DM Sans verified; Fraunces, Jost, Nunito and DM Mono licences checked in `google/fonts`, files not added; launcher icon is a template placeholder; prototype tiles not releasable; `docs/knowledge/Photos/` excluded; textures and wallpapers pending photography). Next: S7 measurement or carry-over, Play account status.
 8. Texture and wallpaper photography (user); Play account application (user).
 9. Optional: GitHub branch protection rulesets for `main`, `dev`, `prod` (GIT_WORKFLOW §7).
 
 ## Open decisions
-- Backend hosting (D2, deferred until a budget is set): `docs/decisions/V0.1_DECISIONS.md`.
+- Backend region and budget (D2; platform decided as Firebase in D5): `docs/decisions/V0.1_DECISIONS.md`, `docs/decisions/D5_BACKEND_FIREBASE.md` §7.
+- App Check Android dependencies (Firebase SDK, Play Integrity) need approval before D5 Phase 6 (v0.9).
 - App name: trademark check (D4).
 - [Source needed] data from the original 02–06: preset hex values, accent table, stitch path functions, stretch definition names, wave split, Pro gate list.
 - Play closed-test requirement for the account type [Verify].

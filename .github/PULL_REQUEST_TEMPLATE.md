@@ -29,7 +29,7 @@ Closes #
 ### Quality
 - [ ] `./gradlew detekt ktlintCheck lintDebug` passes locally
 - [ ] "CI Gate" and "Rules Gate" are green
-- [ ] `backend-api-review` / `java-code-review` run (backend changes); findings listed below
+- [ ] `backend-api-review` / `functions-code-review` run (backend changes, in `fabric-backend`); findings listed below
 
 ### Security and privacy
 - [ ] No secrets, keystores, `local.properties`, `.env` or service-account JSON

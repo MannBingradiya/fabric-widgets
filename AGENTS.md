@@ -7,7 +7,7 @@
 Never invent files, APIs, versions, package names, permissions, fields, credentials or requirements. If something is missing, unclear or contradictory, say so and ask. Label guesses **[Assumption]** and unchecked facts **[Verify]**. If it is not in the docs or code, say "not found".
 
 ## Goal
-A native Android app (Kotlin, Compose, Glance) with realistic Linen and Denim woven-fabric home-screen widgets in Light and Dark. Free tier plus a one-time Pro unlock. Local-first, no accounts. A thin Spring Boot backend handles weather and purchase verification only.
+A native Android app (Kotlin, Compose, Glance) with realistic Linen and Denim woven-fabric home-screen widgets in Light and Dark. Free tier plus a one-time Pro unlock. Local-first, no accounts. A thin Firebase backend (Cloud Functions in TypeScript, Firestore; decision D5) handles weather and purchase verification only.
 
 ## Ground rules
 The full policy is in `POLICY_FILES.md` and applies to every prompt:
@@ -17,12 +17,12 @@ The full policy is in `POLICY_FILES.md` and applies to every prompt:
 Summary: no hallucination; never resolve a conflict silently; plan before you change anything; build the minimum; review before commit; unit tests for every code change, passing, before commit; logs in every code change; ask before installing anything missing; no dates; only the allowed permissions; never edit `docs/knowledge/`.
 
 ## Project context
-- Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (Spring Boot) will be built separately, from scratch, and connected to the app later through `core-network`. It does not exist yet.
+- Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (GitHub `MannBingradiya/fabric-backend`, private; Firebase: Cloud Functions 2nd gen in TypeScript, Firestore; `docs/decisions/D5_BACKEND_FIREBASE.md`) is built in its own repo and chat, and connected to the app later through `core-network`. No backend code in this repo.
 - 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); `:app`, `core-data`, `core-fabric` and `widgets` have code. The debug-only F4 `:spike` sandbox was deleted after W1 (#87); its results are in `docs/spikes/SPIKE_LOG.md`.
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
 - Dev style: issue-based, small PRs; Claude Code writes boilerplate; humans review Fabric Engine maths and billing line by line.
-- Team of 3: Dev A (Android) owns `core-fabric`, widgets and Glance reviews; Devs B and C (Java/Spring) own the backend, then `core-data`, `core-network`, workers and billing. Claude Code Pro.
+- Team of 3: Dev A (Android) owns `core-fabric`, widgets and Glance reviews; Devs B and C (Java background; the backend is TypeScript on Firebase, D5) own the backend, then `core-data`, `core-network`, workers and billing. Claude Code Pro.
 
 ## Tools and versions
 Rule: use the version that is installed. The "Target" column is the spec value, and is used only when installing something new. Add a row for every new tool or dependency.
@@ -56,11 +56,8 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | JaCoCo (AGP built-in `enableUnitTestCoverage`) | via AGP 9.3.3 | | F2 CI (#17); thresholds in `config/coverage.properties`, checked by `scripts/coverage_verify.py` |
 | diff-cover (Python, CI only) | 12.0.0 | | F2 CI (#17); new-code coverage; installed by pip in CI |
 | gitleaks-action | v3.0.0 (SHA-pinned) | | F2 CI (#17); secret scan; no licence key for a personal-account repo |
-| Spring Boot | backend not created | 4.2.0 | |
-| Java (backend) | 21.0.11 installed | 25 | Decided: use the installed Java 21; Java 25 not installed |
-| PostgreSQL | not set up (backend starts fresh) | 18.7 | Docker image `postgres:18.7` exists on Docker Hub; local dev only |
-| Flyway | not added | managed by Spring Boot | |
-| Docker | not installed | 29.9.3 | Backend and local DB only; the user installs it later (needs admin rights) |
+| Backend stack | lives in `fabric-backend` | | Firebase (D5): Cloud Functions 2nd gen, TypeScript, Node.js 22, Firestore, Emulator Suite; its tools are recorded in that repo's `AGENTS.md`. Replaces Spring Boot, backend Java, PostgreSQL and Flyway |
+| Docker | 29.10.2 installed | | Not used by this repo, and not needed by the Firebase backend |
 | git | 2.56.1 | | Decided: keep the installed version |
 | GitHub CLI (`gh`) | 2.106.1 | | Installed for issue/PR workflow (user scope, official zip) |
 | Python | 3.11.7 (user scope); Pillow 11.1.0; NumPy 2.4.6 | 3 + Pillow/NumPy | Texture pipeline; NumPy unused so far (the F4 `s6_compare.py` user of Pillow was deleted with `:spike`, #87) |
@@ -87,7 +84,7 @@ GitHub branch protection is not enabled: it needs GitHub Pro for a private repo.
 - PRs open as draft; push freely while draft, then run local checks and `gh pr ready N` for one full CI run. Heavy CI is skipped for draft, docs-only and `dev → prod` PRs (`scripts/ci_scope.py`).
 
 ## Docker scope
-Docker is for the backend and local PostgreSQL only (in the backend repo, once it exists). Never use it for Android builds.
+Docker is not used by this repo. Never use it for Android builds. The Firebase backend uses the Firebase Emulator Suite instead (D5).
 
 ## Documentation index (read before answering)
 | Topic | File |
@@ -98,8 +95,8 @@ Docker is for the backend and local PostgreSQL only (in the backend repo, once i
 | Fabric Engine, contrast, textures | `docs/knowledge/02_FABRIC_ENGINE_SPEC.md` |
 | Widget definitions, registry, Free/Pro | `docs/knowledge/03_WIDGET_CATALOGUE.md` |
 | Screens and flows | `docs/knowledge/04_SCREENS_AND_FLOWS.md` |
-| Backend, weather, billing | `docs/knowledge/05_BACKEND_AND_BILLING.md` |
-| Room, DataStore, backend DB | `docs/knowledge/DATABASE_DESIGN.md` |
+| Backend, weather, billing | `docs/knowledge/05_BACKEND_AND_BILLING.md`; platform, data model and backend phases: `docs/decisions/D5_BACKEND_FIREBASE.md` (wins over the knowledge base on stack, database and hosting) |
+| Room, DataStore | `docs/knowledge/DATABASE_DESIGN.md` (backend data: Firestore, D5 §5.6) |
 | Versions, effort, spikes | `docs/knowledge/06_DELIVERY_PLAN.md`, `docs/knowledge/PLAN/PLAN_00` to `PLAN_06` |
 | Git and commits | `docs/knowledge/Git/GIT_WORKFLOW.md`, `CONTRIBUTING.md` |
 | Visual design | `docs/design/STYLE_GUIDE.md` |
@@ -119,8 +116,8 @@ Whenever requirements or features change, update `docs/features/<name>.md`, its 
 - No doc or skill for a feature that is not built yet.
 
 ## Skills (`.agents/skills/`, linked as `.claude/skills`)
-- `backend-api-review` — review diffs that touch backend endpoints, DTOs or error shapes.
-- `java-code-review` — review other Java changes.
+- `backend-api-review` — review `fabric-backend` diffs that touch the HTTP API (handlers, request/response types, error shape, rate limiting, App Check).
+- `functions-code-review` — review other `fabric-backend` TypeScript changes (Firestore transactions, scheduled jobs, migrations, config).
 - `new-widget` — the checklist for adding a widget definition end to end.
 - `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`, `feature-logging`.
 
