@@ -34,7 +34,7 @@ Create ONE commit following docs/knowledge/Git/GIT_WORKFLOW.md. Do exactly these
 - Any code change (task, feature, functionality, fix): unit tests covering it must be in the same commit (`POLICY_FILES.md` §11). If they are missing, STOP and say what is missing. Docs-only or config-only changes are exempt; say so in the report.
 - Any Kotlin code change: logs must follow `docs/logging.md` (`POLICY_FILES.md` §12): every new or changed function logs, failures log `w`/`e` with the exception, no empty catch, no direct `android.util.Log`, no coordinates, city, tokens, install id or personal data in log text. If missing or violated, STOP and say where.
 - New or changed texture, font or wallpaper asset: the licence ledger must be updated in the same commit.
-- Backend (Spring Boot repo): run the backend unit tests with the repo's wrapper if it exists. Flyway migration changed: check the new migration file is added and no old migration file was edited.
+- Backend (`fabric-backend`, Firebase, D5): run the backend lint, unit and emulator tests with that repo's scripts if they exist. Migration scripts (`functions/src/migrations/`) changed: check the new script is added and no old script was edited, renamed or deleted; `firestore.rules` stays deny-all.
 - Any added document containing a date, deadline or target date for the project: flag it (project rule: versions and effort only).
 - Kotlin or Gradle files changed: run `./gradlew detekt ktlintCheck` (the CI "Quality" job) and report the result. If it fails, do not commit; `./gradlew ktlintFormat` may fix style findings.
 

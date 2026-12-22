@@ -50,4 +50,6 @@ Decided by the user: not built now, tracked in #46.
 1. Production destination for release-build `w`/`e` logs and crashes. Options: Firebase Crashlytics, Sentry, Play Console vitals only. A third-party service changes the Play Data safety form and the privacy policy and needs explicit approval (`POLICY_FILES.md` §10.5); its merged-manifest permissions must be checked against §7. PLAN_03 R1 lists crash reporting for the closed test, so decide by then at the latest **[Assumption]**.
 2. On-device rolling log file in app-private storage, plus a "Share diagnostics" item in Settings (approved in principle; not yet in `04_SCREENS_AND_FLOWS.md`).
 3. R8 mapping upload for readable stack traces, if the chosen tool needs it.
-4. Backend (`fabric-backend`, not created): structured logs without personal data (05 §6); destination depends on the hosting choice, which is open.
+4. Backend (`fabric-backend`, Firebase, D5): structured logs without personal data (05 §6) through the `firebase-functions` logger to Cloud Logging; rules in that repo's `docs/logging.md`.
+
+Note for item 1: with the backend on Firebase (D5), Crashlytics would reuse the same Firebase project. It still needs explicit approval and a Data safety update.

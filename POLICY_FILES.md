@@ -24,7 +24,7 @@ Never resolve a conflict silently. Show both sides, the impact and a recommendat
 
 ## 5. Review before commit
 - Diffs that touch the backend API: run the `backend-api-review` skill.
-- Other Java changes: run the `java-code-review` skill.
+- Other backend TypeScript changes: run the `functions-code-review` skill.
 - Surface findings. Do not fix them silently.
 - Commit with `/commit` (rules in `docs/knowledge/Git/GIT_WORKFLOW.md`).
 - Merge a PR into `main` only after the user says "merge #N" for it. Promote `main` → `dev` → `prod` only on explicit instruction.
