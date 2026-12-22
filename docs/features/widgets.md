@@ -83,6 +83,23 @@ Logcat was recorded to a file. The recording stopped by itself partway, so later
 - Light turns the preview light (user only; not in the log).
 - A swipe from recents made realme remove the app process (`remove task`); the widgets then redrew in a new process.
 
+## Device check (v0.5 exit, #95, realme RMX3997, Android 16)
+Logcat was recorded to files and the database was copied (`run-as`) before and after the phone restart; items seen only on screen are marked (user).
+- **Bake time** (FabricEngine timing log, debug build):
+  - widget cloth 292×292 px (2x2): 29 bakes, 21.5–244.6 ms, median 43.1 ms; ten pins in a row baked in 21.5–28.2 ms;
+  - preview 360×360 px with free memory: 30 bakes, median 42.1 ms, max 157.6 ms (first bake of the process);
+  - preview 360×360 px while realme reported heavy memory pressure (`OsenseKillAction`, 0 MB available): 12 bakes, median 140.0 ms, max 433.8 ms;
+  - wide sizes: 460×348 px 107.9–127.4 ms, 624×348 px 176.4–236.3 ms, both measured while other sizes baked in parallel (next item).
+- **Resize bakes every size the launcher lists.** With `SizeMode.Exact`, one resize on this launcher produced 11 sizes per widget (widths 296, 460, 624 px × heights 348–1068 px), all baked in parallel: 32 bakes, 107.9–479.0 ms, median 211.2 ms. This misses the 100 ms budget; fix tracked in #96.
+- **Two instances with different fabrics:** widget 10 Midnight, System appearance, Blanket; widget 11 Ivory, Light, Blanket (both claimed in the pin callback; ten more widgets, 12–21, were placed in the same session).
+- **App restart** (`am force-stop`): both widgets kept their cloth (user); the system still held their views.
+- **Phone restart** (`adb reboot`):
+  - the database before and after: same instances and identical `widget_config` rows (fabric JSON unchanged) for every widget still placed;
+  - after boot the system started the app for an update; that process wrote no log line and was killed as empty after 31 s, and the system then held views for only 4 of 12 widgets; the launcher still showed cloth on all of them (user), likely its own copy;
+  - on the next update every remaining widget redrew from its stored config (`provideGlance … claimed=true` for ids 10–18).
+- **Removal:** this time the realme launcher released removed ids and cleanup ran: ids 7, 8, 9 before the restart and 19, 20, 21 after it (`widgets deleted: 1 ids`, rows gone). See #81 for the earlier opposite result.
+- The debug screen pinned a different stitch than the user intended twice (Blanket instead of Running); the log does not show the chip state at the tap, so a mis-tap and a screen bug cannot be told apart yet.
+
 ## Lifecycle (01 §5 Cleanup, DATABASE_DESIGN §3.5)
 - `GlanceAppWidgetReceiver` calls `goAsync()` itself, and its docs say an override must not call it again. So the receiver queues a one-time `WidgetLifecycleWorker` (WorkManager) and then calls `super`. This replaces DATABASE_DESIGN's "goAsync and a coroutine"; a worker also survives the process being killed. Glance does the same on some OEMs.
 - **Delete:**
@@ -122,7 +139,8 @@ Logcat was recorded to a file. The recording stopped by itself partway, so later
 - Glance UI (`ui/`) is excluded from coverage (approved rule `*/ui/*`); it is checked on a device.
 
 ## Known limits
-- realme: removed widgets are not released, and WorkManager is blocked after a swipe (#81).
+- realme: removed widgets were not released in P1b, but were released in the v0.5 exit check; WorkManager is blocked after a swipe (#81).
+- A resize bakes every size the launcher lists (`SizeMode.Exact`), up to 11 in parallel at 108–479 ms each (#96).
 - The quick-pick has only the free presets; Pro presets come with the entitlement work. There is no reconfigure entry yet.
 - One dial only (prototype dial 0, slim hands); the prototype's other dials and bold hands are not built. No text on the cloth yet.
 - Not checked on a device: quick-pick, restore, and launchers other than the realme.
