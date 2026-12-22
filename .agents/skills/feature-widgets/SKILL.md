@@ -25,7 +25,8 @@ Source of truth: `docs/features/widgets.md`. Read it before changing anything he
 - Read dependencies in Glance code, receivers and workers with `WidgetEntryPoint.get(context)`. Tests set `WidgetEntryPoint.override`.
 
 ## Rules
-- Never assume the launcher starts `ConfigureActivity` or sends `onDeleted` (realme: neither, S4 and #81). The callback claim is the primary path.
+- Never assume the launcher starts `ConfigureActivity` or sends `onDeleted` (realme: no `ConfigureActivity` (S4); `onDeleted` missing in P1b but delivered in the v0.5 exit check, #81). The callback claim is the primary path.
+- `SizeMode.Exact` bakes every size the launcher lists on a resize (11 in parallel on the realme, #96).
 - Never call `goAsync()` in a `GlanceAppWidgetReceiver` override: queue `WidgetLifecycleWorker` and call `super`.
 - Keep logic out of `ui/`: it is excluded from coverage, so anything testable goes in `render/`, `fabric/` or `lifecycle/`.
 - Delete files only inside the app's `files`/`cache` folders (`WidgetLifecycle` checks).
