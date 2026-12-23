@@ -71,7 +71,14 @@ class PinRequester @Inject constructor(
             null,
             callback
         )
-        Timber.i("pin requested: pending id=%d accepted=%s", id, accepted)
+        Timber.i(
+            "pin requested: pending id=%d accepted=%s choice %s %s %s",
+            id,
+            accepted,
+            choice.preset,
+            choice.appearance,
+            choice.stitch
+        )
         return if (accepted) PinResult.REQUESTED else PinResult.REFUSED
     }
 
