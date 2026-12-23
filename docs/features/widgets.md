@@ -101,7 +101,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   - after boot the system started the app for an update; that process wrote no log line and was killed as empty after 31 s, and the system then held views for only 4 of 12 widgets; the launcher still showed cloth on all of them (user), likely its own copy;
   - on the next update every remaining widget redrew from its stored config (`provideGlance … claimed=true` for ids 10–18).
 - **Removal:** this time the realme launcher released removed ids and cleanup ran: ids 7, 8, 9 before the restart and 19, 20, 21 after it (`widgets deleted: 1 ids`, rows gone). See #81 for the earlier opposite result.
-- The debug screen pinned a different stitch than the user intended twice (Blanket instead of Running); the log does not show the chip state at the tap, so a mis-tap and a screen bug cannot be told apart yet.
+- The debug screen pinned a different stitch than the user intended twice (Blanket instead of Running). Re-check (#99): 4 of 4 pins matched the last previewed stitch, and in both cases a chip was changed again before the tap (Running was never previewed for Ivory before its pin). So a mis-tap, not a bug; the `pin requested` log line now names the pinned preset, appearance and stitch.
 
 ## Lifecycle (01 §5 Cleanup, DATABASE_DESIGN §3.5)
 - `GlanceAppWidgetReceiver` calls `goAsync()` itself, and its docs say an override must not call it again. So the receiver queues a one-time `WidgetLifecycleWorker` (WorkManager) and then calls `super`. This replaces DATABASE_DESIGN's "goAsync and a coroutine"; a worker also survives the process being killed. Glance does the same on some OEMs.
