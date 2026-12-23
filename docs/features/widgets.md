@@ -40,7 +40,7 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
    - Glance draws one copy per size in the launcher's `OPTION_APPWIDGET_SIZES` (`SizeMode.Exact`). Only the main size is baked (#96): the portrait size (minimum width × maximum height from the launcher's options), matched to the closest listed size within 0.5 dp. With no list, the portrait size itself; with neither a list nor min and max sizes, every drawn size is baked (Glance then draws one). The rule works in dp, so it is the same on every screen size and density.
    - Other sizes keep the placeholder, and their clock uses the plain resolved colours (`ColorResolver.resolve`) instead of the colours guarded against a bake.
    - Then the clock bitmaps are drawn on `Dispatchers.Default`, with the ink and accent from `BakeResult.colors` (guarded against the baked pixels, #76), and the `AnalogClock` appears.
-   - `setIcon` sets `setDial`, `setHourHand` and `setMinuteHand` (API 31+). The system turns the hands, so the time stays right with no update work (also when WorkManager is blocked, #81).
+   - `setIcon` sets `setDial`, `setHourHand` and `setMinuteHand` (API 31+). The system turns the hands, so the time stays right with no update work (also if WorkManager is blocked, as seen once in P1b, #81).
    - No second hand (01 §5: no seconds in widgets).
 5. A widget that is not claimed shows the fallback cloth and the note "Not set up yet. Tap to choose a fabric." A tap opens `ConfigureActivity` with its id.
 
@@ -101,6 +101,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   - after boot the system started the app for an update; that process wrote no log line and was killed as empty after 31 s, and the system then held views for only 4 of 12 widgets; the launcher still showed cloth on all of them (user), likely its own copy;
   - on the next update every remaining widget redrew from its stored config (`provideGlance … claimed=true` for ids 10–18).
 - **Removal:** this time the realme launcher released removed ids and cleanup ran: ids 7, 8, 9 before the restart and 19, 20, 21 after it (`widgets deleted: 1 ids`, rows gone). See #81 for the earlier opposite result.
+- **Swipe check (#81):** after a swipe from recents (`remove task`), the system started the app again for a widget update 14 s later; WorkManager ran Glance's `SessionWorker` (`onStartJob`) with no `prevent start … SystemJobService`. Removing a widget while the app was closed delivered `APPWIDGET_DELETED`, and `WidgetLifecycleWorker` deleted the row and 6 cached bakes in 0.2 s (`SUCCESS`). Default battery settings (no exemption). The P1b blocking did not repeat.
 - The debug screen pinned a different stitch than the user intended twice (Blanket instead of Running). Re-check (#99): 4 of 4 pins matched the last previewed stitch, and in both cases a chip was changed again before the tap (Running was never previewed for Ivory before its pin). So a mis-tap, not a bug; the `pin requested` log line now names the pinned preset, appearance and stitch.
 
 ## Lifecycle (01 §5 Cleanup, DATABASE_DESIGN §3.5)
@@ -143,7 +144,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - Glance UI (`ui/`) is excluded from coverage (approved rule `*/ui/*`); it is checked on a device.
 
 ## Known limits
-- realme: removed widgets were not released in P1b, but were released in the v0.5 exit check; WorkManager is blocked after a swipe (#81).
+- realme: in P1b removed widgets were not released and WorkManager was blocked after a swipe; in the v0.5 checks both worked (#81). Watch for a repeat on other realme UI versions.
 - A resize used to bake every size the launcher lists (up to 11 in parallel at 108–479 ms each); now only the main size is baked (#96). Not yet checked on a device: whether the realme's min and max sizes point at the size it shows. If not, a resized widget shows the plain fallback cloth until the next bake of that size.
 - The quick-pick has only the free presets; Pro presets come with the entitlement work. There is no reconfigure entry yet.
 - One dial only (prototype dial 0, slim hands); the prototype's other dials and bold hands are not built. No text on the cloth yet.
