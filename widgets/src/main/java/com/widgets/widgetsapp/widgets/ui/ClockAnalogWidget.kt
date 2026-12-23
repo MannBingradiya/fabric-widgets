@@ -48,6 +48,7 @@ import com.widgets.widgetsapp.widgets.clock.ClockBitmaps
 import com.widgets.widgetsapp.widgets.clock.ClockGeometry
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
 import com.widgets.widgetsapp.widgets.render.MainSize
+import com.widgets.widgetsapp.widgets.render.SettledBake
 import com.widgets.widgetsapp.widgets.render.WidgetState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -60,7 +61,8 @@ import timber.log.Timber
  * colours guarded against the baked pixels (`BakeResult.colors`). No second hand (01 §5). A
  * widget without an instance row shows the fallback cloth and a set-up note; a tap opens set-up.
  * Glance draws one copy per launcher size; only the main size ([MainSize], #96) is baked, the
- * others show the cached bake or the fallback, with the clock in the plain resolved colours.
+ * others show the cached bake or the fallback, with the clock in the plain resolved colours. A
+ * size that is not cached waits for the size to settle first ([SettledBake], #102).
  */
 class ClockAnalogWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -91,7 +93,8 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
     if (state.claimed) {
         LaunchedEffect(spec, bakeHere) {
             val colors = if (bakeHere) {
-                val result = renderer.bake(spec)
+                val cached = renderer.cached(spec) != null
+                val result = SettledBake.run(cached) { renderer.bake(spec) }
                 bitmap = result.bitmap
                 result.colors
             } else {

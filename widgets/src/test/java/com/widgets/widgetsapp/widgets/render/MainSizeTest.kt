@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class MainSizeTest {
-    /** The 11 sizes the realme launcher sent after a resize (#96), in dp at density 2. */
+    /** 11 sizes in one list (the cell sizes the realme launcher steps through, #96, #102). */
     private val realme = listOf(
         Box(230f, 174f), Box(148f, 264f), Box(230f, 264f), Box(148f, 354f), Box(148f, 444f),
         Box(148f, 534f), Box(230f, 354f), Box(230f, 444f), Box(312f, 174f), Box(230f, 534f),

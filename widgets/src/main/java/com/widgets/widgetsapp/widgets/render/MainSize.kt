@@ -5,13 +5,14 @@ import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
 import kotlin.math.abs
+import timber.log.Timber
 
 /**
  * The one widget size that gets a full cloth bake (#96).
  *
  * With `SizeMode.Exact`, Glance draws the widget once for every size in the launcher's
- * `OPTION_APPWIDGET_SIZES`. Some launchers list many sizes (the realme launcher sent 11 after a
- * resize), and baking each one took 108–479 ms. The app cannot know which listed size is on
+ * `OPTION_APPWIDGET_SIZES`. A launcher may list several sizes (portrait and landscape, or more),
+ * and baking each one costs 100 ms or more. The app cannot know which listed size is on
  * screen, so it follows the Android convention: the portrait size is the minimum width and the
  * maximum height the launcher reports. The listed size closest to that is the main size; every
  * other size shows the cached bake or the never-blank fallback cloth.
@@ -42,11 +43,21 @@ object MainSize {
     }
 
     /** Reads the launcher's options bundle (Glance's `LocalAppWidgetOptions`). */
-    fun fromOptions(options: Bundle): Box? = pick(
-        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0),
-        options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0),
-        sizesOf(options).map { Box(it.width, it.height) }
-    )
+    fun fromOptions(options: Bundle): Box? {
+        val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val maxHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        val sizes = sizesOf(options).map { Box(it.width, it.height) }
+        val main = pick(minWidth, maxHeight, sizes)
+        Timber.v(
+            "main size %s from min width %d, max height %d, %d listed sizes %s",
+            main,
+            minWidth,
+            maxHeight,
+            sizes.size,
+            sizes
+        )
+        return main
+    }
 
     /** True when [size] should be baked: it is the main size, or there is no main size. */
     fun isMain(size: Box, main: Box?): Boolean {
