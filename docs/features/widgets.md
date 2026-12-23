@@ -155,5 +155,6 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - A new or resized widget shows the cached or fallback cloth for 500 ms before its bake (#102). A resize also starts with a size burst (15 steps in 1.3 s on the realme); when one step holds longer than 500 ms, that size is baked once and thrown away (624×1068, 542.8 ms in the resize check).
 - The quick-pick has only the free presets; Pro presets come with the entitlement work. There is no reconfigure entry yet.
 - One dial only (prototype dial 0, slim hands); the prototype's other dials and bold hands are not built. No text on the cloth yet.
-- Not checked on a device: quick-pick, restore, and launchers other than the realme.
+- Rotation (#113): the realme launcher keeps the home screen in portrait. With auto-rotate on, the screen turned only while the app was in front; when the launcher came to the front it forced portrait (`SCREEN_ORIENTATION_NOSENSOR`), and no landscape size reached any widget. In the same session a resize to 230×264 dp baked 460×528 px in 180 ms (one 624×1068 bake of 541 ms wasted by the resize burst), and removing the 3 widgets cleaned up each one.
+- Not checked on a device: quick-pick, restore, the landscape size (needs a launcher that rotates: Samsung with home screen rotation on, or a Pixel), and launchers other than the realme.
 - `liveIds` covers `ClockAnalogProvider` only; each new provider must be added there.
