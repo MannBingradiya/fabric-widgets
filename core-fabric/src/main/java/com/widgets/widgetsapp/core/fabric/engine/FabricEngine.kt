@@ -22,26 +22,37 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
     private val stitches = StitchPainter()
 
     /** Bakes [spec]. Throws [IllegalArgumentException] for a size or density of 0 or less. */
-    fun bake(spec: FabricSpec): Bitmap {
+    fun bake(spec: FabricSpec): Bitmap = bakeTimed(spec).bitmap
+
+    /**
+     * [bake] with the time of each phase (#108), in layer order. The single bake log line lists
+     * them; layer code itself never logs.
+     */
+    fun bakeTimed(spec: FabricSpec): TimedBake {
         require(spec.widthPx > 0 && spec.heightPx > 0 && spec.density > 0f) {
             "bad bake size ${spec.widthPx}x${spec.heightPx} @${spec.density}"
         }
-        val start = System.nanoTime()
+        val timer = PhaseTimer()
         val s = spec.normalized()
         val resolved = ColorResolver.resolve(s.colors)
         val patch = patchOf(s)
         val bitmap = Bitmap.createBitmap(s.widthPx, s.heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.scale(s.density, s.density)
+        timer.mark("bitmap")
         if (s.shadow) layers.shadow(canvas, patch, s.density)
+        timer.mark("shadow")
         canvas.save()
         canvas.clipPath(patch.toPath())
-        val textured = cloth(canvas, s, resolved, patch)
+        val textured = cloth(canvas, s, resolved, patch, timer)
         layers.edges(canvas, patch)
+        timer.mark("edges")
         if (s.drawsStitches) stitches.draw(canvas, patch, s.stitch, resolved.thread, s.density)
         canvas.restore()
+        timer.mark("stitches")
+        val result = TimedBake(bitmap, timer.phases, textured)
         Timber.d(
-            "bake %s %s %dx%d @%.2f %s %s: %d texture layers, %.1f ms",
+            "bake %s %s %dx%d @%.2f %s %s: %d texture layers, %.1f ms (%s)",
             s.colors.preset.key,
             s.colors.appearance,
             s.widthPx,
@@ -50,9 +61,10 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
             s.shape,
             s.stitch,
             textured,
-            (System.nanoTime() - start) / NANOS_PER_MS
+            result.totalMs,
+            result.phaseText()
         )
-        return bitmap
+        return result
     }
 
     /**
@@ -134,25 +146,30 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
         canvas: Canvas,
         s: FabricSpec,
         resolved: ResolvedColors,
-        patch: PatchRect
+        patch: PatchRect,
+        timer: PhaseTimer
     ): Int {
         layers.base(canvas, patch, resolved.base, s.backgroundOpacity)
+        timer.mark("base")
         layers.softLight(canvas, patch)
         layers.softShade(canvas, patch)
+        timer.mark("light")
         val offset = PatchGeometry.instanceOffset(s.instanceId)
         val scale = s.weaveScale * s.zoom
         val dark = s.colors.appearance == Appearance.DARK
         val intensity = s.textureIntensity * if (dark) FabricParams.DARK_TEXTURE_FACTOR else 1f
         var drawn = 0
         if (layers.fold(canvas, patch, offset)) drawn++
+        timer.mark("fold")
         if (layers.warp(canvas, patch, scale, offset)) drawn++
+        timer.mark("warp")
         val weave = ClothLayers.WeaveLayer(scale, intensity)
         if (layers.weave(canvas, patch, TileNames.weave(s.colors.preset), weave, offset)) drawn += 2
+        timer.mark("weave")
         return drawn
     }
 
     private companion object {
-        const val NANOS_PER_MS = 1_000_000.0
         const val HEM_INSET_DP = 6.0
         const val HEM_WIDTH_DP = 1.2f
         const val MIN_FALLBACK_OPACITY = 0.35f

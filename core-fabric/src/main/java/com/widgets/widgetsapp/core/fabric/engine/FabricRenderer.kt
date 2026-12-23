@@ -119,11 +119,16 @@ class FabricRenderer(
 
     private fun bakeWithColors(spec: FabricSpec): Baked {
         val bitmap = engine.bake(spec)
+        val guardStart = System.nanoTime()
         val request = spec.normalized().colors
         val colors = ColorResolver.forBackground(
             request,
             ColorResolver.resolve(request),
             engine.textBackground(bitmap, spec)
+        )
+        Timber.v(
+            "colour guard on baked pixels %.1f ms",
+            (System.nanoTime() - guardStart) / NANOS_PER_MS
         )
         return Baked(bitmap, colors)
     }

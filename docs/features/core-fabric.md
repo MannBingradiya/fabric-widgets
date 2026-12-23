@@ -69,12 +69,21 @@ Fold: broad swells plus long, mostly diagonal ridges (integer-frequency waves, s
 - `fallback(spec)`: solid base in the shape with a one-line hem (1.2 dp, thread colour, 6 dp inset), never blank, even for size 0 or opacity 0 (shown at 0.35 at least). Does not throw.
 - `FabricRenderer(engine, maxBytes, dispatcher, maxParallel)`: `bake(spec)` suspends, runs on `Dispatchers.Default`, at most `maxParallel` bakes at once (default 2, a coroutine `Semaphore`, #106; on the realme 4 parallel start-up bakes took 268–304 ms each against 21–43 ms for one), re-checks the cache after waiting for a slot so the same spec is baked once, caches by `bakeKey` in an `LruCache` sized in bytes (default one eighth of the heap). A failed bake (`IllegalArgumentException`, `OutOfMemoryError`) logs `e`, returns the fallback with `fallback = true`, and is not cached. `cached(spec)`, `placeholder(spec)` (cached bake or fallback, for the first frame), `evict(instanceId)` (a removed widget's bakes), `clear()`.
 
-## Bake timing (E1, preliminary)
-realme RMX3997, Android 16, density 2, 4x2 (672 x 352 px), all layers with the prototype tiles (debug spike `S6BakeActivity --ez e1 true`, deleted with `:spike` in #87; the re-run uses the `FabricEngine` bake log lines from the widget and the debug preview instead). Measured while a video call ran on the phone, so CPU was shared; to be measured again.
-- Running stitch: Charcoal 79–110 ms, Indigo 88–102 ms, Ivory 179–217 ms (first bake of a process up to 570 ms, tile load and JIT).
-- Topstitch 108–192 ms, Blanket 92–186 ms.
-- Cache hit 1.6–8 ms (key building resolves colours).
-- The 100 ms budget (02 §9) is not met on every preset yet. Bakes run off the main thread and are cached, so a slow bake delays the first frame (the fallback shows) but cannot block the UI.
+## Bake timing (#108)
+`FabricEngine.bakeTimed` times each phase; the single bake log line ends with them (`bitmap, shadow, base, light, fold, warp, weave, edges, stitches`), and `FabricRenderer` logs the colour guard on baked pixels at verbose level. Debug-only benchmark: `adb shell am start -n com.widgets.widgetsapp/.bench.BakeBenchActivity` (in `app/src/debug`, not in release builds) bakes 2x2, 4x2, 3x3 and 4x5 sizes, Ivory and Indigo Dark with running stitch, 6 runs each (the first is a warm-up), one at a time, and logs `bench …` lines.
+
+realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, medians:
+
+| Size | Total | weave | warp | fold | light | shadow | stitches |
+|---|---|---|---|---|---|---|---|
+| 2x2, 292×292 | 22 ms | 5.8 | 3.0 | 2.9 | 2.2 | 2.5 | 3.5 |
+| 4x2, 624×292 | 42.6 ms | 12.7 | 6.8 | 6.6 | 5.0 | 4.7 | 5.3 |
+| 3x3, 460×528 | 58 ms | 17.7 | 9.6 | 9.3 | 7.0 | 6.7 | 6.4 |
+| 4x5, 624×1068 | 157 ms | 51.1 | 27.8 | 27.0 | 20.3 | 17.7 | 11.3 |
+
+- The 100 ms budget for a 4x2 (02 §9, PLAN_02) is met; only very large sizes (4x5) miss it. Cost grows with the pixel count; the weave layer is about a third of every bake, fold and warp together another third. Bitmap, base and edges stay near 1 ms.
+- Widget bakes measured in the widget process ran 3–5 times slower while the launcher was in front (460×528: 282.5 ms against 58 ms; 2x2: up to 203 ms), and matched the benchmark while the app was in front (2x2: 22–31 ms). Likely the realme runs background processes on slower cores; not proven. A bake runs off the main thread and the placeholder shows first, so this delays the cloth, not the UI.
+- Earlier E1 numbers (79–217 ms for a 4x2) were taken during a video call and are replaced by these.
 
 ## Golden tests (E4)
 - `FabricGoldenTest` bakes Ivory, Charcoal and Indigo × running, topstitch and blanket in Light, plus the three presets in Dark with running stitch. That makes 12 bakes at 624×304 px (4×2 at density 2, the S6 cell size), with the shipped tiles and a fixed instance id per case.
