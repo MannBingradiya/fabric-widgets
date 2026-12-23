@@ -7,6 +7,8 @@ import com.widgets.widgetsapp.core.fabric.color.ColorResolver
 import com.widgets.widgetsapp.core.fabric.color.ContrastRole
 import com.widgets.widgetsapp.core.fabric.color.FabricPresets
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,6 +16,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -161,5 +164,36 @@ class FabricRendererTest {
         assertTrue(ColorMath.contrast(behind, base) < 1.1)
         val tiny = spec.copy(widthPx = 40, heightPx = 40)
         assertEquals(base, engine.textBackground(engine.bake(tiny), tiny))
+    }
+
+    @Test
+    fun noMoreBakesAtOnceThanTheLimit() = runBlocking {
+        for (limit in listOf(1, 2)) {
+            val r = FabricRenderer(FabricEngine(), 32_000_000, Dispatchers.Default, limit)
+            (1..6).map { i -> async(Dispatchers.Default) { r.bake(spec.copy(instanceId = "p$i")) } }
+                .awaitAll()
+                .forEach { assertFalse(it.fromCache || it.fallback) }
+            assertTrue("peak ${r.peakParallel} > $limit", r.peakParallel in 1..limit)
+        }
+    }
+
+    @Test
+    fun sameSpecWaitingForASlotIsBakedOnce() = runBlocking {
+        val r = FabricRenderer(FabricEngine(), 32_000_000, Dispatchers.Default, 1)
+        val results = (1..4).map { async(Dispatchers.Default) { r.bake(spec) } }.awaitAll()
+        assertEquals(1, results.count { !it.fromCache })
+        assertTrue(results.all { it.bitmap === results.first().bitmap })
+    }
+
+    @Test
+    fun limitBelowOneIsRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            FabricRenderer(FabricEngine(), 1_000, Dispatchers.Unconfined, 0)
+        }
+    }
+
+    @Test
+    fun defaultLimitIsTwo() {
+        assertEquals(2, FabricRenderer.DEFAULT_MAX_PARALLEL)
     }
 }
