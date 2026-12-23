@@ -150,6 +150,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 
 ## Known limits
 - Bake time (PLAN_02 exit 4, met by user decision, #111): the engine bakes a 4x2 in 42.6 ms, but a 4x5 takes 157 ms, and bakes in the widget process ran 3–5 times slower while the launcher was in front (460×528: 282.5 ms). The placeholder shows first. Follow-up #110 (v0.9).
+- Removing all 8 widgets one by one on the realme ran `WidgetLifecycleWorker` with SUCCESS for each, then `ACTION_APPWIDGET_DISABLED` after the last.
 - realme: in P1b removed widgets were not released and WorkManager was blocked after a swipe; in the v0.5 checks both worked (#81). Watch for a repeat on other realme UI versions.
 - A new or resized widget shows the cached or fallback cloth for 500 ms before its bake (#102). A resize also starts with a size burst (15 steps in 1.3 s on the realme); when one step holds longer than 500 ms, that size is baked once and thrown away (624×1068, 542.8 ms in the resize check).
 - The quick-pick has only the free presets; Pro presets come with the entitlement work. There is no reconfigure entry yet.
