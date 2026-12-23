@@ -156,5 +156,5 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - The quick-pick has only the free presets; Pro presets come with the entitlement work. There is no reconfigure entry yet.
 - One dial only (prototype dial 0, slim hands); the prototype's other dials and bold hands are not built. No text on the cloth yet.
 - Rotation (#113): the realme launcher keeps the home screen in portrait. With auto-rotate on, the screen turned only while the app was in front; when the launcher came to the front it forced portrait (`SCREEN_ORIENTATION_NOSENSOR`), and no landscape size reached any widget. In the same session a resize to 230×264 dp baked 460×528 px in 180 ms (one 624×1068 bake of 541 ms wasted by the resize burst), and removing the 3 widgets cleaned up each one.
-- Not checked on a device: quick-pick, restore, the landscape size (needs a launcher that rotates: Samsung with home screen rotation on, or a Pixel), and launchers other than the realme.
+- Not checked on a device: quick-pick, restore, the landscape size (needs a launcher that rotates: Samsung with home screen rotation on, or a Pixel), and launchers other than the realme. Moved to v0.9 by user decision (#115); v0.5 exit 1 was accepted on the realme alone.
 - `liveIds` covers `ClockAnalogProvider` only; each new provider must be added there.
