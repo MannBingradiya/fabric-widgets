@@ -16,7 +16,7 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 - Final colours: `ColorResolver.resolve(ColorRequest(preset, appearance, shade, overrides, categoryAccent))`.
 - Show a hint when `ResolvedColors.hints` is not empty (a user colour misses its minimum).
 - Shade slider limit: use `ResolvedColors.shade`, the value after the per-preset clamp.
-- Show a widget: `renderer.placeholder(spec)` first, then `renderer.bake(spec)` (suspends, off the main thread, cached). `BakeResult.fallback` true means the bake failed; retry later. Draw text with `BakeResult.colors` (guarded against the baked pixels behind the text), not with `ColorResolver.resolve`.
+- Show a widget: `renderer.placeholder(spec)` first, then `renderer.bake(spec)` (suspends, off the main thread, cached, at most 2 bakes at once, #106). Keep one shared renderer (Hilt singleton) so the limit holds app-wide. `BakeResult.fallback` true means the bake failed; retry later. Draw text with `BakeResult.colors` (guarded against the baked pixels behind the text), not with `ColorResolver.resolve`.
 
 ## Rules
 - A preset change or a new preset must keep `ContrastGateTest` green at shade 0 and ±30. Never lower a minimum to pass it.
