@@ -27,4 +27,4 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 - `ColorMath`, `StitchGeometry` and layer code are hot paths: no logging there; the bake logs once.
 - Layer order is fixed (01 §6). Never return a blank bitmap: every failure path ends in `fallback`.
 - Tiles: change `scripts/tiles/manifest.json`, run `python scripts/tiles/build_tiles.py`, then `--check`; tiles must be seamless (the per-instance offset shows repeat edges); every tile needs a Verified ledger row.
-- Device timing: debug spike `S6BakeActivity --ez e1 true`, logs `E1 ` lines. Check the phone has no call or other app in front first.
+- Device timing: debug-only `adb shell am start -n com.widgets.widgetsapp/.bench.BakeBenchActivity`, logs `bench ` lines with phase times (#108); every bake log line also ends with its phases. Check the phone has no call or other app in front first.
