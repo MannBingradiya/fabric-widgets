@@ -1,15 +1,4 @@
 <resources>
     <string name="app_name">WidgetsApp</string>
     <string name="quick_pick_title">Choose a fabric</string>
-    <string name="debug_title">Clock widget (debug)</string>
-    <string name="debug_preview">Preview of the clock widget</string>
-    <string name="debug_material">Material</string>
-    <string name="debug_appearance">Appearance</string>
-    <string name="debug_preset">Preset</string>
-    <string name="debug_stitch">Stitch</string>
-    <string name="debug_pro">Pro</string>
-    <string name="debug_add">Add to home screen</string>
-    <string name="pin_requested">Confirm on the home screen to add the widget.</string>
-    <string name="pin_unsupported">This launcher cannot add widgets from apps. Add it from the widget list.</string>
-    <string name="pin_refused">The launcher did not accept the request.</string>
 </resources>
