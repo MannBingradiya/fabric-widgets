@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.core.data.settings.TemperatureUnit
 import com.widgets.widgetsapp.core.data.settings.ThemeMaterial
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
@@ -34,7 +35,7 @@ class SettingsRouteTest {
     @Test
     fun routeSavesChoicesAndShowsNotices() {
         rule.setContent {
-            SettingsTheme(repository.settings.value) {
+            SettingsTheme(AppSettings()) {
                 SettingsRoute(onLicences = {}, viewModel = viewModel)
             }
         }
