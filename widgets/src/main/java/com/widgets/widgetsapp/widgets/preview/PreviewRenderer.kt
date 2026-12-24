@@ -25,7 +25,7 @@ data class PreviewFrame(
 )
 
 /**
- * The debug screen's live preview: the `clock-an0` widget as one bitmap. It bakes the cloth like
+ * The Detail screen's live preview (`:feature`): the `clock-an0` widget as one bitmap. It bakes the cloth like
  * the widget does, then draws the same dial and hands at [LocalTime], in the colours guarded
  * against the baked pixels, so the preview matches the widget.
  */

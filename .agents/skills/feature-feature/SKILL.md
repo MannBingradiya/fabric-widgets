@@ -1,6 +1,6 @@
 ---
 name: feature-feature
-description: How the app screens in :feature and the design tokens in :core-design work (AppShell bottom navigation, Settings with its DataStore settings in :core-data, Licences list, SettingsTheme and the four Linen/Denim token sets). Use when adding or changing an app screen, a tab or route, a setting, a licence notice or a theme colour, or when a feature, core-design or settings test fails.
+description: How the app screens in :feature and the design tokens in :core-design work (AppShell bottom navigation, Settings with its DataStore settings in :core-data, Licences list, SettingsTheme and the four Linen/Denim token sets). Detail/Customise with its −/+ steppers and live preview. Use when adding or changing an app screen, a tab or route, a setting, a licence notice or a theme colour, or when a feature, core-design or settings test fails.
 ---
 
 # feature (app screens) and core-design (tokens)
@@ -10,13 +10,14 @@ Source of truth: `docs/features/feature.md`. Read it before changing anything he
 ## Key files
 - `core-design/src/main/java/com/widgets/widgetsapp/core/design/` — `AppTokens.kt` (four sets), `FabricAppTheme.kt`
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/settings/` — `AppSettings.kt`, `DataStoreSettingsRepository.kt`, `SettingsModule.kt`
-- `feature/src/main/java/com/widgets/widgetsapp/feature/` — `shell/`, `settings/`, `licences/`, `explore/`, `favourites/`, `theme/SettingsTheme.kt`
+- `feature/src/main/java/com/widgets/widgetsapp/feature/` — `shell/`, `detail/`, `settings/`, `licences/`, `explore/`, `favourites/`, `theme/SettingsTheme.kt`
 - `app/src/main/java/com/widgets/widgetsapp/MainActivity.kt` — hosts `AppShell` inside `SettingsTheme`
 
 ## Workflows
 - New tab or route: add it to `TopLevel` or `Routes`, add a `composable` in `AppShell`, pass the Scaffold padding to the screen.
 - New setting: add a field to `AppSettings`, a key and setter in `DataStoreSettingsRepository` (unknown values fall back to the default), a ViewModel action and a control; test the round trip.
 - New texture, font or library: add the ledger row and a `LicenceList` entry in the same PR.
+- New fabric control: add a `FabricKnob` with a step and the stored range (never a slider), a label, and a `CustomiseState` test at both limits.
 - Screens are stateless (`SettingsScreen(settings, notice, actions)`); the route connects the ViewModel. Test screens with `createAndroidComposeRule<ComponentActivity>()` on Robolectric, without Hilt.
 
 ## Rules

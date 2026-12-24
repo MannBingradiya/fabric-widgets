@@ -8,7 +8,7 @@ description: How the launcher widgets in :widgets work (Glance providers, clock-
 Source of truth: `docs/features/widgets.md`. Read it before changing anything here.
 
 ## Key files
-- `widgets/src/main/java/com/widgets/widgetsapp/widgets/clock/` — `ClockAnalog.kt` (ids), `ClockAnalogProvider.kt` (receiver), `ClockFace.kt`, `ClockBaker.kt`, `ClockGeometry.kt` (dial and hands); `preview/` (debug screen state and live preview)
+- `widgets/src/main/java/com/widgets/widgetsapp/widgets/clock/` — `ClockAnalog.kt` (ids), `ClockAnalogProvider.kt` (receiver), `ClockFace.kt`, `ClockBaker.kt`, `ClockGeometry.kt` (dial and hands); `preview/` (Detail screen screen state and live preview)
 - `widgets/src/main/java/com/widgets/widgetsapp/widgets/ui/ClockAnalogWidget.kt` — Glance UI (no logic here; excluded from coverage)
 - `render/WidgetState.kt`, `fabric/FabricChoice.kt`, `lifecycle/`, `di/WidgetsModule.kt`
 - `widgets/src/main/res/xml/clock_analog_info.xml`, `widgets/src/main/AndroidManifest.xml`

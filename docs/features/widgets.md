@@ -1,7 +1,7 @@
 # widgets: launcher widgets
 
 ## Purpose
-Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview.
+Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview, replaced by the Detail/Customise screen in `:feature` (U1b, #124).
 
 ## Module and key files
 Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
@@ -11,8 +11,7 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `clock/ClockBaker.kt`: draws the dial, hour hand and minute hand (with the accent centre cap) as square bitmaps for `AnalogClock`; small LRU cache per size and colours.
 - `clock/ClockGeometry.kt`: the clock square, centred on the patch, 12 dp inside its edge (clears the stitch line).
 - `res/layout/widget_clock_an0.xml`: the `AnalogClock` shown through Glance `AndroidRemoteViews`.
-- `preview/SliceSelection.kt`: what the debug screen has picked (material, preset of that material, appearance, stitch) and its `FabricChoice`.
-- `preview/PreviewRenderer.kt`: the live preview as one bitmap: the cloth baked like the widget, then the same dial and hands turned to the current time, in `BakeResult.colors`.
+- `preview/PreviewRenderer.kt`: the live preview as one bitmap (shown by the Detail screen in `:feature`, through `DetailBackend`): the cloth baked like the widget, then the same dial and hands turned to the current time, in `BakeResult.colors`.
 - `ui/ClockAnalogWidget.kt`: the `GlanceAppWidget` (`SizeMode.Exact`).
 - `render/WidgetState.kt`: what one widget shows (claimed or not, fabric choice, texture key) and its bake spec.
 - `render/MainSize.kt`: the one launcher size that gets a full bake (#96).
@@ -23,7 +22,7 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `di/WidgetsModule.kt`: one `FabricRenderer` per process (bundled tiles), the Glance `WidgetRefresher`, and `WidgetEntryPoint`.
 - `ui/GlanceRefresher.kt`: redraws one widget after its row changes.
 - `res/xml/clock_analog_info.xml`: 2×2, resizable, no periodic updates, `android:configure` = `ConfigureActivity`. There is no `configuration_optional`, so a widget added from the system picker gets the quick-pick, and no `reconfigurable`, so the launcher has no "change" entry yet.
-- In `:app`: `pin/ConfigureActivity.kt`, `ui/configure/QuickPickScreen.kt`, and `ui/debug/DebugScreen.kt` (the v0.5 debug screen, shown by `MainActivity`).
+- In `:app`: `pin/ConfigureActivity.kt`, `ui/configure/QuickPickScreen.kt`, and, in `:feature`, `detail/` (Detail/Customise, U1b #124; it replaced the v0.5 debug screen and `SliceSelection`).
 
 ## Debug screen (W1b, PLAN_02 "Minimal UI for the slice")
 - Chips for material (Linen, Denim), appearance (Light, Dark, System; user decision), preset and stitch (Running, Topstitch, Blanket, None).
@@ -122,7 +121,6 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 
 ## Tests
 `./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 56 tests):
-- `SliceSelectionTest`: defaults, all presets of the material (Pro included), changing material picks its first preset, presets of the other material or unknown keys are ignored, appearance and stitch reach the choice.
 - `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.
 - `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
 - `ClockBakerTest` (native graphics): size and density, ink ticks with a clear centre, hands at 12, accent cap on the minute hand, cache, size check, opacity.
