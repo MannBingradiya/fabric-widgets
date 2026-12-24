@@ -39,17 +39,19 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Material 3 | via BOM | 1.5.0 | |
 | Glance (`glance-appwidget`) | 1.2.0 | 1.2.0 | F4 (#48); `widgets` (`clock-an0`, P1a #78) |
 | Room (+ `androidx.room` plugin) | 2.8.5 | 2.8.5 | F1; `core-data`; schema dir `core-data/schemas` |
-| DataStore | not added | 1.2.1 | |
-| Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`, `core-data` (v0.5 D1); latest stable, needs AGP 9 |
-| Robolectric | 4.18.1 | 4.18.1 (latest stable; 4.19 is beta) | v0.5 D1 (#66); `testImplementation` only: `core-data` (Room DAO and repository tests) and `core-fabric` (v0.5 E1, #70: bake pixel tests with `GraphicsMode.NATIVE`) |
+| DataStore (`datastore-preferences`) | 1.3.0 | 1.3.0 | U1a (#122); `core-data` app settings |
+| Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`, `core-data` (v0.5 D1), `widgets`, `feature` (U1a); latest stable, needs AGP 9 |
+| Robolectric | 4.18.1 | 4.18.1 (latest stable; 4.19 is beta) | v0.5 D1 (#66); `testImplementation` only: `core-data` (Room DAO and repository tests) and `core-fabric` (v0.5 E1, #70: bake pixel tests with `GraphicsMode.NATIVE`), `widgets`, `feature` (U1a, #122: Compose UI tests with `ui-test-junit4`) |
 | kotlinx-coroutines (core, android) | 1.11.0 | 1.11.0 (latest stable; 1.12.0 is RC) | v0.5 E1 (#70); `core-fabric` (`api` core, `implementation` android): off-thread bake on `Dispatchers.Default`; needs Kotlin stdlib 2.2.20 |
 | Pillow, numpy (Python, local dev tools) | Pillow 11.1.0, numpy 2.4.6 (already installed on this PC) | | v0.5 E3 (#72); `scripts/tiles/build_tiles.py` texture pipeline and its tests only; not used in CI (CI checks the committed tiles in Kotlin) |
 | WorkManager | 2.12.0 | 2.12.0 | F1; `core-data`; needs minSdk 24 |
 | kotlinx.serialization | plugin 2.2.10, json 1.9.0 | | F1; `core-data`; json 1.10+ needs Kotlin 2.3 |
-| Navigation Compose | not added | 2.10.2 | |
+| Navigation Compose | 2.10.2 | 2.10.2 | U1a (#122); `feature` app shell |
+| Hilt Navigation Compose | 1.4.0 | 1.4.0 | U1a (#122); `feature` (`hiltViewModel`) |
+| Lifecycle ViewModel Compose | 2.11.1 (lifecycle version) | 2.11.1 | U1a (#122); `feature` |
 | Retrofit / OkHttp | not added | 3.0.0 / 5.4.0 | |
 | Play Billing | not added | 9.1.0 | |
-| Timber | 5.0.1 | | Logging (#45), added in #48; `:app` (`LogSetup`, DebugTree), `core-data`, `core-fabric`, `widgets`; other modules add it with their first code |
+| Timber | 5.0.1 | | Logging (#45), added in #48; `:app` (`LogSetup`, DebugTree), `core-data`, `core-fabric`, `widgets`, `feature`; other modules add it with their first code |
 | KSP | 2.3.15 | 2.3.x | F1; needs Kotlin Gradle Plugin 2.2.10+; skip 2.3.13 (defect) |
 | detekt (Gradle plugin `dev.detekt`) | 2.0.0-alpha.8 | | F2 CI (#17); all modules via root build; only the 2.0 alphas support AGP 9 built-in Kotlin |
 | ktlint-gradle (`org.jlleitschuh.gradle.ktlint`) | 15.0.1 | | F2 CI (#17); all modules; `.editorconfig` style `android_studio`; CI checks only |
@@ -102,6 +104,7 @@ Docker is not used by this repo. Never use it for Android builds. The Firebase b
 | Visual design | `docs/design/STYLE_GUIDE.md` |
 | Asset licences (fonts, textures, wallpapers, icons) | `docs/licences/LICENCE_LEDGER.md` |
 | CI, code quality, coverage | `docs/features/ci.md` |
+| App screens, settings, design tokens | `docs/features/feature.md` |
 | Application logging | `docs/logging.md` |
 | Current progress | `docs/project_status.md` |
 | Built features and modules (how they are used, workflows) | `docs/features/<name>.md`, then skill `feature-<name>` |
@@ -119,6 +122,6 @@ Whenever requirements or features change, update `docs/features/<name>.md`, its 
 - `backend-api-review` — review `fabric-backend` diffs that touch the HTTP API (handlers, request/response types, error shape, rate limiting, App Check).
 - `functions-code-review` — review other `fabric-backend` TypeScript changes (Firestore transactions, scheduled jobs, migrations, config).
 - `new-widget` — the checklist for adding a widget definition end to end.
-- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`, `feature-logging`.
+- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`, `feature-logging`, `feature-core-data`, `feature-core-fabric`, `feature-widgets`, `feature-feature` (app screens and `core-design` tokens).
 
 Add any other new skill only after the same instruction has been given three times. Feature skills are exempt from this rule.

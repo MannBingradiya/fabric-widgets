@@ -1,0 +1,28 @@
+package com.widgets.widgetsapp.feature.licences
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LicenceListTest {
+    /** Tests run with the module folder as working directory. */
+    private val tiles = File("../core-fabric/src/main/assets/tiles")
+
+    @Test
+    fun everyShippedTileHasANotice() {
+        val shipped = tiles.listFiles().orEmpty().map {
+            it.name
+        }.filter { it.endsWith(".webp") }.toSet()
+        assertTrue("no tiles found in ${tiles.absolutePath}", shipped.isNotEmpty())
+        val listed = LicenceList.ASSETS.flatMap { it.files }.toSet()
+        assertEquals("tiles without a Licences entry, or entries without a tile", shipped, listed)
+    }
+
+    @Test
+    fun everyEntryNamesAuthorAndLicence() {
+        (LicenceList.ASSETS + LicenceList.LIBRARIES).forEach {
+            assertTrue(it.name, it.author.isNotBlank() && it.licence.isNotBlank())
+        }
+    }
+}

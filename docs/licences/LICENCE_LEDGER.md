@@ -6,7 +6,7 @@ Rules:
 - Add or update the row in the same commit as the asset (`/commit`, PR template, GIT_WORKFLOW §10).
 - Own photography preferred, CC0 as fallback (project_spec). Pinterest and other web images are look references only.
 - Fonts: keep a copy of the licence text in the repo next to the module that ships the font.
-- The in-app Licences screen (v0.9) is built from this ledger.
+- The in-app Licences screen is built from this ledger: `feature/src/main/java/com/widgets/widgetsapp/feature/licences/LicenceList.kt` (U1a, #122). Change both in the same commit; `LicenceListTest` fails when a shipped tile has no entry.
 
 Status values: **Verified** (source and licence checked, proof recorded), **Placeholder** (must be replaced before release), **Planned** (licence checked at the source, file not added yet), **Pending** (asset not made yet), **Not releasable**, **Excluded**.
 

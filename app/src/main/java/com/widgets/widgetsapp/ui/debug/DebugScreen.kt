@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,55 +40,54 @@ fun DebugScreen(
     preview: Bitmap?,
     status: String?,
     onChange: (SliceSelection) -> Unit,
+    modifier: Modifier = Modifier,
     onAdd: () -> Unit
 ) {
-    Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(stringResource(R.string.debug_title), style = MaterialTheme.typography.titleLarge)
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(PREVIEW_DP.dp), contentAlignment = Alignment.Center) {
-                    preview?.let {
-                        Image(
-                            bitmap = it.asImageBitmap(),
-                            contentDescription = stringResource(R.string.debug_preview),
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(stringResource(R.string.debug_title), style = MaterialTheme.typography.titleLarge)
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(PREVIEW_DP.dp), contentAlignment = Alignment.Center) {
+                preview?.let {
+                    Image(
+                        bitmap = it.asImageBitmap(),
+                        contentDescription = stringResource(R.string.debug_preview),
+                        modifier = Modifier.fillMaxSize()
+                    )
                 }
             }
-            Chips(R.string.debug_material, Material.entries, selection.material, { it.label() }) {
-                onChange(selection.withMaterial(it))
-            }
-            Chips(
-                R.string.debug_appearance,
-                SliceSelection.APPEARANCES,
-                selection.appearance,
-                { it.lowercase().replaceFirstChar(Char::uppercase) }
-            ) { onChange(selection.withAppearance(it)) }
-            val pro = stringResource(R.string.debug_pro)
-            Chips(
-                R.string.debug_preset,
-                selection.presets.map { it.key },
-                selection.presetKey,
-                { key ->
-                    val p = selection.presets.first { it.key == key }
-                    if (p.free) p.name else "${p.name} · $pro"
-                }
-            ) { onChange(selection.withPreset(it)) }
-            Chips(R.string.debug_stitch, StitchStyle.entries, selection.stitch, { it.label() }) {
-                onChange(selection.withStitch(it))
-            }
-            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.debug_add))
-            }
-            if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium)
         }
+        Chips(R.string.debug_material, Material.entries, selection.material, { it.label() }) {
+            onChange(selection.withMaterial(it))
+        }
+        Chips(
+            R.string.debug_appearance,
+            SliceSelection.APPEARANCES,
+            selection.appearance,
+            { it.lowercase().replaceFirstChar(Char::uppercase) }
+        ) { onChange(selection.withAppearance(it)) }
+        val pro = stringResource(R.string.debug_pro)
+        Chips(
+            R.string.debug_preset,
+            selection.presets.map { it.key },
+            selection.presetKey,
+            { key ->
+                val p = selection.presets.first { it.key == key }
+                if (p.free) p.name else "${p.name} · $pro"
+            }
+        ) { onChange(selection.withPreset(it)) }
+        Chips(R.string.debug_stitch, StitchStyle.entries, selection.stitch, { it.label() }) {
+            onChange(selection.withStitch(it))
+        }
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.debug_add))
+        }
+        if (status != null) Text(status, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

@@ -1,7 +1,7 @@
 # core-data: on-device database
 
 ## Purpose
-Stores widget instances, their configs, pending placements, instance files, user presets, favourites and weather snapshots in Room (DATABASE_DESIGN §2–4, 01 §8). Built in v0.5 D1 (#66). DataStore preferences are not built yet.
+Stores widget instances, their configs, pending placements, instance files, user presets, favourites and weather snapshots in Room (DATABASE_DESIGN §2–4, 01 §8). Built in v0.5 D1 (#66). App settings (material, appearance, unit, default city) live in a Preferences DataStore since U1a (#122); see `docs/features/feature.md`.
 
 ## Module and key files
 Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
@@ -10,6 +10,7 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
 - `db/FabricDatabase.kt`: database `fabric.db`, version 1, `exportSchema = true`.
 - `db/DatabaseModule.kt`: Hilt bindings (database, DAOs, `TimeSource`, config `Json`).
 - `repo/WidgetRepository.kt`: transactional writes; `TimeSource`.
+- `settings/`: app settings in DataStore (`AppSettings`, `SettingsRepository`, `DataStoreSettingsRepository`, `SettingsModule`; U1a, #122).
 - `config/WidgetConfig.kt`, `config/ConfigMigrator.kt`: stored config model, read-time upgrade, fabric range clamp (`FabricRanges`).
 - `schemas/com.widgets.widgetsapp.core.data.db.FabricDatabase/1.json`: exported schema v1, committed.
 
@@ -43,9 +44,10 @@ Robolectric 4.18.1 on the JVM, Android SDK 36, in-memory database:
 - `WidgetRepositoryTest`: claim consumes the row and is idempotent, no fresh row returns null, quick-pick and save, delete returns paths, restore with overlapping ids, reconcile orphan and revive, purge orphans.
 - `ConfigMigratorTest`: unknown keys, missing optional fields, clamping, newer version, missing migration step.
 - `DatabaseModuleTest`: Hilt providers.
+- `DataStoreSettingsRepositoryTest`, `SettingsModuleTest`: app settings (#122).
 JaCoCo needs `isIncludeNoLocationClasses = true` on the test task to count Robolectric tests (set in `core-data/build.gradle.kts`).
 
 ## Known limits
 - Migration tests (`MigrationTestHelper`) start with the first schema change (v2).
-- DataStore preferences (DATABASE_DESIGN §3.6) are not built yet.
+- DataStore preferences (DATABASE_DESIGN §3.6): only the U1a app settings are built (`settings/`, #122); other preferences come with their features.
 - On a Windows PC, Robolectric's first download of `android-all-instrumented` failed once; the jar was fetched from Maven Central by hand, checked against its SHA-1 and SHA-512, and placed in `~/.m2/repository/org/robolectric/`.
