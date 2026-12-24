@@ -27,5 +27,6 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 - `ColorMath`, `StitchGeometry` and layer code are hot paths: no logging there; the bake logs once.
 - Layer order is fixed (01 §6). Never return a blank bitmap: every failure path ends in `fallback`.
 - Tiles: change `scripts/tiles/manifest.json`, run `python scripts/tiles/build_tiles.py`, then `--check`; tiles must be seamless (the per-instance offset shows repeat edges); every tile needs a Verified ledger row.
+- Before a wait for a bake that is not cached, call `renderer.prefetch(spec)` so the tiles decode during the wait (#120). A `TileSource` must decode each tile once even when asked from several threads.
 - Large bakes draw in up to 4 bands on the shared 4-thread `BakePool` (#110). Layer code must stay thread-safe and position-independent: draw in patch coordinates only, never read the bitmap size or the band. Shared caches (tiles, glyphs) must be thread-safe.
 - Device timing: debug-only `adb shell am start -n com.widgets.widgetsapp/.bench.BakeBenchActivity`, logs `bench ` lines with phase times (#108), with one band and with bands; `--el delay_ms 3000` measures as a background process (#110); every bake log line also ends with its phases. Check the phone has no call or other app in front first.

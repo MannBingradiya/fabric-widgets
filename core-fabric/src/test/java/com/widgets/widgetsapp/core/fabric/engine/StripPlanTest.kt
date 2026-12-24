@@ -36,6 +36,12 @@ class StripPlanTest {
     }
 
     @Test
+    fun lowerThresholdSplitsTwoByTwo() {
+        assertEquals(4, StripPlan.bands(292, 292, 4, 60_000).size)
+        assertEquals(1, StripPlan.bands(146, 146, 4, 60_000).size)
+    }
+
+    @Test
     fun poolHasFourThreads() {
         assertEquals(4, BakePool.THREADS)
         assertEquals(BakePool.THREADS, FabricEngine.DEFAULT_STRIPS)

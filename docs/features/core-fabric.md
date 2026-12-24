@@ -100,7 +100,14 @@ realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, med
 | 4x5, 624×1068 | 156 to 69 ms | 448–452 to 144–156 ms |
 
 - Real widget in the background CPU set: a resize to 3x3 baked 460×528 in 59.8 ms (282.5 ms before); the resize burst wasted one 624×1068 bake of 214 ms (541 ms before). The benchmark's background run closes its activity first (`--el delay_ms 3000`).
-- Still over 100 ms: 4x5 in the background (about 150 ms), and the first 2x2 bakes after a process start (137–209 ms, not split; JIT warm-up). The shadow phase does not shrink with bands, because each band blurs the whole outline.
+- Still over 100 ms: 4x5 in the background (about 150 ms). The shadow phase does not shrink with bands, because each band blurs the whole outline.
+
+## Tile prefetch (#120)
+- The slow first bakes after a process start (137–209 ms for a 2x2) were tile decoding inside the bake: the first use of each 1024×1024 WebP showed in the phases (fold 46, warp 36, weave 85–89 ms; later 8, 10 and 20 ms).
+- `FabricRenderer.prefetch(spec)` (calls `FabricEngine.prefetch`) starts decoding the spec's tiles (fold, warp, its weave) on `BakePool` and returns at once. The `clock-an0` widget calls it for a bake that is not cached, before the 500 ms settle wait. Only tiles the bake would load anyway are decoded, so memory does not change.
+- `AssetTileSource` keeps one `Lazy` per file: callers that ask while a file is decoding wait for that decode instead of starting another.
+- realme benchmark, first 2x2 bake with a fresh tile source (`bench cold tiles`): 66.6–67.5 ms without prefetch, 22.0–22.4 ms with prefetch and the wait (two runs, foreground; three attempts at a background run were cut short because the phone was in use). Widget cold start after an install, app in front: first 2x2 bakes 41–62 ms and a 3x3 79 ms in one run, 47–121 ms and 158 ms in the next, while the debug screen baked previews and the tiles decoded at the same time.
+- The band threshold is a setting (`FabricEngine(bandMinPixels = …)`, default `StripPlan.MIN_PIXELS`). Splitting 2x2 too showed no clear gain in the foreground (Ivory 20.5 to 14.2 ms, Indigo 20.0 to 21.6 ms), so 2x2 stays on one thread; the benchmark's `bands all` case (60,000 px) is kept for a background measurement later.
 
 ## Golden tests (E4)
 - `FabricGoldenTest` bakes Ivory, Charcoal and Indigo × running, topstitch and blanket in Light, plus the three presets in Dark with running stitch. That makes 12 bakes at 624×304 px (4×2 at density 2, the S6 cell size), with the shipped tiles and a fixed instance id per case.
@@ -116,7 +123,8 @@ realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, med
     - Charcoal and Indigo: mean colour within 2–15 levels, but blurred difference 17.6–37.4. Their large fold and streak shapes sit in different places; this is the Dark/Charcoal mottling below.
 
 ## Tests
-`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 85 tests):
+`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 89 tests):
+- Tile prefetch (#120): `AssetTileSourceTest` decodes a file once when 6 threads ask at the same time; `FabricBandBakeTest` checks that prefetch asks for only the spec's 3 tiles and that a lower band threshold splits a 2x2 and still matches one thread; `StripPlanTest` covers the threshold.
 - `FabricBandBakeTest`: band bakes match one-thread bakes (golden cases, 4x5 rounded rectangle and circle); a large bake reports 4 bands, `join` and wall time; strips below 1 rejected; the sampled colour guard stays within 1 step of the full read. `StripPlanTest`: band split, alignment, coverage, pool size. `TimedBakeTest`: phase timer and phase order.
 - `FabricGoldenTest`: the 12 golden bakes, contrast on their baked pixels, and the comparison helper (`GoldenImage`) itself (small drift passes; a shift of 6 levels, or a size change, fails).
 - `AssetTileSourceTest`: every engine tile name maps to a file that decodes; size, mean 0.5 and amplitude per file; seam ratio under 1.6 on both axes; one decode per file; bakes with real tiles for 5 presets x Light/Dark, with preview PNGs in `core-fabric/build/tile-preview/`.
@@ -128,6 +136,6 @@ realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, med
 ## Known limits
 - One shared CC0 linen for all Linen presets until own photography (one tile per preset).
 - Dark presets and Charcoal look strongly mottled with the fold layer at 0.16; the prototype maps give the same. Locked in the E4 goldens as is (user decision); tune in a design review and re-record.
-- Bake time: 4x5 in the background CPU set (about 150 ms) and the first 2x2 bakes after a process start (up to 209 ms) are still over the 100 ms budget (#110).
+- Bake time: 4x5 in the background CPU set (about 150 ms) is still over the 100 ms budget (#110). The first bakes after a process start were measured with the app in front only (#120).
 - The per-category accent table (03 §5) is still [Source needed]; `categoryAccent` is an input with no registry yet.
 - Logging: `resolve`, `ensure` and each bake log once at `d`; fallbacks log `w`; failed bakes log `e`. `ColorMath`, `StitchGeometry` and the layer functions are hot paths and do not log (docs/logging.md §2).

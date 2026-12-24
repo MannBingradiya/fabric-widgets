@@ -94,6 +94,8 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
         LaunchedEffect(spec, bakeHere) {
             val colors = if (bakeHere) {
                 val cached = renderer.cached(spec) != null
+                // Decode this bake's tiles while the size settles (#120).
+                if (!cached) renderer.prefetch(spec)
                 val result = SettledBake.run(cached) { renderer.bake(spec) }
                 bitmap = result.bitmap
                 result.colors
