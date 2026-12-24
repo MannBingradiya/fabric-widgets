@@ -25,7 +25,9 @@ class BakeBenchActivity : Activity() {
         val tiles = AssetTileSource(assets)
         val engines = listOf(
             "1 band" to FabricEngine(tiles, strips = 1),
-            "bands" to FabricEngine(tiles)
+            "bands" to FabricEngine(tiles),
+            // 2x2 split too (#120): compare with "bands" before lowering the threshold.
+            "bands all" to FabricEngine(tiles, bandMinPixels = ALL_BANDS_MIN_PIXELS)
         )
         val delayMs = intent.getLongExtra(EXTRA_DELAY_MS, 0L)
         if (delayMs > 0) finish()
@@ -33,9 +35,43 @@ class BakeBenchActivity : Activity() {
             // With a delay the activity closes first, so the bench runs as a background process.
             Thread.sleep(delayMs)
             engines.forEach { (mode, engine) -> run(mode, engine) }
+            coldTiles()
             Timber.i("bench done")
             if (delayMs == 0L) runOnUiThread { finish() }
         }.start()
+    }
+
+    /**
+     * First bake with tiles not decoded yet (#120): a fresh tile source per run, once with the
+     * decode inside the bake and once with [FabricEngine.prefetch] and the settle wait first.
+     */
+    private fun coldTiles() {
+        val density = resources.displayMetrics.density
+        val spec = FabricSpec(
+            ColorRequest(FabricPresets.byKey("indigo")!!, Appearance.DARK),
+            292,
+            292,
+            density,
+            "bench",
+            StitchStyle.RUNNING
+        )
+        listOf(false, true).forEach { prefetch ->
+            val totals = (0 until RUNS).map {
+                val engine = FabricEngine(AssetTileSource(assets))
+                if (prefetch) {
+                    engine.prefetch(spec)
+                    Thread.sleep(SETTLE_MS)
+                }
+                engine.bakeTimed(spec).totalMs
+            }.sorted()
+            Timber.i(
+                "bench cold tiles 2x2 prefetch=%s: median %.1f ms (min %.1f, max %.1f)",
+                prefetch,
+                totals[totals.size / 2],
+                totals.first(),
+                totals.last()
+            )
+        }
     }
 
     private fun run(mode: String, engine: FabricEngine) {
@@ -78,6 +114,8 @@ class BakeBenchActivity : Activity() {
     private companion object {
         /** Optional: wait this long after closing the activity, to measure in the background. */
         const val EXTRA_DELAY_MS = "delay_ms"
+        const val ALL_BANDS_MIN_PIXELS = 60_000
+        const val SETTLE_MS = 500L
         const val RUNS = 6
         val PRESETS = listOf("ivory", "indigo")
         val SIZES = listOf(

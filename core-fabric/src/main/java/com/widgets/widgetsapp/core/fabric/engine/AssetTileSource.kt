@@ -11,22 +11,22 @@ import timber.log.Timber
 /**
  * Tiles bundled in `core-fabric/src/main/assets/tiles/` (E3, built by scripts/tiles/build_tiles.py).
  * Decoded lazily, once per file, and kept for the process; a missing or broken file returns null,
- * so the engine skips that layer and the file is not tried again. Thread-safe.
+ * so the engine skips that layer and the file is not tried again. Thread-safe: callers that ask for
+ * a file while it is decoding wait for that decode instead of starting another (#120).
  * [open] reads `tiles/<file>`; the [AssetManager] constructor is the one the app uses.
  */
 class AssetTileSource(private val open: (String) -> InputStream) : TileSource {
     constructor(assets: AssetManager) : this({ path -> assets.open(path) })
 
-    private val decoded = ConcurrentHashMap<String, Bitmap>()
-    private val failed = ConcurrentHashMap.newKeySet<String>()
+    private val files = ConcurrentHashMap<String, Lazy<Bitmap?>>()
 
     override fun tile(name: String): Bitmap? {
         val file = fileFor(name)
-        if (file == null) Timber.w("no tile file for %s", name)
-        return when {
-            file == null || file in failed -> null
-            else -> decoded[file] ?: load(file)
+        if (file == null) {
+            Timber.w("no tile file for %s", name)
+            return null
         }
+        return files.computeIfAbsent(file) { f -> lazy { load(f) } }.value
     }
 
     private fun load(file: String): Bitmap? {
@@ -37,12 +37,9 @@ class AssetTileSource(private val open: (String) -> InputStream) : TileSource {
             Timber.w(e, "tile %s missing: layer skipped", file)
             null
         }
-        if (bitmap == null) {
-            failed += file
-            return null
-        }
+        if (bitmap == null) return null
         Timber.d("tile %s: %dx%d", file, bitmap.width, bitmap.height)
-        return decoded.putIfAbsent(file, bitmap) ?: bitmap
+        return bitmap
     }
 
     companion object {

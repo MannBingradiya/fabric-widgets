@@ -45,6 +45,32 @@ class FabricBandBakeTest {
         assertEquals(1, single.bakeTimed(large(PatchShape.ROUNDED_RECT)).bands)
     }
 
+    @Test
+    fun prefetchDecodesOnlyTheSpecTilesInTheBackground() {
+        val asked = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val renderer = FabricRenderer(
+            FabricEngine({ name ->
+                asked += name
+                null
+            })
+        )
+        renderer.prefetch(large(PatchShape.ROUNDED_RECT))
+        val until = System.nanoTime() + 5_000_000_000L
+        while (asked.size < 3 && System.nanoTime() < until) Thread.sleep(10)
+        assertEquals(setOf(TileNames.FOLD, TileNames.WARP, "denim-raw"), asked.toSet())
+        assertEquals(3, asked.size)
+    }
+
+    @Test
+    fun lowerBandThresholdStillMatchesOneThread() {
+        val small = FabricGoldenTest.CASES.first().spec().copy(widthPx = 292, heightPx = 292)
+        val all = FabricEngine(tiles, bandMinPixels = 60_000)
+        val timed = all.bakeTimed(small)
+        assertEquals(4, timed.bands)
+        val result = GoldenImage.compare(single.bake(small), timed.bitmap)
+        assertTrue(result.toString(), result.passes)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun stripsBelowOneAreRejected() {
         FabricEngine(tiles, strips = 0)

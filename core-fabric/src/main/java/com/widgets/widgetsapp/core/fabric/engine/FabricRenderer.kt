@@ -60,6 +60,12 @@ class FabricRenderer(
     /** Cached bitmap for [spec], or null. Cheap; safe on the main thread. */
     fun cached(spec: FabricSpec): Bitmap? = cache.get(keyOf(spec))?.bitmap
 
+    /**
+     * Starts decoding the texture tiles [spec] needs, without waiting (#120). Call it before a
+     * wait such as the settle delay, so the bake finds its tiles ready. Safe on the main thread.
+     */
+    fun prefetch(spec: FabricSpec) = engine.prefetch(spec)
+
     /** What to show right now: the cached bake, else the fallback. */
     fun placeholder(spec: FabricSpec): Bitmap = cached(spec) ?: engine.fallback(spec)
 

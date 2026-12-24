@@ -18,14 +18,28 @@ import timber.log.Timber
  * Layer order is fixed (01 §6): shadow, base, soft light, soft shade, fold, warp, weave, thread
  * gaps, edge lines, stitches. Widget alpha (layer 10) is left to the host.
  * Thread-safe; call [bake] off the main thread (see [FabricRenderer]). Bakes larger than
- * [StripPlan.MIN_PIXELS] draw in up to [strips] horizontal bands on [BakePool] (#110).
+ * [bandMinPixels] draw in up to [strips] horizontal bands on [BakePool] (#110).
  */
-class FabricEngine(tiles: TileSource = TileSource.NONE, private val strips: Int = DEFAULT_STRIPS) {
+class FabricEngine(
+    private val tiles: TileSource = TileSource.NONE,
+    private val strips: Int = DEFAULT_STRIPS,
+    private val bandMinPixels: Int = StripPlan.MIN_PIXELS
+) {
     private val layers = ClothLayers(tiles)
     private val stitches = StitchPainter()
 
     init {
         require(strips >= 1) { "strips must be 1 or more, was $strips" }
+    }
+
+    /**
+     * Decodes the tiles [spec] uses (fold, warp, its weave) on [BakePool] and returns at once
+     * (#120). A bake that starts later finds them ready; [TileSource] must decode each tile once.
+     */
+    fun prefetch(spec: FabricSpec) {
+        val names = listOf(TileNames.FOLD, TileNames.WARP, TileNames.weave(spec.colors.preset))
+        Timber.v("prefetch tiles %s", names)
+        names.forEach { name -> BakePool.executor.execute { tiles.tile(name) } }
     }
 
     /** Bakes [spec]. Throws [IllegalArgumentException] for a size or density of 0 or less. */
@@ -43,7 +57,7 @@ class FabricEngine(tiles: TileSource = TileSource.NONE, private val strips: Int 
         val s = spec.normalized()
         val resolved = ColorResolver.resolve(s.colors)
         val patch = patchOf(s)
-        val bands = StripPlan.bands(s.widthPx, s.heightPx, strips)
+        val bands = StripPlan.bands(s.widthPx, s.heightPx, strips, bandMinPixels)
         val result = if (bands.size == 1) {
             val only = bakeBand(s, resolved, patch, bands.single())
             TimedBake(only.bitmap, only.phases, only.textured)

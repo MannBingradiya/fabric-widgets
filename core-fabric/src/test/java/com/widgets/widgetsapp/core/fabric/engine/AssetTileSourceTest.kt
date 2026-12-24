@@ -91,6 +91,23 @@ class AssetTileSourceTest {
     }
 
     @Test
+    fun concurrentAsksDecodeAFileOnce() {
+        val assets = RuntimeEnvironment.getApplication().assets
+        val opened = java.util.concurrent.atomic.AtomicInteger()
+        val counting = AssetTileSource { path ->
+            opened.incrementAndGet()
+            Thread.sleep(50)
+            assets.open(path)
+        }
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(6)
+        val results = (1..6).map { pool.submit<Bitmap?> { counting.tile(TileNames.FOLD) } }
+            .map { it.get() }
+        pool.shutdown()
+        assertEquals(1, opened.get())
+        assertTrue(results.all { it != null && it === results.first() })
+    }
+
+    @Test
     fun missingOrBrokenFilesReturnNullAndAreNotRetried() {
         val opened = mutableListOf<String>()
         val missing = AssetTileSource { path ->

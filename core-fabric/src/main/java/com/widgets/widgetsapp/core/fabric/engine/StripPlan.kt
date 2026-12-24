@@ -19,9 +19,12 @@ internal object StripPlan {
     /** One horizontal band of the bitmap, in px. */
     data class Band(val top: Int, val height: Int)
 
-    /** Splits [height] into at most [strips] bands; one band for small bakes or [strips] <= 1. */
-    fun bands(width: Int, height: Int, strips: Int): List<Band> {
-        if (strips <= 1 || width.toLong() * height < MIN_PIXELS) return listOf(Band(0, height))
+    /**
+     * Splits [height] into at most [strips] bands; one band when [strips] <= 1 or the bake has fewer
+     * than [minPixels] pixels.
+     */
+    fun bands(width: Int, height: Int, strips: Int, minPixels: Int = MIN_PIXELS): List<Band> {
+        if (strips <= 1 || width.toLong() * height < minPixels) return listOf(Band(0, height))
         val raw = (height + strips - 1) / strips
         val step = (raw + ALIGN - 1) / ALIGN * ALIGN
         return (0 until height step step).map { top -> Band(top, minOf(step, height - top)) }
