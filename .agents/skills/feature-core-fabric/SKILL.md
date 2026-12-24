@@ -9,7 +9,7 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 
 ## Key files
 - `core-fabric/src/main/java/com/widgets/widgetsapp/core/fabric/color/` — `ColorMath.kt`, `FabricPresets.kt`, `ContrastGuard.kt`, `ColorResolver.kt`
-- `core-fabric/src/main/java/com/widgets/widgetsapp/core/fabric/engine/` — `FabricSpec.kt`, `PatchGeometry.kt`, `StitchGeometry.kt`, `TileSource.kt`, `AssetTileSource.kt`, `ClothLayers.kt`, `StitchPainter.kt`, `FabricEngine.kt`, `FabricRenderer.kt`
+- `core-fabric/src/main/java/com/widgets/widgetsapp/core/fabric/engine/` — `FabricSpec.kt`, `PatchGeometry.kt`, `StitchGeometry.kt`, `TileSource.kt`, `AssetTileSource.kt`, `ClothLayers.kt`, `StitchPainter.kt`, `FabricEngine.kt`, `StripPlan.kt` (bands and `BakePool`), `TimedBake.kt`, `FabricRenderer.kt`
 - Tests: `core-fabric/src/test/java/.../color/` (`ContrastGateTest` is the build gate) and `.../engine/` (Robolectric native graphics)
 
 ## Workflows
@@ -27,4 +27,5 @@ Source of truth: `docs/features/core-fabric.md`. Read it before changing anythin
 - `ColorMath`, `StitchGeometry` and layer code are hot paths: no logging there; the bake logs once.
 - Layer order is fixed (01 §6). Never return a blank bitmap: every failure path ends in `fallback`.
 - Tiles: change `scripts/tiles/manifest.json`, run `python scripts/tiles/build_tiles.py`, then `--check`; tiles must be seamless (the per-instance offset shows repeat edges); every tile needs a Verified ledger row.
-- Device timing: debug-only `adb shell am start -n com.widgets.widgetsapp/.bench.BakeBenchActivity`, logs `bench ` lines with phase times (#108); every bake log line also ends with its phases. Check the phone has no call or other app in front first.
+- Large bakes draw in up to 4 bands on the shared 4-thread `BakePool` (#110). Layer code must stay thread-safe and position-independent: draw in patch coordinates only, never read the bitmap size or the band. Shared caches (tiles, glyphs) must be thread-safe.
+- Device timing: debug-only `adb shell am start -n com.widgets.widgetsapp/.bench.BakeBenchActivity`, logs `bench ` lines with phase times (#108), with one band and with bands; `--el delay_ms 3000` measures as a background process (#110); every bake log line also ends with its phases. Check the phone has no call or other app in front first.

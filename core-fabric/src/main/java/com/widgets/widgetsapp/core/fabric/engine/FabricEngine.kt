@@ -1,12 +1,14 @@
 package com.widgets.widgetsapp.core.fabric.engine
 
 import android.graphics.Bitmap
+import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import com.widgets.widgetsapp.core.fabric.color.Appearance
 import com.widgets.widgetsapp.core.fabric.color.ColorResolver
 import com.widgets.widgetsapp.core.fabric.color.ResolvedColors
+import java.util.concurrent.ExecutionException
 import kotlin.math.max
 import timber.log.Timber
 
@@ -15,11 +17,16 @@ import timber.log.Timber
  * [FabricSpec.widthPx] x [FabricSpec.heightPx], with the shadow margin, clipped to the shape.
  * Layer order is fixed (01 §6): shadow, base, soft light, soft shade, fold, warp, weave, thread
  * gaps, edge lines, stitches. Widget alpha (layer 10) is left to the host.
- * Thread-safe; call [bake] off the main thread (see [FabricRenderer]).
+ * Thread-safe; call [bake] off the main thread (see [FabricRenderer]). Bakes larger than
+ * [StripPlan.MIN_PIXELS] draw in up to [strips] horizontal bands on [BakePool] (#110).
  */
-class FabricEngine(tiles: TileSource = TileSource.NONE) {
+class FabricEngine(tiles: TileSource = TileSource.NONE, private val strips: Int = DEFAULT_STRIPS) {
     private val layers = ClothLayers(tiles)
     private val stitches = StitchPainter()
+
+    init {
+        require(strips >= 1) { "strips must be 1 or more, was $strips" }
+    }
 
     /** Bakes [spec]. Throws [IllegalArgumentException] for a size or density of 0 or less. */
     fun bake(spec: FabricSpec): Bitmap = bakeTimed(spec).bitmap
@@ -32,12 +39,92 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
         require(spec.widthPx > 0 && spec.heightPx > 0 && spec.density > 0f) {
             "bad bake size ${spec.widthPx}x${spec.heightPx} @${spec.density}"
         }
-        val timer = PhaseTimer()
+        val start = System.nanoTime()
         val s = spec.normalized()
         val resolved = ColorResolver.resolve(s.colors)
         val patch = patchOf(s)
+        val bands = StripPlan.bands(s.widthPx, s.heightPx, strips)
+        val result = if (bands.size == 1) {
+            val only = bakeBand(s, resolved, patch, bands.single())
+            TimedBake(only.bitmap, only.phases, only.textured)
+        } else {
+            joined(s, resolved, patch, bands, start)
+        }
+        Timber.d(
+            "bake %s %s %dx%d @%.2f %s %s: %d texture layers, %d bands, %.1f ms (%s)",
+            s.colors.preset.key,
+            s.colors.appearance,
+            s.widthPx,
+            s.heightPx,
+            s.density,
+            s.shape,
+            s.stitch,
+            result.textureLayers,
+            result.bands,
+            result.totalMs,
+            result.phaseText()
+        )
+        return result
+    }
+
+    /** Bakes the bands in parallel (the first on this thread), then copies them into one bitmap. */
+    private fun joined(
+        s: FabricSpec,
+        resolved: ResolvedColors,
+        patch: PatchRect,
+        bands: List<StripPlan.Band>,
+        start: Long
+    ): TimedBake {
+        val others = bands.drop(1).map { band ->
+            BakePool.executor.submit<BandBake> { bakeBand(s, resolved, patch, band) }
+        }
+        val first = bakeBand(s, resolved, patch, bands.first())
+        val parts = listOf(first) + others.map { future ->
+            try {
+                future.get()
+            } catch (e: ExecutionException) {
+                throw e.cause ?: e
+            }
+        }
+        val joinStart = System.nanoTime()
         val bitmap = Bitmap.createBitmap(s.widthPx, s.heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        val copy = Paint().apply { blendMode = BlendMode.SRC }
+        parts.zip(bands).forEach { (part, band) ->
+            canvas.drawBitmap(part.bitmap, 0f, band.top.toFloat(), copy)
+            part.bitmap.recycle()
+        }
+        val now = System.nanoTime()
+        val slowest = first.phases.map { phase ->
+            TimedBake.Phase(
+                phase.name,
+                parts.maxOf { p ->
+                    p.phases.first { it.name == phase.name }.ms
+                }
+            )
+        }
+        return TimedBake(
+            bitmap,
+            slowest + TimedBake.Phase("join", (now - joinStart) / NANOS_PER_MS),
+            first.textured,
+            bands.size,
+            (now - start) / NANOS_PER_MS
+        )
+    }
+
+    private class BandBake(val bitmap: Bitmap, val phases: List<TimedBake.Phase>, val textured: Int)
+
+    /** All layers for one band: the canvas is moved up by [band] top, so pixels match a full bake. */
+    private fun bakeBand(
+        s: FabricSpec,
+        resolved: ResolvedColors,
+        patch: PatchRect,
+        band: StripPlan.Band
+    ): BandBake {
+        val timer = PhaseTimer()
+        val bitmap = Bitmap.createBitmap(s.widthPx, band.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.translate(0f, -band.top.toFloat())
         canvas.scale(s.density, s.density)
         timer.mark("bitmap")
         if (s.shadow) layers.shadow(canvas, patch, s.density)
@@ -50,21 +137,7 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
         if (s.drawsStitches) stitches.draw(canvas, patch, s.stitch, resolved.thread, s.density)
         canvas.restore()
         timer.mark("stitches")
-        val result = TimedBake(bitmap, timer.phases, textured)
-        Timber.d(
-            "bake %s %s %dx%d @%.2f %s %s: %d texture layers, %.1f ms (%s)",
-            s.colors.preset.key,
-            s.colors.appearance,
-            s.widthPx,
-            s.heightPx,
-            s.density,
-            s.shape,
-            s.stitch,
-            textured,
-            result.totalMs,
-            result.phaseText()
-        )
-        return result
+        return BandBake(bitmap, timer.phases, textured)
     }
 
     /**
@@ -105,9 +178,13 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
     /**
      * Average colour of [bitmap] (a bake of [spec]) where text sits: the patch inset by
      * [PatchGeometry.TEXT_INSET_DP]. Colour channels only; the host's widget alpha is not known.
-     * Falls back to the base colour when the area is empty.
+     * Falls back to the base colour when the area is empty. Reads every [SAMPLE_STRIDE]th pixel in
+     * each direction (#110): the first full reads of a process took 122–171 ms on the realme.
      */
-    fun textBackground(bitmap: Bitmap, spec: FabricSpec): Int {
+    fun textBackground(bitmap: Bitmap, spec: FabricSpec): Int =
+        textBackground(bitmap, spec, SAMPLE_STRIDE)
+
+    internal fun textBackground(bitmap: Bitmap, spec: FabricSpec, stride: Int): Int {
         val s = spec.normalized()
         val d = s.density.toDouble()
         val area = patchOf(s).inset(PatchGeometry.TEXT_INSET_DP)
@@ -119,17 +196,21 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
             Timber.w("no text area in %dx%d: base colour used", bitmap.width, bitmap.height)
             return ColorResolver.resolve(s.colors).base
         }
-        val px = IntArray(w * h)
-        bitmap.getPixels(px, 0, w, x0, y0, w, h)
+        val row = IntArray(w)
         var r = 0L
         var g = 0L
         var b = 0L
-        px.forEach {
-            r += Color.red(it)
-            g += Color.green(it)
-            b += Color.blue(it)
+        var n = 0
+        for (y in y0 until y0 + h step stride) {
+            bitmap.getPixels(row, 0, w, x0, y, w, 1)
+            for (x in 0 until w step stride) {
+                val c = row[x]
+                r += Color.red(c)
+                g += Color.green(c)
+                b += Color.blue(c)
+                n++
+            }
         }
-        val n = px.size
         return Color.rgb((r / n).toInt(), (g / n).toInt(), (b / n).toInt()) and RGB_MASK
     }
 
@@ -169,12 +250,19 @@ class FabricEngine(tiles: TileSource = TileSource.NONE) {
         return drawn
     }
 
-    private companion object {
-        const val HEM_INSET_DP = 6.0
-        const val HEM_WIDTH_DP = 1.2f
-        const val MIN_FALLBACK_OPACITY = 0.35f
-        const val OPAQUE = 0xFF
-        const val ALPHA_SHIFT = 24
-        const val RGB_MASK = 0xFFFFFF
+    companion object {
+        /** Bands per large bake; matches [BakePool.THREADS]. */
+        const val DEFAULT_STRIPS = 4
+
+        /** Pixel step of the colour guard sample, in both directions. */
+        const val SAMPLE_STRIDE = 4
+
+        private const val NANOS_PER_MS = 1_000_000.0
+        private const val HEM_INSET_DP = 6.0
+        private const val HEM_WIDTH_DP = 1.2f
+        private const val MIN_FALLBACK_OPACITY = 0.35f
+        private const val OPAQUE = 0xFF
+        private const val ALPHA_SHIFT = 24
+        private const val RGB_MASK = 0xFFFFFF
     }
 }
