@@ -85,6 +85,23 @@ realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, med
 - Widget bakes measured in the widget process ran 3–5 times slower while the launcher was in front (460×528: 282.5 ms against 58 ms; 2x2: up to 203 ms), and matched the benchmark while the app was in front (2x2: 22–31 ms). Likely the realme runs background processes on slower cores; not proven. A bake runs off the main thread and the placeholder shows first, so this delays the cloth, not the UI.
 - Earlier E1 numbers (79–217 ms for a 4x2) were taken during a video call and are replaced by these.
 
+## Bakes in bands (#110)
+- Cause of the slow widget bakes: on the realme, a process in the background CPU set may only use cores 0–3 (all 2.0 GHz; the 2.4 GHz cores are 6–7), and a bake used one thread. The widget process was in `cpuset:/background` during the checks.
+- `FabricEngine` splits bakes of `StripPlan.MIN_PIXELS` (120,000) px or more into up to 4 horizontal bands (`strips`, default 4; band tops are multiples of 8 so dithering lines up). Each band draws every layer on its own bitmap with the canvas moved up, on the shared 4-thread `BakePool` (the first band on the calling thread), then the bands are copied into one bitmap. Smaller bakes (2x2) stay on one thread. The bake log line shows the band count; for a banded bake the phases are the slowest band per phase plus `join`, and the total is the wall time.
+- Look: band bakes match one-thread bakes within the golden tolerance for all 12 golden cases plus a 4x5 rounded rectangle and circle (largest mean difference 0.006 of 255); the golden references did not change.
+- The colour guard reads every 4th pixel in each direction (`SAMPLE_STRIDE`); the average stays within 1 step per channel of the full read on the golden bakes.
+- realme, benchmark medians (Ivory and Indigo Dark, running stitch), one band against bands:
+
+| Size | Foreground | Background (cores 0–3) |
+|---|---|---|
+| 2x2, 292×292 (not split) | 28–37 ms | 57 ms |
+| 4x2, 624×292 | 45–47 to 24 ms | 121 to 53 ms |
+| 3x3, 460×528 | 58–61 to 27–29 ms | 165–167 to 58–62 ms |
+| 4x5, 624×1068 | 156 to 69 ms | 448–452 to 144–156 ms |
+
+- Real widget in the background CPU set: a resize to 3x3 baked 460×528 in 59.8 ms (282.5 ms before); the resize burst wasted one 624×1068 bake of 214 ms (541 ms before). The benchmark's background run closes its activity first (`--el delay_ms 3000`).
+- Still over 100 ms: 4x5 in the background (about 150 ms), and the first 2x2 bakes after a process start (137–209 ms, not split; JIT warm-up). The shadow phase does not shrink with bands, because each band blurs the whole outline.
+
 ## Golden tests (E4)
 - `FabricGoldenTest` bakes Ivory, Charcoal and Indigo × running, topstitch and blanket in Light, plus the three presets in Dark with running stitch. That makes 12 bakes at 624×304 px (4×2 at density 2, the S6 cell size), with the shipped tiles and a fixed instance id per case.
 - References: `core-fabric/src/test/resources/golden/<preset>_<style>[_dark].png` (about 3.8 MB). They are our own bakes (decision B), so this is a regression check, not a prototype match. The current look, Dark mottling included, is locked on purpose; a design review that changes it re-records the goldens in the same PR.
@@ -99,7 +116,8 @@ realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, med
     - Charcoal and Indigo: mean colour within 2–15 levels, but blurred difference 17.6–37.4. Their large fold and streak shapes sit in different places; this is the Dark/Charcoal mottling below.
 
 ## Tests
-`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 75 tests):
+`./gradlew :core-fabric:testDebugUnitTest` (JUnit 4, 85 tests):
+- `FabricBandBakeTest`: band bakes match one-thread bakes (golden cases, 4x5 rounded rectangle and circle); a large bake reports 4 bands, `join` and wall time; strips below 1 rejected; the sampled colour guard stays within 1 step of the full read. `StripPlanTest`: band split, alignment, coverage, pool size. `TimedBakeTest`: phase timer and phase order.
 - `FabricGoldenTest`: the 12 golden bakes, contrast on their baked pixels, and the comparison helper (`GoldenImage`) itself (small drift passes; a shift of 6 levels, or a size change, fails).
 - `AssetTileSourceTest`: every engine tile name maps to a file that decodes; size, mean 0.5 and amplitude per file; seam ratio under 1.6 on both axes; one decode per file; bakes with real tiles for 5 presets x Light/Dark, with preview PNGs in `core-fabric/build/tile-preview/`.
 - `FabricEngineTest`, `FabricRendererTest` (Robolectric 4.18.1, SDK 36, `GraphicsMode.NATIVE`; runs on Windows): exact size, clipped corners for every shape, shadow below, base colour at the centre without tiles, every stitch style changes the stitch line, low opacity drops stitches, tiles requested in order and moved per instance, fallback never blank, ink readable on baked pixels for all 30 cases (at least 0.9 x 5.0; the full golden test is E4), cache hit, eviction by bytes, failed bake not cached, glyph cache LRU, never more bakes at once than the limit (1 and 2), the same spec waiting for a slot baked once, a limit below 1 rejected, default limit 2. `BakeResult.colors` meet 5.0 / 4.7 / 3.2 on the baked pixels for every preset × appearance × running and blanket stitch with the shipped tiles (60 bakes); the fallback uses the flat colours; `textBackground` equals the base without tiles and falls back to the base when there is no text area.
@@ -110,6 +128,6 @@ realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, med
 ## Known limits
 - One shared CC0 linen for all Linen presets until own photography (one tile per preset).
 - Dark presets and Charcoal look strongly mottled with the fold layer at 0.16; the prototype maps give the same. Locked in the E4 goldens as is (user decision); tune in a design review and re-record.
-- Bake time is over the 100 ms budget for some presets; re-measure without load, then optimise (for example cache the textured cloth per preset and size, without stitches).
+- Bake time: 4x5 in the background CPU set (about 150 ms) and the first 2x2 bakes after a process start (up to 209 ms) are still over the 100 ms budget (#110).
 - The per-category accent table (03 §5) is still [Source needed]; `categoryAccent` is an input with no registry yet.
 - Logging: `resolve`, `ensure` and each bake log once at `d`; fallbacks log `w`; failed bakes log `e`. `ColorMath`, `StitchGeometry` and the layer functions are hot paths and do not log (docs/logging.md §2).

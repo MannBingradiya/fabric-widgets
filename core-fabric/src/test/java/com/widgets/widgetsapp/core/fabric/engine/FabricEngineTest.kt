@@ -106,13 +106,14 @@ class FabricEngineTest {
                 }
             }
         }
-        val asked = mutableListOf<String>()
-        val engine = FabricEngine { name ->
+        val asked = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val engine = FabricEngine({ name ->
             asked += name
             tile
-        }
+        })
         val a = engine.bake(spec)
-        assertEquals(listOf(TileNames.FOLD, TileNames.WARP, "linen-ivory"), asked)
+        // Each band of a large bake (#110) asks for the tiles, so compare the names, not the count.
+        assertEquals(setOf(TileNames.FOLD, TileNames.WARP, "linen-ivory"), asked.toSet())
         val plain = FabricEngine().bake(spec)
         assertNotEquals(plain.getPixel(336, 176), a.getPixel(336, 176))
         val other = engine.bake(spec.copy(instanceId = "w2"))
