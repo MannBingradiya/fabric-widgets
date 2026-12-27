@@ -162,6 +162,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   4. One `i` log with counts only (`MaintenanceResult`).
   - Cached bakes of purged orphans are not evicted; the cache is in memory and the LRU drops them.
   - The weather purge (older than 7 days) joins with the weather work. The defaults (7-day grace, the zero guard) were chosen by Claude after the user said "continue" and can be changed.
+  - Realme check (#148): after the debug install the job was queued (`daily-maintenance`, battery not low, 24 h). WorkManager's record showed one finished period (`period_count` 1): the first run happened when the process started after the install. A forced `cmd jobscheduler run` was declined ("being executed before schedule"): WorkManager does not run periodic work early. The database then matched the launcher: 4 widgets, 4 ACTIVE rows, 0 orphaned, 0 pending. Nothing was stale, so the orphan, 7-day delete and zero-guard paths were not exercised on the device; the unit tests cover them.
 
 ## Face golden tests (T1)
 - `WidgetGoldenTest` renders every shipped definition (10, read from the registry) through `PreviewRenderer`: the widget's cloth bake and face painters, in the provider's shape and cell ratio. Each is rendered in Linen (Ivory) and Denim (Indigo), Light and Dark, at a 120 dp preview (240 px on the long side, density 2). That makes 40 references.
