@@ -2,6 +2,7 @@ package com.widgets.widgetsapp.widgets.registry
 
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
+import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -35,7 +36,7 @@ class WidgetDefinitionRegistryTest {
     @Test
     fun bundledCatalogueHoldsTheClocks() {
         assertEquals(
-            ClockAnalog.DEFINITION_IDS + ClockDigital.DEFINITION_IDS,
+            ClockAnalog.DEFINITION_IDS + ClockDigital.DEFINITION_IDS + ClockOval.DEFINITION_ID,
             bundled.all().map { it.id }
         )
         ClockAnalog.DEFINITION_IDS.forEach { id ->
@@ -53,6 +54,10 @@ class WidgetDefinitionRegistryTest {
             assertEquals(DefinitionTier.FREE, clock.tier)
             assertEquals("digital_clock", clock.family)
         }
+        val oval = checkNotNull(bundled.get(ClockOval.DEFINITION_ID))
+        assertEquals(ClockOval.PROVIDER_KEY, oval.providerKey)
+        assertEquals(listOf(ClockOval.SIZE_CLASS), oval.supportedSizes)
+        assertEquals("oval_clock", oval.family)
     }
 
     @Test

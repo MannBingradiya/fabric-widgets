@@ -5,6 +5,7 @@ import com.widgets.widgetsapp.core.data.db.InstanceWithConfig
 import com.widgets.widgetsapp.core.data.db.WidgetConfigEntity
 import com.widgets.widgetsapp.core.data.db.WidgetInstanceEntity
 import com.widgets.widgetsapp.core.data.db.WidgetStatus
+import com.widgets.widgetsapp.core.fabric.engine.PatchShape
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +29,13 @@ class WidgetStateTest {
         assertEquals("indigo", state.choice.preset)
         assertEquals("42", state.instanceKey)
         assertEquals("clock-an0", state.definitionId)
+    }
+
+    @Test
+    fun specCarriesTheProviderShape() {
+        val state = WidgetState.of(7, row())
+        assertEquals(PatchShape.ROUNDED_RECT, state.spec(100f, 50f, 2f, false).shape)
+        assertEquals(PatchShape.PILL, state.spec(100f, 50f, 2f, false, PatchShape.PILL).shape)
     }
 
     @Test

@@ -34,6 +34,7 @@ import com.widgets.widgetsapp.core.fabric.color.ColorResolver
 import com.widgets.widgetsapp.core.fabric.color.ResolvedColors
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
+import com.widgets.widgetsapp.core.fabric.engine.PatchShape
 import com.widgets.widgetsapp.widgets.R
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.render.MainSize
@@ -44,19 +45,20 @@ import timber.log.Timber
 /**
  * The baked cloth at the exact widget size (01 §5 render path) with a face on it, shared by every
  * clock widget. The cached bake or the never-blank fallback shows first; the bake and [prepare]
- * run off the main thread and replace it. [prepare] gets the text colours guarded against the
- * baked pixels (`BakeResult.colors`). A widget without an instance row shows the fallback cloth
- * and a set-up note; a tap opens set-up. Glance draws one copy per launcher size; only the main
- * size ([MainSize], #96) is baked, the others show the cached bake or the fallback, with the face
- * in the plain resolved colours. A size that is not cached waits for the size to settle first
- * ([SettledBake], #102).
+ * run off the main thread and replace it. [shape] is the provider's patch shape. [prepare] gets
+ * the text colours guarded against the baked pixels (`BakeResult.colors`). A widget without an
+ * instance row shows the fallback cloth and a set-up note; a tap opens set-up. Glance draws one
+ * copy per launcher size; only the main size ([MainSize], #96) is baked, the others show the
+ * cached bake or the fallback, with the face in the plain resolved colours. A size that is not
+ * cached waits for the size to settle first ([SettledBake], #102).
  */
 @Composable
 internal fun <T : Any> FabricCloth(
     state: WidgetState,
     renderer: FabricRenderer,
     prepare: suspend (Context, FabricSpec, ResolvedColors) -> T,
-    face: @Composable (T, FabricSpec) -> Unit
+    face: @Composable (T, FabricSpec) -> Unit,
+    shape: PatchShape = PatchShape.ROUNDED_RECT
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -66,7 +68,7 @@ internal fun <T : Any> FabricCloth(
     val main = remember(options) { MainSize.fromOptions(options) }
     val bakeHere = MainSize.isMain(MainSize.Box(size.width.value, size.height.value), main)
     val spec = remember(size, night) {
-        state.spec(size.width.value, size.height.value, density, night)
+        state.spec(size.width.value, size.height.value, density, night, shape)
     }
     var bitmap by remember(spec) { mutableStateOf(renderer.placeholder(spec)) }
     var prepared by remember(spec) { mutableStateOf<T?>(null) }
