@@ -67,6 +67,7 @@
 
     <string name="licences_title">Licences</string>
     <string name="licences_assets">Textures</string>
+    <string name="licences_fonts">Fonts</string>
     <string name="licences_libraries">Libraries</string>
     <string name="back">Back</string>
     <string name="detail_missing_title">Widget not available</string>

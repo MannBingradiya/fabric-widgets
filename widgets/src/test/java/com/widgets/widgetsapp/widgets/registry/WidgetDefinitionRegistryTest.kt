@@ -1,6 +1,7 @@
 package com.widgets.widgetsapp.widgets.registry
 
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
+import com.widgets.widgetsapp.widgets.pin.PinTargets
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -31,13 +32,24 @@ class WidgetDefinitionRegistryTest {
         )
 
     @Test
-    fun bundledCatalogueHoldsTheAnalogClock() {
-        val clock = checkNotNull(bundled.get(ClockAnalog.DEFINITION_ID))
-        assertEquals(ClockAnalog.PROVIDER_KEY, clock.providerKey)
-        assertEquals(listOf(ClockAnalog.SIZE_CLASS), clock.supportedSizes)
-        assertEquals(DefinitionTier.FREE, clock.tier)
-        assertEquals(emptyList<String>(), clock.capabilities)
-        assertEquals(listOf(clock), bundled.all())
+    fun bundledCatalogueHoldsTheAnalogClocks() {
+        assertEquals(ClockAnalog.DEFINITION_IDS, bundled.all().map { it.id })
+        ClockAnalog.DEFINITION_IDS.forEach { id ->
+            val clock = checkNotNull(bundled.get(id))
+            assertEquals(ClockAnalog.PROVIDER_KEY, clock.providerKey)
+            assertEquals(listOf(ClockAnalog.SIZE_CLASS), clock.supportedSizes)
+            assertEquals(DefinitionTier.FREE, clock.tier)
+            assertEquals("analog_clock", clock.family)
+            assertEquals(emptyList<String>(), clock.capabilities)
+        }
+    }
+
+    @Test
+    fun everyBundledDefinitionHasAPinTarget() {
+        bundled.all().forEach {
+            val target = checkNotNull(PinTargets.forDefinition(it.id)) { it.id }
+            assertEquals(it.id, it.providerKey, target.providerKey)
+        }
     }
 
     @Test

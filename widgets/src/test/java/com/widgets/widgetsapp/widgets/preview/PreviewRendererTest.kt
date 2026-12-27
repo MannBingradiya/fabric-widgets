@@ -3,6 +3,7 @@ package com.widgets.widgetsapp.widgets.preview
 import android.graphics.Color
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockFace
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import java.time.LocalTime
@@ -10,9 +11,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -21,7 +24,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PreviewRendererTest {
     private val renderer = FabricRenderer(FabricEngine(), 8_000_000, Dispatchers.Unconfined)
-    private val preview = PreviewRenderer(renderer, Dispatchers.Unconfined)
+    private val app = RuntimeEnvironment.getApplication()
+    private val preview = PreviewRenderer(renderer, app, Dispatchers.Unconfined)
     private val frame = PreviewFrame(sizeDp = 180f, density = 2f, densityDpi = 320, night = false)
 
     @Test
@@ -35,7 +39,7 @@ class PreviewRendererTest {
     @Test
     fun previewIsTheWidgetSquareWithTheClockOnTheCloth() = runBlocking {
         val choice = FabricChoice(appearance = "LIGHT")
-        val bitmap = preview.render(choice, frame, LocalTime.of(15, 0))
+        val bitmap = preview.render(AN0, choice, frame, LocalTime.of(15, 0))
         assertEquals(360, bitmap.width)
         assertEquals(360, bitmap.height)
         val spec = choice.toSpec(360, 360, 2f, PreviewRenderer.PREVIEW_ID, false)
@@ -47,7 +51,12 @@ class PreviewRendererTest {
 
     @Test
     fun handsAreTurnedToTheTime() = runBlocking {
-        val bitmap = preview.render(FabricChoice(appearance = "LIGHT"), frame, LocalTime.of(15, 0))
+        val bitmap = preview.render(
+            AN0,
+            FabricChoice(appearance = "LIGHT"),
+            frame,
+            LocalTime.of(15, 0)
+        )
         val clockPx = 2 * (180 - 2 * 12 - 2 * 12) // clock side: patch minus 12 dp inset, at 2x
         val unit = clockPx * ClockFace.FILL / ClockFace.BOX
         val ink = renderer.bake(
@@ -64,14 +73,36 @@ class PreviewRendererTest {
 
     @Test
     fun injectedConstructorRendersOnTheDefaultDispatcher() = runBlocking {
-        val bitmap = PreviewRenderer(renderer).render(FabricChoice(), frame, LocalTime.NOON)
+        val bitmap = PreviewRenderer(
+            renderer,
+            app
+        ).render(AN0, FabricChoice(), frame, LocalTime.NOON)
         assertEquals(360, bitmap.width)
     }
 
     @Test
     fun nightFollowsTheFrameForSystem() = runBlocking {
-        val light = preview.render(FabricChoice(), frame, LocalTime.NOON)
-        val dark = preview.render(FabricChoice(), frame.copy(night = true), LocalTime.NOON)
+        val light = preview.render(AN0, FabricChoice(), frame, LocalTime.NOON)
+        val dark = preview.render(AN0, FabricChoice(), frame.copy(night = true), LocalTime.NOON)
         assertNotEquals(light.getPixel(60, 180), dark.getPixel(60, 180))
+    }
+
+    @Test
+    fun classicDefinitionDrawsItsRingOnThePreview() = runBlocking {
+        val choice = FabricChoice(appearance = "LIGHT")
+        val minimal = preview.render(AN0, choice, frame, LocalTime.NOON)
+        val classic = preview.render(ClockAnalog.CLASSIC_ID, choice, frame, LocalTime.NOON)
+        assertEquals(minimal.width, classic.width)
+        var differ = 0
+        for (x in 0 until minimal.width step 4) {
+            for (y in 0 until minimal.height step 4) {
+                if (minimal.getPixel(x, y) != classic.getPixel(x, y)) differ++
+            }
+        }
+        assertTrue("dials should differ", differ > 0)
+    }
+
+    private companion object {
+        const val AN0 = ClockAnalog.DEFINITION_ID
     }
 }

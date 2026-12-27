@@ -52,7 +52,10 @@ class PinFlowTest {
     @Test
     fun requestWithoutLauncherSupportSavesNothing() = runBlocking {
         pinSupported(false)
-        assertEquals(PinResult.UNSUPPORTED, requester.request(FabricChoice()))
+        assertEquals(
+            PinResult.UNSUPPORTED,
+            requester.request(ClockAnalog.DEFINITION_ID, FabricChoice())
+        )
         assertNull(db.pendingDao().freshForProvider(ClockAnalog.PROVIDER_KEY, now))
     }
 
@@ -69,7 +72,7 @@ class PinFlowTest {
                 expiresAt = 1
             )
         )
-        val result = requester.request(FabricChoice(preset = "indigo"))
+        val result = requester.request(ClockAnalog.DEFINITION_ID, FabricChoice(preset = "indigo"))
         assertTrue(result == PinResult.REQUESTED || result == PinResult.REFUSED)
         val row = db.pendingDao().freshForProvider(ClockAnalog.PROVIDER_KEY, now)
         assertNotNull(row)
@@ -83,7 +86,7 @@ class PinFlowTest {
     @Test
     fun claimUsesThePendingRowOnceAndIsIdempotent() = runBlocking {
         pinSupported(true)
-        requester.request(FabricChoice(preset = "char"))
+        requester.request(ClockAnalog.DEFINITION_ID, FabricChoice(preset = "char"))
         assertTrue(claimer.claim(app, 7))
         assertEquals("char", FabricChoice.decode(repo.instance(7)?.config?.fabricJson).preset)
         assertTrue(claimer.claim(app, 7))
@@ -94,7 +97,7 @@ class PinFlowTest {
     @Test
     fun expiredPendingRowGoesToQuickPick() = runBlocking {
         pinSupported(true)
-        requester.request(FabricChoice())
+        requester.request(ClockAnalog.DEFINITION_ID, FabricChoice())
         now += PinRequester.PENDING_TTL_MS + 1
         assertFalse(claimer.claim(app, 7))
         assertTrue(refreshed.isEmpty())
@@ -135,13 +138,13 @@ class PinFlowTest {
             override fun pinClaimer() = claimer
         }
         pinSupported(true)
-        requester.request(FabricChoice(preset = "oat"))
+        requester.request(ClockAnalog.DEFINITION_ID, FabricChoice(preset = "oat"))
         assertFalse(PinCallbackReceiver.handle(app, AppWidgetManager.INVALID_APPWIDGET_ID))
         assertTrue(PinCallbackReceiver.handle(app, 12))
         assertEquals("oat", FabricChoice.decode(repo.instance(12)?.config?.fabricJson).preset)
 
         // The broadcast path: onReceive hands the claim to a background coroutine.
-        requester.request(FabricChoice(preset = "char"))
+        requester.request(ClockAnalog.DEFINITION_ID, FabricChoice(preset = "char"))
         PinCallbackReceiver().onReceive(
             app,
             Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 13)
@@ -149,5 +152,21 @@ class PinFlowTest {
         val deadline = System.currentTimeMillis() + 5_000
         while (repo.instance(13) == null && System.currentTimeMillis() < deadline) Thread.sleep(20)
         assertEquals("char", FabricChoice.decode(repo.instance(13)?.config?.fabricJson).preset)
+    }
+
+    @Test
+    fun classicClockIsPinnedToTheAnalogProviderWithItsOwnId() = runBlocking {
+        pinSupported(true)
+        requester.request(ClockAnalog.CLASSIC_ID, FabricChoice(preset = "oat"))
+        val row = checkNotNull(db.pendingDao().freshForProvider(ClockAnalog.PROVIDER_KEY, now))
+        assertEquals(ClockAnalog.CLASSIC_ID, row.definitionId)
+        assertTrue(row.configJson.contains(ClockAnalog.CLASSIC_ID))
+    }
+
+    @Test
+    fun unknownDefinitionIsRefusedWithoutAPendingRow() = runBlocking {
+        pinSupported(true)
+        assertEquals(PinResult.REFUSED, requester.request("gone-0", FabricChoice()))
+        assertNull(db.pendingDao().freshForProvider(ClockAnalog.PROVIDER_KEY, now))
     }
 }

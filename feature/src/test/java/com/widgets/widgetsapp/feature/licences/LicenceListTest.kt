@@ -8,6 +8,8 @@ import org.junit.Test
 class LicenceListTest {
     /** Tests run with the module folder as working directory. */
     private val tiles = File("../core-fabric/src/main/assets/tiles")
+    private val fonts = File("../core-design/src/main/res/font")
+    private val fontLicences = File("../core-design/licences")
 
     @Test
     fun everyShippedTileHasANotice() {
@@ -20,8 +22,18 @@ class LicenceListTest {
     }
 
     @Test
+    fun everyShippedFontHasANoticeAndALicenceCopy() {
+        val shipped = fonts.listFiles().orEmpty().map { it.name }.toSet()
+        assertTrue("no fonts found in ${fonts.absolutePath}", shipped.isNotEmpty())
+        assertEquals(shipped, LicenceList.FONTS.flatMap { it.files }.toSet())
+        LicenceList.FONTS.forEach {
+            assertTrue(it.name, File(fontLicences, "OFL-${it.name}.txt").isFile)
+        }
+    }
+
+    @Test
     fun everyEntryNamesAuthorAndLicence() {
-        (LicenceList.ASSETS + LicenceList.LIBRARIES).forEach {
+        (LicenceList.ASSETS + LicenceList.FONTS + LicenceList.LIBRARIES).forEach {
             assertTrue(it.name, it.author.isNotBlank() && it.licence.isNotBlank())
         }
     }

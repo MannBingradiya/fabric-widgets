@@ -14,9 +14,10 @@ import org.junit.Test
 class WidgetStateTest {
     private fun row(
         status: String = WidgetStatus.ACTIVE,
-        fabric: String? = """{"preset":"indigo"}"""
+        fabric: String? = """{"preset":"indigo"}""",
+        definition: String = "clock-an0"
     ) = InstanceWithConfig(
-        WidgetInstanceEntity(42, 7, "clock-an0", "ClockAnalogProvider", "2x2", status, 0, 0),
+        WidgetInstanceEntity(42, 7, definition, "ClockAnalogProvider", "2x2", status, 0, 0),
         fabric?.let { WidgetConfigEntity(42, 1, it, "{}", 0) }
     )
 
@@ -26,6 +27,14 @@ class WidgetStateTest {
         assertTrue(state.claimed)
         assertEquals("indigo", state.choice.preset)
         assertEquals("42", state.instanceKey)
+        assertEquals("clock-an0", state.definitionId)
+    }
+
+    @Test
+    fun definitionComesFromTheRowOrTheProviderDefault() {
+        assertEquals("clock-an1", WidgetState.of(7, row(definition = "clock-an1")).definitionId)
+        assertEquals("clock-an0", WidgetState.of(7, null).definitionId)
+        assertEquals("clock-dg0", WidgetState.of(7, null, "clock-dg0").definitionId)
     }
 
     @Test

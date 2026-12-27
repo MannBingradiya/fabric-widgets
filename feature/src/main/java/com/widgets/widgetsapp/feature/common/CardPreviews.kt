@@ -27,8 +27,8 @@ fun ThemeMaterial.toFabric(): Material = when (this) {
 
 /**
  * Small baked previews for definition cards (Home, Explore, Favourites), in the first preset of the
- * material picked in Settings. They bake once per change and do not follow the clock. Only
- * `clock-an0` has a renderer, so every card bakes through it until more definitions exist.
+ * material picked in Settings, each with its definition's own dial. They bake once per change and
+ * do not follow the clock.
  */
 class CardPreviews(private val backend: DetailBackend, private val clock: () -> LocalTime) {
     private val frame = MutableStateFlow<PreviewFrame?>(null)
@@ -50,7 +50,7 @@ class CardPreviews(private val backend: DetailBackend, private val clock: () -> 
             val done = LinkedHashMap<String, Bitmap>()
             emit(emptyMap())
             i.forEach { id ->
-                done[id] = backend.preview(choice, f, clock())
+                done[id] = backend.preview(id, choice, f, clock())
                 emit(done.toMap())
             }
             Timber.d("card previews: %d baked in %s", done.size, m)
