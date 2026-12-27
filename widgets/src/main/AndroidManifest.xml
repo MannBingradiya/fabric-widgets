@@ -13,6 +13,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/clock_analog_info" />
         </receiver>
+        <receiver
+            android:name=".clock.ClockDigitalProvider"
+            android:exported="true"
+            android:label="@string/clock_dg_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/clock_digital_info" />
+        </receiver>
         <!-- Pin success callback (explicit PendingIntent from PinRequester only). -->
         <receiver
             android:name=".pin.PinCallbackReceiver"

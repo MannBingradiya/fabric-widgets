@@ -4,6 +4,7 @@ import android.graphics.Color
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
+import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockFace
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import java.time.LocalTime
@@ -100,6 +101,25 @@ class PreviewRendererTest {
             }
         }
         assertTrue("dials should differ", differ > 0)
+    }
+
+    @Test
+    fun digitalDefinitionsDrawTextAndOceanItsWave() = runBlocking {
+        val choice = FabricChoice(appearance = "LIGHT")
+        val cloth = renderer.bake(
+            choice.toSpec(360, 360, 2f, PreviewRenderer.PREVIEW_ID, night = false)
+        ).bitmap
+        val ocean = preview.render(ClockDigital.DEFINITION_ID, choice, frame, LocalTime.of(10, 8))
+        val serif = preview.render(ClockDigital.SERIF_ID, choice, frame, LocalTime.of(10, 8))
+        fun changed(b: android.graphics.Bitmap, rows: IntRange) = rows.sumOf { y ->
+            (0 until b.width step 3).count { x -> b.getPixel(x, y) != cloth.getPixel(x, y) }
+        }
+        val middle = 140..220
+        val bottom = 300..330
+        assertTrue("ocean text", changed(ocean, middle) > 0)
+        assertTrue("serif text", changed(serif, middle) > 0)
+        assertTrue("ocean wave", changed(ocean, bottom) > 0)
+        assertEquals("no wave on serif", 0, changed(serif, bottom))
     }
 
     private companion object {

@@ -27,7 +27,7 @@ class LicenceListTest {
         assertTrue("no fonts found in ${fonts.absolutePath}", shipped.isNotEmpty())
         assertEquals(shipped, LicenceList.FONTS.flatMap { it.files }.toSet())
         LicenceList.FONTS.forEach {
-            assertTrue(it.name, File(fontLicences, "OFL-${it.name}.txt").isFile)
+            assertTrue(it.name, File(fontLicences, "OFL-${it.name.replace(" ", "")}.txt").isFile)
         }
     }
 

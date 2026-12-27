@@ -1,5 +1,6 @@
 package com.widgets.widgetsapp.widgets.di
 
+import com.widgets.widgetsapp.widgets.provider.SystemProviderLookup
 import com.widgets.widgetsapp.widgets.ui.GlanceRefresher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -23,7 +24,8 @@ class WidgetsModuleTest {
 
     @Test
     fun refresherIsGlance() {
-        assertEquals(GlanceRefresher, WidgetsModule.refresher())
+        assertEquals(GlanceRefresher.SYSTEM, WidgetsModule.refresher())
+        assertEquals(SystemProviderLookup, WidgetsModule.providers())
     }
 
     @Test

@@ -14,13 +14,13 @@ Status values: **Verified** (source and licence checked, proof recorded), **Plac
 
 | Asset | File in repo | Source | Author | Licence | Proof | Used by | In release | Status |
 |---|---|---|---|---|---|---|---|---|
-| DM Sans (variable, upright) | Removed with `:spike` (#87); was `spike/src/main/res/font/dm_sans.ttf` (240164 bytes, git blob `c672f98060af9b2c85fca704ebd5ad9a8717c1df`) | `google/fonts`, `ofl/dmsans/DMSans[opsz,wght].ttf` | Colophon Foundry, The DM Sans Project Authors | SIL OFL 1.1 | Licence copy removed with the module | Spike S3 only | No | Not in repo |
+| DM Sans (variable, upright) | `core-design/src/main/res/font/dm_sans.ttf` (240164 bytes, git blob `c672f98060af9b2c85fca704ebd5ad9a8717c1df`; spike S3 used the same file, removed with `:spike` in #87) | `google/fonts`, `ofl/dmsans/DMSans[opsz,wght].ttf` (same blob) | Colophon Foundry, The DM Sans Project Authors | SIL OFL 1.1 | `core-design/licences/OFL-DMSans.txt` (upstream `ofl/dmsans/OFL.txt`, blob `4430b85ac62998e2edb914360f9ebdfe43f4deaa`; same text, stored with LF line endings), `METADATA.pb` `license: "OFL"` | `clock-dg0` time and date (W2b, #130); later app text (D11) | Yes | Verified |
 | Fraunces (variable, upright) | `core-design/src/main/res/font/fraunces.ttf` (360440 bytes, git blob `8210f9488d3c732359a9292dd09aca3f2bae830e`) | `google/fonts`, `ofl/fraunces/Fraunces[SOFT,WONK,opsz,wght].ttf` (same blob) | Undercase Type, Phaedra Charles, Flavia Zimbardi (The Fraunces Project Authors) | SIL OFL 1.1 | `core-design/licences/OFL-Fraunces.txt` (upstream `ofl/fraunces/OFL.txt`, blob `22fa7ce5733434d0c634f6e55116f410858e938c`), `METADATA.pb` `license: "OFL"` | `clock-an1` numerals (W2a, #128); later `clock-dg1` and app text (D11) | Yes | Verified |
 | Jost | not added | `google/fonts`, `ofl/jost/` | Owen Earl (The Jost Project Authors) | SIL OFL 1.1 | `ofl/jost/OFL.txt`, `METADATA.pb` `license: "OFL"` | Planned (D11) | Planned | Planned |
 | Nunito | not added | `google/fonts`, `ofl/nunito/` | Vernon Adams, Cyreal, Jacques Le Bailly (The Nunito Project Authors) | SIL OFL 1.1 | `ofl/nunito/OFL.txt`, `METADATA.pb` `license: "OFL"` | Planned (D11) | Planned | Planned |
 | DM Mono | not added | `google/fonts`, `ofl/dmmono/` | Colophon Foundry (The DM Mono Project Authors) | SIL OFL 1.1 | `ofl/dmmono/OFL.txt`, `METADATA.pb` `license: "OFL"` | Planned (D11) | Planned | Planned |
 
-When a planned font is added: record the exact file, size and git blob, copy its `OFL.txt` into the repo, and set the status to Verified. DM Sans for the release build needs its own copy and `OFL.txt` in the shipping module (the spike copy was deleted with `:spike`, #87).
+When a planned font is added: record the exact file, size and git blob, copy its `OFL.txt` into the repo, and set the status to Verified.
 
 ## Textures and wallpapers
 

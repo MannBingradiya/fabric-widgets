@@ -44,6 +44,12 @@ object LicenceList {
     /** Bundled fonts (core-design `res/font`, D11); OFL texts in `core-design/licences`. */
     val FONTS = listOf(
         LicenceEntry(
+            "DM Sans",
+            "Colophon Foundry (The DM Sans Project Authors)",
+            "SIL Open Font License 1.1",
+            listOf("dm_sans.ttf")
+        ),
+        LicenceEntry(
             "Fraunces",
             "Undercase Type, Phaedra Charles, Flavia Zimbardi (The Fraunces Project Authors)",
             "SIL Open Font License 1.1",

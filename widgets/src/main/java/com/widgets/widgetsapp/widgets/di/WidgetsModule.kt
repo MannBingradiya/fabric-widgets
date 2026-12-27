@@ -7,6 +7,8 @@ import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.pin.PinClaimer
 import com.widgets.widgetsapp.widgets.pin.WidgetRefresher
+import com.widgets.widgetsapp.widgets.provider.ProviderLookup
+import com.widgets.widgetsapp.widgets.provider.SystemProviderLookup
 import com.widgets.widgetsapp.widgets.registry.WidgetDefinitionRegistry
 import com.widgets.widgetsapp.widgets.ui.GlanceRefresher
 import dagger.Module
@@ -31,7 +33,10 @@ object WidgetsModule {
     }
 
     @Provides
-    fun refresher(): WidgetRefresher = GlanceRefresher
+    fun refresher(): WidgetRefresher = GlanceRefresher.SYSTEM
+
+    @Provides
+    fun providers(): ProviderLookup = SystemProviderLookup
 
     /** The bundled catalogue (03 §4), read once on first use. */
     @Provides

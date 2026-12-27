@@ -10,9 +10,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.widgets.widgetsapp.widgets.clock.ClockAnalogProvider
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
-import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
+import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import timber.log.Timber
 
 /**
@@ -64,16 +63,19 @@ class WidgetLifecycleWorker(context: Context, params: WorkerParameters) :
                 ACTION_RESTORED -> {
                     val newIds = data.getIntArray(KEY_NEW_IDS) ?: IntArray(0)
                     lifecycle.restored(ids, newIds, liveIds(context))
-                    ClockAnalogWidget().updateAll(context)
+                    WidgetProviders.ALL.forEach { it.widget().updateAll(context) }
                 }
                 else -> Timber.w(IllegalArgumentException("no action"), "lifecycle work skipped")
             }
         }
 
         /** Every appWidgetId the launcher has for this app's providers. */
-        fun liveIds(context: Context): Set<Int> = AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, ClockAnalogProvider::class.java))
-            .toSet()
+        fun liveIds(context: Context): Set<Int> {
+            val manager = AppWidgetManager.getInstance(context)
+            return WidgetProviders.ALL.flatMap {
+                manager.getAppWidgetIds(ComponentName(context, it.receiver)).asList()
+            }.toSet()
+        }
 
         private fun enqueue(context: Context, data: Data) {
             WorkManager.getInstance(context).enqueue(

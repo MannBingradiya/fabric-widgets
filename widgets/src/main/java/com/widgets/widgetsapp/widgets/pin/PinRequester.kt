@@ -11,6 +11,8 @@ import com.widgets.widgetsapp.core.data.db.PendingPlacementEntity
 import com.widgets.widgetsapp.core.data.repo.TimeSource
 import com.widgets.widgetsapp.core.data.repo.WidgetRepository
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
+import com.widgets.widgetsapp.widgets.provider.ProviderSpec
+import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import timber.log.Timber
@@ -38,7 +40,7 @@ class PinRequester @Inject constructor(
     private val time: TimeSource
 ) {
     suspend fun request(definitionId: String, choice: FabricChoice): PinResult {
-        val target = PinTargets.forDefinition(definitionId)
+        val target = WidgetProviders.forDefinition(definitionId)
         val manager = AppWidgetManager.getInstance(context)
         return when {
             target == null -> {
@@ -55,14 +57,14 @@ class PinRequester @Inject constructor(
 
     private suspend fun pin(
         manager: AppWidgetManager,
-        target: PinTarget,
+        target: ProviderSpec,
         definitionId: String,
         choice: FabricChoice
     ): PinResult {
         val now = time.now()
         val id = repository.savePending(
             PendingPlacementEntity(
-                providerKey = target.providerKey,
+                providerKey = target.key,
                 definitionId = definitionId,
                 fabricJson = choice.encode(),
                 configJson = ConfigJson.default.encodeToString(

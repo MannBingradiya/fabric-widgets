@@ -1,7 +1,8 @@
 package com.widgets.widgetsapp.widgets.registry
 
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
-import com.widgets.widgetsapp.widgets.pin.PinTargets
+import com.widgets.widgetsapp.widgets.clock.ClockDigital
+import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -32,8 +33,11 @@ class WidgetDefinitionRegistryTest {
         )
 
     @Test
-    fun bundledCatalogueHoldsTheAnalogClocks() {
-        assertEquals(ClockAnalog.DEFINITION_IDS, bundled.all().map { it.id })
+    fun bundledCatalogueHoldsTheClocks() {
+        assertEquals(
+            ClockAnalog.DEFINITION_IDS + ClockDigital.DEFINITION_IDS,
+            bundled.all().map { it.id }
+        )
         ClockAnalog.DEFINITION_IDS.forEach { id ->
             val clock = checkNotNull(bundled.get(id))
             assertEquals(ClockAnalog.PROVIDER_KEY, clock.providerKey)
@@ -42,13 +46,21 @@ class WidgetDefinitionRegistryTest {
             assertEquals("analog_clock", clock.family)
             assertEquals(emptyList<String>(), clock.capabilities)
         }
+        ClockDigital.DEFINITION_IDS.forEach { id ->
+            val clock = checkNotNull(bundled.get(id))
+            assertEquals(ClockDigital.PROVIDER_KEY, clock.providerKey)
+            assertEquals(listOf(ClockDigital.SIZE_CLASS), clock.supportedSizes)
+            assertEquals(DefinitionTier.FREE, clock.tier)
+            assertEquals("digital_clock", clock.family)
+        }
     }
 
     @Test
     fun everyBundledDefinitionHasAPinTarget() {
         bundled.all().forEach {
-            val target = checkNotNull(PinTargets.forDefinition(it.id)) { it.id }
-            assertEquals(it.id, it.providerKey, target.providerKey)
+            val target = checkNotNull(WidgetProviders.forDefinition(it.id)) { it.id }
+            assertEquals(it.id, it.providerKey, target.key)
+            assertTrue(it.id, it.supportedSizes.contains(target.sizeClass))
         }
     }
 
