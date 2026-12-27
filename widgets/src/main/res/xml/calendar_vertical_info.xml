@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- cal-cal1 (03 §3): 2x3. ConfigureActivity claims the pending placement or shows the
+     quick-pick; a widget added from the system picker shows cal-cal1. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.widgets.widgetsapp.pin.ConfigureActivity"
+    android:description="@string/cal_vertical_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="110dp"
+    android:minHeight="180dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

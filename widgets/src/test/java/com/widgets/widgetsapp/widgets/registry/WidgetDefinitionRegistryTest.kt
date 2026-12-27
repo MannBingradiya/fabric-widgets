@@ -1,5 +1,7 @@
 package com.widgets.widgetsapp.widgets.registry
 
+import com.widgets.widgetsapp.widgets.calendar.CalendarOval
+import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockOval
@@ -36,7 +38,8 @@ class WidgetDefinitionRegistryTest {
     @Test
     fun bundledCatalogueHoldsTheClocks() {
         assertEquals(
-            ClockAnalog.DEFINITION_IDS + ClockDigital.DEFINITION_IDS + ClockOval.DEFINITION_ID,
+            ClockAnalog.DEFINITION_IDS + ClockDigital.DEFINITION_IDS + ClockOval.DEFINITION_ID +
+                CalendarVertical.DEFINITION_ID + CalendarOval.DEFINITION_ID,
             bundled.all().map { it.id }
         )
         ClockAnalog.DEFINITION_IDS.forEach { id ->
@@ -58,6 +61,16 @@ class WidgetDefinitionRegistryTest {
         assertEquals(ClockOval.PROVIDER_KEY, oval.providerKey)
         assertEquals(listOf(ClockOval.SIZE_CLASS), oval.supportedSizes)
         assertEquals("oval_clock", oval.family)
+        val vertical = checkNotNull(bundled.get(CalendarVertical.DEFINITION_ID))
+        assertEquals(CalendarVertical.PROVIDER_KEY, vertical.providerKey)
+        assertEquals(listOf("2x3"), vertical.supportedSizes)
+        val ovalCalendar = checkNotNull(bundled.get(CalendarOval.DEFINITION_ID))
+        assertEquals(ClockOval.PROVIDER_KEY, ovalCalendar.providerKey)
+        listOf(vertical, ovalCalendar).forEach {
+            assertEquals("calendar", it.category)
+            assertEquals(emptyList<String>(), it.capabilities)
+        }
+        assertEquals(listOf("clock", "calendar"), bundled.categories())
     }
 
     @Test

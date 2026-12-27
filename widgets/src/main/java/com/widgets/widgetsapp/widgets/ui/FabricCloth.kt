@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +20,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.layout.Alignment
@@ -26,6 +28,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
@@ -38,6 +41,7 @@ import com.widgets.widgetsapp.core.fabric.engine.PatchShape
 import com.widgets.widgetsapp.widgets.R
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.render.MainSize
+import com.widgets.widgetsapp.widgets.render.PatchPixels
 import com.widgets.widgetsapp.widgets.render.SettledBake
 import com.widgets.widgetsapp.widgets.render.WidgetState
 import timber.log.Timber
@@ -113,6 +117,26 @@ internal fun <T : Any> FabricCloth(
                 )
             )
         }
+    }
+}
+
+/** A face built as `RemoteViews` for the patch rectangle of the bake ([PatchPixels]). */
+internal data class PatchFace(val patch: PatchPixels, val views: RemoteViews)
+
+/** Places [face] over its patch: the views get exactly the patch's size and position. */
+@Composable
+internal fun PatchViews(face: PatchFace) {
+    val density = LocalContext.current.resources.displayMetrics.density
+    val p = face.patch
+    Box(
+        modifier = GlanceModifier.fillMaxSize()
+            .padding(start = (p.left / density).dp, top = (p.top / density).dp),
+        contentAlignment = Alignment.TopStart
+    ) {
+        AndroidRemoteViews(
+            remoteViews = face.views,
+            modifier = GlanceModifier.size((p.width / density).dp, (p.height / density).dp)
+        )
     }
 }
 

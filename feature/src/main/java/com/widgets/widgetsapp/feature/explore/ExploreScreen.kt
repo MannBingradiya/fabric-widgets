@@ -146,6 +146,7 @@ private fun Filters(content: ExploreContent, actions: ExploreActions) {
 @Composable
 private fun categoryLabel(category: String): String = when (category) {
     "clock" -> stringResource(R.string.category_clock)
+    "calendar" -> stringResource(R.string.category_calendar)
     else -> category.replaceFirstChar { it.uppercase() }
 }
 

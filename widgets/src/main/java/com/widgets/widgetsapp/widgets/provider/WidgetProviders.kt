@@ -5,12 +5,15 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import com.widgets.widgetsapp.core.fabric.engine.PatchShape
+import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
+import com.widgets.widgetsapp.widgets.calendar.CalendarVerticalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockAnalogProvider
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.clock.ClockOvalProvider
+import com.widgets.widgetsapp.widgets.ui.CalendarVerticalWidget
 import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
 import com.widgets.widgetsapp.widgets.ui.ClockDigitalWidget
 import com.widgets.widgetsapp.widgets.ui.ClockOvalWidget
@@ -50,12 +53,19 @@ object WidgetProviders {
     val OVAL = ProviderSpec(
         ClockOval.PROVIDER_KEY,
         ClockOval.SIZE_CLASS,
-        listOf(ClockOval.DEFINITION_ID),
+        ClockOval.DEFINITION_IDS,
         ClockOvalProvider::class.java,
         PatchShape.PILL
     ) { ClockOvalWidget() }
 
-    val ALL = listOf(ANALOG, DIGITAL, OVAL)
+    val CALENDAR_VERTICAL = ProviderSpec(
+        CalendarVertical.PROVIDER_KEY,
+        CalendarVertical.SIZE_CLASS,
+        listOf(CalendarVertical.DEFINITION_ID),
+        CalendarVerticalProvider::class.java
+    ) { CalendarVerticalWidget() }
+
+    val ALL = listOf(ANALOG, DIGITAL, OVAL, CALENDAR_VERTICAL)
 
     /** The provider that shows [definitionId], or null when no provider renders it. */
     fun forDefinition(definitionId: String): ProviderSpec? =

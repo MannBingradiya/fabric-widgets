@@ -35,6 +35,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/clock_oval_info" />
         </receiver>
+        <receiver
+            android:name=".calendar.CalendarVerticalProvider"
+            android:exported="true"
+            android:label="@string/cal_vertical_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/calendar_vertical_info" />
+        </receiver>
         <!-- Pin success callback (explicit PendingIntent from PinRequester only). -->
         <receiver
             android:name=".pin.PinCallbackReceiver"

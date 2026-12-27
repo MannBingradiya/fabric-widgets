@@ -9,6 +9,8 @@ import com.widgets.widgetsapp.core.data.db.PendingPlacementEntity
 import com.widgets.widgetsapp.core.data.repo.WidgetRepository
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.calendar.CalendarOval
+import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockOval
@@ -45,7 +47,8 @@ class PinFlowTest {
     private val claimer = PinClaimer(repo, { _: Context, id: Int -> refreshed += id }) { _, id ->
         when (id) {
             in digitalIds -> WidgetProviders.DIGITAL
-            41 -> WidgetProviders.OVAL
+            41, 42 -> WidgetProviders.OVAL
+            51 -> WidgetProviders.CALENDAR_VERTICAL
             in unknownIds -> null
             else -> WidgetProviders.ANALOG
         }
@@ -221,5 +224,18 @@ class PinFlowTest {
         val saved = repo.instance(41)?.instance
         assertEquals(ClockOval.DEFINITION_ID, saved?.definitionId)
         assertEquals(ClockOval.SIZE_CLASS, saved?.sizeClass)
+    }
+
+    @Test
+    fun calendarsArePinnedToTheirProviders() = runBlocking {
+        pinSupported(true)
+        requester.request(CalendarVertical.DEFINITION_ID, FabricChoice())
+        assertTrue(claimer.claim(app, 51))
+        assertEquals(CalendarVertical.SIZE_CLASS, repo.instance(51)?.instance?.sizeClass)
+        requester.request(CalendarOval.DEFINITION_ID, FabricChoice())
+        assertTrue(claimer.claim(app, 42))
+        val oval = repo.instance(42)?.instance
+        assertEquals(CalendarOval.DEFINITION_ID, oval?.definitionId)
+        assertEquals(ClockOval.PROVIDER_KEY, oval?.providerKey)
     }
 }
