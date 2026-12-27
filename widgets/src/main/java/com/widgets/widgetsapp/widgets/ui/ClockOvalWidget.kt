@@ -3,39 +3,32 @@ package com.widgets.widgetsapp.widgets.ui
 import android.content.Context
 import android.util.TypedValue
 import android.widget.RemoteViews
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
-import androidx.glance.GlanceModifier
-import androidx.glance.LocalContext
-import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.layout.Alignment
-import androidx.glance.layout.Box
-import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.padding
-import androidx.glance.layout.size
 import com.widgets.widgetsapp.core.fabric.color.ResolvedColors
+import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
 import com.widgets.widgetsapp.core.fabric.engine.PatchShape
 import com.widgets.widgetsapp.widgets.R
+import com.widgets.widgetsapp.widgets.calendar.CalendarOval
+import com.widgets.widgetsapp.widgets.calendar.OvalCalendarLayout
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.clock.OvalLayout
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
+import com.widgets.widgetsapp.widgets.render.PatchPixels
 import com.widgets.widgetsapp.widgets.render.WidgetState
 import timber.log.Timber
 
-/** What the oval face needs once the cloth is baked. */
-internal data class OvalLook(val layout: OvalLayout, val colors: ResolvedColors)
-
 /**
- * `clock-ov0` (W2c): the cloth baked as a pill ([FabricCloth]) with system-driven `TextClock`s in
- * one centred row: the time, then the weekday over the day and month. The time follows the
- * phone's 12/24-hour setting. Colours are guarded against the baked pixels: ink for the time,
- * accent for the weekday, secondary ink for the date.
+ * The oval 2x1 provider's widget: the cloth baked as a pill ([FabricCloth]) with system-driven
+ * `TextClock`s in one centred row. The stored definition picks the face:
+ * - `clock-ov0` (W2c): the time (phone's 12/24-hour setting), then the weekday (accent) over the
+ *   day and month (secondary ink).
+ * - `cal-cal5` (W3a): the day (Fraunces), then the uppercase short weekday (accent) over the
+ *   month (secondary ink).
+ * Colours are guarded against the baked pixels.
  */
 class ClockOvalWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -48,61 +41,63 @@ class ClockOvalWidget : GlanceAppWidget() {
             deps.repository().instance(appWidgetId),
             ClockOval.DEFINITION_ID
         )
-        Timber.d("oval provideGlance id=%d claimed=%s", appWidgetId, state.claimed)
+        Timber.d(
+            "oval provideGlance id=%d %s claimed=%s",
+            appWidgetId,
+            state.definitionId,
+            state.claimed
+        )
         provideContent {
             FabricCloth(
                 state,
                 deps.renderer(),
-                prepare = { _, spec, colors ->
-                    val layout = OvalLayout.of(spec)
-                    Timber.d(
-                        "oval face %dx%dpx time %.0fpx",
-                        layout.width,
-                        layout.height,
-                        layout.timePx
-                    )
-                    OvalLook(layout, colors)
-                },
-                face = { look, _ -> OvalText(look) },
+                prepare = { c, spec, colors -> ovalFace(c, state.definitionId, spec, colors) },
+                face = { face, _ -> PatchViews(face) },
                 shape = PatchShape.PILL
             )
         }
     }
 }
 
-@Composable
-private fun OvalText(look: OvalLook) {
-    val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
-    val l = look.layout
-    val views = remember(look) { remoteViews(context, look) }
-    Box(
-        modifier = GlanceModifier.fillMaxSize()
-            .padding(start = (l.left / density).dp, top = (l.top / density).dp),
-        contentAlignment = Alignment.TopStart
-    ) {
-        AndroidRemoteViews(
-            remoteViews = views,
-            modifier = GlanceModifier.size((l.width / density).dp, (l.height / density).dp)
-        )
-    }
+private fun ovalFace(
+    context: Context,
+    definitionId: String,
+    spec: FabricSpec,
+    colors: ResolvedColors
+): PatchFace = if (definitionId == CalendarOval.DEFINITION_ID) {
+    calendarFace(context, spec, colors)
+} else {
+    clockFace(context, spec, colors)
 }
 
-private fun remoteViews(context: Context, look: OvalLook): RemoteViews {
-    val l = look.layout
+private fun clockFace(context: Context, spec: FabricSpec, colors: ResolvedColors): PatchFace {
+    val l = OvalLayout.of(spec)
     val px = TypedValue.COMPLEX_UNIT_PX
-    return RemoteViews(context.packageName, R.layout.widget_clock_ov0).apply {
+    Timber.d("oval face %dx%dpx time %.0fpx", l.width, l.height, l.timePx)
+    val views = RemoteViews(context.packageName, R.layout.widget_clock_ov0).apply {
         setTextViewTextSize(R.id.clock_ov_time, px, l.timePx)
         setTextViewTextSize(R.id.clock_ov_weekday, px, l.smallPx)
         setTextViewTextSize(R.id.clock_ov_date, px, l.smallPx)
-        setViewLayoutMargin(
-            R.id.clock_ov_column,
-            RemoteViews.MARGIN_START,
-            l.gapPx.toFloat(),
-            px
-        )
-        setTextColor(R.id.clock_ov_time, look.colors.ink or OPAQUE)
-        setTextColor(R.id.clock_ov_weekday, look.colors.accent or OPAQUE)
-        setTextColor(R.id.clock_ov_date, look.colors.secondaryInk or OPAQUE)
+        setViewLayoutMargin(R.id.clock_ov_column, RemoteViews.MARGIN_START, l.gapPx.toFloat(), px)
+        setTextColor(R.id.clock_ov_time, colors.ink or OPAQUE)
+        setTextColor(R.id.clock_ov_weekday, colors.accent or OPAQUE)
+        setTextColor(R.id.clock_ov_date, colors.secondaryInk or OPAQUE)
     }
+    return PatchFace(PatchPixels(l.left, l.top, l.width, l.height, 0f), views)
+}
+
+private fun calendarFace(context: Context, spec: FabricSpec, colors: ResolvedColors): PatchFace {
+    val l = OvalCalendarLayout.of(spec)
+    val px = TypedValue.COMPLEX_UNIT_PX
+    Timber.d("oval calendar face %dx%dpx day %.0fpx", l.patch.width, l.patch.height, l.dayPx)
+    val views = RemoteViews(context.packageName, R.layout.widget_cal_cal5).apply {
+        setTextViewTextSize(R.id.cal_o_day, px, l.dayPx)
+        setTextViewTextSize(R.id.cal_o_weekday, px, l.weekdayPx)
+        setTextViewTextSize(R.id.cal_o_month, px, l.monthPx)
+        setViewLayoutMargin(R.id.cal_o_column, RemoteViews.MARGIN_START, l.gapPx.toFloat(), px)
+        setTextColor(R.id.cal_o_day, colors.ink or OPAQUE)
+        setTextColor(R.id.cal_o_weekday, colors.accent or OPAQUE)
+        setTextColor(R.id.cal_o_month, colors.secondaryInk or OPAQUE)
+    }
+    return PatchFace(l.patch, views)
 }

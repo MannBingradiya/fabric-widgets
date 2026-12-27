@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vertical Calendar (cal-cal1): uppercase weekday (DM Sans 700, accent), the day (Fraunces 700),
+     month and year (DM Sans 500, secondary ink), in one centred column. System-driven TextClocks
+     roll over at midnight; sizes, gaps and colours are set in code (VerticalCalendarLayout). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cal_v_column"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <TextClock
+        android:id="@+id/cal_v_weekday"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/dm_sans"
+        android:fontVariationSettings="'wght' 700"
+        android:format12Hour="EEEE"
+        android:format24Hour="EEEE"
+        android:includeFontPadding="false"
+        android:letterSpacing="0.14"
+        android:maxLines="1"
+        android:textAllCaps="true" />
+
+    <TextClock
+        android:id="@+id/cal_v_day"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/fraunces"
+        android:fontVariationSettings="'wght' 700"
+        android:format12Hour="d"
+        android:format24Hour="d"
+        android:includeFontPadding="false"
+        android:maxLines="1" />
+
+    <TextClock
+        android:id="@+id/cal_v_month"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/dm_sans"
+        android:fontVariationSettings="'wght' 500"
+        android:format12Hour="MMMM yyyy"
+        android:format24Hour="MMMM yyyy"
+        android:includeFontPadding="false"
+        android:maxLines="1" />
+</LinearLayout>

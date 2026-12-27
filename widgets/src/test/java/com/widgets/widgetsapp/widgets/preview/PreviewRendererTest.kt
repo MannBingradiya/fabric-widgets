@@ -3,6 +3,8 @@ package com.widgets.widgetsapp.widgets.preview
 import android.graphics.Color
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.calendar.CalendarOval
+import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockFace
@@ -138,6 +140,29 @@ class PreviewRendererTest {
         // Text on the middle row: several colour changes across it.
         val row = (0 until oval.width).map { oval.getPixel(it, oval.height / 2) }
         assertTrue(row.zipWithNext().count { (a, b) -> a != b } > 20)
+    }
+
+    @Test
+    fun frameFollowsTheCellRatio() {
+        assertEquals(360 to 360, PreviewRenderer.frameSize(360, "2x2"))
+        assertEquals(360 to 180, PreviewRenderer.frameSize(360, "2x1"))
+        assertEquals(240 to 360, PreviewRenderer.frameSize(360, "2x3"))
+        assertEquals(360 to 360, PreviewRenderer.frameSize(360, null))
+        assertEquals(360 to 360, PreviewRenderer.frameSize(360, "oval"))
+    }
+
+    @Test
+    fun calendarPreviewsUseTheirShapeAndDrawText() = runBlocking {
+        val choice = FabricChoice(appearance = "LIGHT")
+        val vertical = preview.render(CalendarVertical.DEFINITION_ID, choice, frame, LocalTime.NOON)
+        val oval = preview.render(CalendarOval.DEFINITION_ID, choice, frame, LocalTime.NOON)
+        assertEquals(240 to 360, vertical.width to vertical.height)
+        assertEquals(360 to 180, oval.width to oval.height)
+        assertEquals(0, android.graphics.Color.alpha(oval.getPixel(20, 20)))
+        listOf(vertical, oval).forEach { b ->
+            val row = (0 until b.width).map { b.getPixel(it, b.height / 2) }
+            assertTrue(row.zipWithNext().count { (x, y) -> x != y } > 10)
+        }
     }
 
     private companion object {

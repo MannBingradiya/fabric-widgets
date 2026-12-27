@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Oval Calendar (cal-cal5): the day (Fraunces 700), then the uppercase short weekday (DM Sans
+     700, accent) over the month (secondary ink), in one centred row. System-driven TextClocks roll
+     over at midnight; sizes, the gap and colours are set in code (OvalCalendarLayout). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="horizontal">
+
+    <TextClock
+        android:id="@+id/cal_o_day"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/fraunces"
+        android:fontVariationSettings="'wght' 700"
+        android:format12Hour="d"
+        android:format24Hour="d"
+        android:includeFontPadding="false"
+        android:maxLines="1" />
+
+    <LinearLayout
+        android:id="@+id/cal_o_column"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <TextClock
+            android:id="@+id/cal_o_weekday"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans"
+            android:fontVariationSettings="'wght' 700"
+            android:format12Hour="EEE"
+            android:format24Hour="EEE"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.08"
+            android:maxLines="1"
+            android:textAllCaps="true" />
+
+        <TextClock
+            android:id="@+id/cal_o_month"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans"
+            android:format12Hour="MMMM"
+            android:format24Hour="MMMM"
+            android:includeFontPadding="false"
+            android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout>

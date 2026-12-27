@@ -8,6 +8,12 @@ import com.widgets.widgetsapp.core.fabric.engine.BakeResult
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
 import com.widgets.widgetsapp.core.fabric.engine.PatchShape
+import com.widgets.widgetsapp.widgets.calendar.CalendarInk
+import com.widgets.widgetsapp.widgets.calendar.CalendarOval
+import com.widgets.widgetsapp.widgets.calendar.CalendarPainter
+import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
+import com.widgets.widgetsapp.widgets.calendar.OvalCalendarLayout
+import com.widgets.widgetsapp.widgets.calendar.VerticalCalendarLayout
 import com.widgets.widgetsapp.widgets.clock.AnalogDial
 import com.widgets.widgetsapp.widgets.clock.ClockBaker
 import com.widgets.widgetsapp.widgets.clock.ClockBitmaps
@@ -22,6 +28,7 @@ import com.widgets.widgetsapp.widgets.clock.OvalLayout
 import com.widgets.widgetsapp.widgets.clock.OvalPainter
 import com.widgets.widgetsapp.widgets.clock.WaveBaker
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
+import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.LocalTime
@@ -44,8 +51,9 @@ data class PreviewFrame(
 /**
  * The live preview of a clock definition as one bitmap (Detail screen and cards in `:feature`).
  * It bakes the cloth like the widget does, then draws the definition's face at [LocalTime] (an
- * analog dial and hands, a digital time, date and wave, or the oval clock as a 2:1 pill), in the
- * colours guarded against the baked pixels, so the preview matches the widget.
+ * analog dial and hands, a digital time, date and wave, the oval clock, or a calendar), in the
+ * provider's shape and cell ratio and in the colours guarded against the baked pixels, so the
+ * preview matches the widget.
  */
 class PreviewRenderer(
     private val renderer: FabricRenderer,
@@ -63,14 +71,18 @@ class PreviewRenderer(
         time: LocalTime
     ): Bitmap {
         val side = max(1, (frame.sizeDp * frame.density).roundToInt())
-        if (definitionId == ClockOval.DEFINITION_ID) return oval(choice, frame, side, time)
-        val spec = choice.toSpec(side, side, frame.density, PREVIEW_ID, frame.night)
+        val provider = WidgetProviders.forDefinition(definitionId)
+        val (w, h) = frameSize(side, provider?.sizeClass)
+        val shape = provider?.shape ?: PatchShape.ROUNDED_RECT
+        val spec = choice.toSpec(w, h, frame.density, PREVIEW_ID, frame.night, shape)
         val baked = renderer.bake(spec)
         return withContext(dispatcher) {
-            if (definitionId in ClockDigital.DEFINITION_IDS) {
-                digital(definitionId, spec, baked, time)
-            } else {
-                analog(definitionId, choice, frame.densityDpi, spec, baked, time)
+            when (definitionId) {
+                in ClockDigital.DEFINITION_IDS -> digital(definitionId, spec, baked, time)
+                ClockOval.DEFINITION_ID -> oval(spec, baked, time)
+                CalendarVertical.DEFINITION_ID, CalendarOval.DEFINITION_ID ->
+                    calendar(definitionId, spec, baked)
+                else -> analog(definitionId, choice, frame.densityDpi, spec, baked, time)
             }
         }
     }
@@ -103,48 +115,42 @@ class PreviewRenderer(
         return compose(baked.bitmap, clock, time)
     }
 
-    /** The oval clock as a 2:1 pill: [side] wide, half as high. */
-    private suspend fun oval(
-        choice: FabricChoice,
-        frame: PreviewFrame,
-        side: Int,
-        time: LocalTime
-    ): Bitmap {
-        val spec = choice.toSpec(
-            side,
-            max(1, side / 2),
-            frame.density,
-            PREVIEW_ID,
-            frame.night,
-            PatchShape.PILL
+    /** The oval clock (`clock-ov0`). */
+    private fun oval(spec: FabricSpec, baked: BakeResult, time: LocalTime): Bitmap {
+        val at = LocalDate.now().atTime(time)
+        val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        OvalPainter.draw(
+            Canvas(out).apply { density = Bitmap.DENSITY_NONE },
+            OvalLayout.of(spec),
+            ClockFonts.sans(context),
+            Triple(
+                DigitalPainter.timeText(at, DateFormat.is24HourFormat(context)),
+                OvalLayout.weekday(at),
+                OvalLayout.dayMonth(at)
+            ),
+            baked.colors.ink,
+            baked.colors.accent,
+            baked.colors.secondaryInk
         )
-        val baked = renderer.bake(spec)
-        return withContext(dispatcher) {
-            val layout = OvalLayout.of(spec)
-            val at = LocalDate.now().atTime(time)
-            val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
-            OvalPainter.draw(
-                Canvas(out).apply { density = Bitmap.DENSITY_NONE },
-                layout,
-                ClockFonts.sans(context),
-                Triple(
-                    DigitalPainter.timeText(at, DateFormat.is24HourFormat(context)),
-                    OvalLayout.weekday(at),
-                    OvalLayout.dayMonth(at)
-                ),
-                baked.colors.ink,
-                baked.colors.accent,
-                baked.colors.secondaryInk
-            )
-            Timber.d(
-                "preview %s %dx%dpx at %s",
-                ClockOval.DEFINITION_ID,
-                out.width,
-                out.height,
-                time
-            )
-            out
+        Timber.d("preview %s %dx%dpx at %s", ClockOval.DEFINITION_ID, out.width, out.height, time)
+        return out
+    }
+
+    /** The calendars (`cal-cal1` vertical, `cal-cal5` oval), on today's date. */
+    private fun calendar(definitionId: String, spec: FabricSpec, baked: BakeResult): Bitmap {
+        val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(out).apply { density = Bitmap.DENSITY_NONE }
+        val fonts = ClockFonts.serif(context) to ClockFonts.sans(context)
+        val c = baked.colors
+        val ink = CalendarInk(c.ink, c.secondaryInk, c.accent)
+        val today = LocalDate.now()
+        if (definitionId == CalendarOval.DEFINITION_ID) {
+            CalendarPainter.drawOval(canvas, OvalCalendarLayout.of(spec), fonts, today, ink)
+        } else {
+            CalendarPainter.drawVertical(canvas, VerticalCalendarLayout.of(spec), fonts, today, ink)
         }
+        Timber.d("preview %s %dx%dpx", definitionId, out.width, out.height)
+        return out
     }
 
     private fun digital(
@@ -178,6 +184,21 @@ class PreviewRenderer(
     }
 
     companion object {
+        /**
+         * The preview's pixel size for a provider size class (`CxR`): the longer side is [side],
+         * the other follows the cell ratio. No size class gives a square.
+         */
+        fun frameSize(side: Int, sizeClass: String?): Pair<Int, Int> {
+            val cells = sizeClass?.split('x')?.mapNotNull { it.toIntOrNull() }
+            if (cells == null || cells.size != 2 || cells.any { it < 1 }) return side to side
+            val (cols, rows) = cells
+            return if (cols >= rows) {
+                side to max(1, side * rows / cols)
+            } else {
+                max(1, side * cols / rows) to side
+            }
+        }
+
         /** Bake key for the preview: one texture offset, separate from real widgets. */
         const val PREVIEW_ID = "preview"
 

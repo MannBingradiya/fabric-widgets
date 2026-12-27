@@ -4,12 +4,16 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import com.widgets.widgetsapp.core.fabric.engine.PatchShape
+import com.widgets.widgetsapp.widgets.calendar.CalendarOval
+import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
+import com.widgets.widgetsapp.widgets.calendar.CalendarVerticalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockAnalogProvider
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.clock.ClockOvalProvider
+import com.widgets.widgetsapp.widgets.ui.CalendarVerticalWidget
 import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
 import com.widgets.widgetsapp.widgets.ui.ClockDigitalWidget
 import com.widgets.widgetsapp.widgets.ui.ClockOvalWidget
@@ -39,6 +43,16 @@ class WidgetProvidersTest {
             assertEquals(WidgetProviders.DIGITAL, WidgetProviders.forDefinition(it))
         }
         assertEquals(WidgetProviders.OVAL, WidgetProviders.forDefinition(ClockOval.DEFINITION_ID))
+        assertEquals(
+            WidgetProviders.OVAL,
+            WidgetProviders.forDefinition(CalendarOval.DEFINITION_ID)
+        )
+        assertEquals(
+            WidgetProviders.CALENDAR_VERTICAL,
+            WidgetProviders.forDefinition(CalendarVertical.DEFINITION_ID)
+        )
+        assertTrue(WidgetProviders.CALENDAR_VERTICAL.widget() is CalendarVerticalWidget)
+        assertTrue(CalendarVerticalProvider().glanceAppWidget is CalendarVerticalWidget)
         assertNull(WidgetProviders.forDefinition("gone-0"))
         assertEquals(PatchShape.PILL, WidgetProviders.OVAL.shape)
         assertEquals(PatchShape.ROUNDED_RECT, WidgetProviders.ANALOG.shape)

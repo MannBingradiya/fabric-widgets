@@ -4,7 +4,9 @@
     <string name="clock_an0_description">An analog clock on linen or denim.</string>
     <string name="clock_dg_label">Digital clock</string>
     <string name="clock_dg_description">A digital clock with the date on linen or denim.</string>
-    <string name="clock_ov_label">Oval clock</string>
-    <string name="clock_ov_description">An oval digital clock with the day on linen or denim.</string>
+    <string name="clock_ov_label">Oval clock or calendar</string>
+    <string name="clock_ov_description">An oval clock or calendar on linen or denim.</string>
+    <string name="cal_vertical_label">Vertical calendar</string>
+    <string name="cal_vertical_description">Today\'s date on linen or denim.</string>
     <string name="widget_not_set_up">Not set up yet. Tap to choose a fabric.</string>
 </resources>

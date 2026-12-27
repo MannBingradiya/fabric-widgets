@@ -78,5 +78,37 @@
     "updatePolicy": "system_driven",
     "tier": "FREE",
     "wave": "v0.9"
+  },
+  {
+    "id": "cal-cal1",
+    "name": "Vertical Calendar",
+    "category": "calendar",
+    "family": "calendar",
+    "providerKey": "CalendarVerticalProvider",
+    "supportedSizes": ["2x3"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "system_time",
+    "capabilities": [],
+    "updatePolicy": "system_driven",
+    "tier": "FREE",
+    "wave": "v0.9"
+  },
+  {
+    "id": "cal-cal5",
+    "name": "Oval Calendar",
+    "category": "calendar",
+    "family": "calendar",
+    "providerKey": "ClockOvalProvider",
+    "supportedSizes": ["2x1"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "system_time",
+    "capabilities": [],
+    "updatePolicy": "system_driven",
+    "tier": "FREE",
+    "wave": "v0.9"
   }
 ]
