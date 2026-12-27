@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- bat-bat0 (03 §3): 2x2. ConfigureActivity claims the pending placement or shows the
-     quick-pick. The battery is redrawn by BatteryUpdateReceiver and BatteryWorker. -->
+     quick-pick. The battery is redrawn by BatteryWorker. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="com.widgets.widgetsapp.pin.ConfigureActivity"
     android:description="@string/battery_ring_description"

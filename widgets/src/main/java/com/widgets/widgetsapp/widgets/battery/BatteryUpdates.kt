@@ -1,10 +1,8 @@
 package com.widgets.widgetsapp.widgets.battery
 
 import android.appwidget.AppWidgetManager
-import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -13,13 +11,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import timber.log.Timber
 
-/** Redraws and the periodic worker for the battery widgets (01 §6: power events, 15 min). */
+/**
+ * The periodic redraw of the battery widgets. 01 §6 also names power events, but Android skips
+ * manifest receivers for them once the app is idle (realme check, W3b), so the 15-minute worker
+ * and the read at render keep the widgets current.
+ */
 object BatteryWork {
     const val UNIQUE_NAME = "battery-redraw"
     const val PERIOD_MINUTES = 15L
@@ -67,38 +65,5 @@ class BatteryWorker(context: Context, params: WorkerParameters) :
     override suspend fun doWork(): Result {
         BatteryWork.redraw(applicationContext)
         return Result.success()
-    }
-}
-
-/**
- * Redraws the battery widgets on `ACTION_POWER_CONNECTED/DISCONNECTED` and
- * `ACTION_BATTERY_LOW/OKAY` (protected system broadcasts that manifest receivers may get).
- */
-class BatteryUpdateReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action !in ACTIONS) {
-            Timber.w("battery receiver ignored %s", intent.action)
-            return
-        }
-        Timber.i("battery event %s", intent.action)
-        val pending = goAsync()
-        val app = context.applicationContext
-        scope.launch {
-            try {
-                BatteryWork.redraw(app)
-            } finally {
-                pending.finish()
-            }
-        }
-    }
-
-    companion object {
-        val ACTIONS = setOf(
-            Intent.ACTION_POWER_CONNECTED,
-            Intent.ACTION_POWER_DISCONNECTED,
-            Intent.ACTION_BATTERY_LOW,
-            Intent.ACTION_BATTERY_OKAY
-        )
-        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     }
 }

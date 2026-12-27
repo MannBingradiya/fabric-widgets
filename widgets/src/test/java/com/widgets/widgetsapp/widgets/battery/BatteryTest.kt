@@ -3,12 +3,9 @@ package com.widgets.widgetsapp.widgets.battery
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.Color
 import android.os.BatteryManager
-import android.os.Looper
 import androidx.work.Configuration
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -143,25 +140,6 @@ class BatteryTest {
         manager.addBoundWidget(71, info)
         assertEquals(1, BatteryWork.liveCount(app))
         BatteryWork.cancelIfUnused(app)
-    }
-
-    @Test
-    fun powerEventRedrawsThroughTheReceiver() {
-        val receiver = BatteryUpdateReceiver()
-        app.registerReceiver(
-            receiver,
-            IntentFilter(Intent.ACTION_POWER_CONNECTED),
-            Context.RECEIVER_NOT_EXPORTED
-        )
-        app.sendBroadcast(Intent(Intent.ACTION_POWER_CONNECTED).setPackage(app.packageName))
-        shadowOf(Looper.getMainLooper()).idle()
-        app.unregisterReceiver(receiver)
-    }
-
-    @Test
-    fun receiverIgnoresOtherActions() {
-        BatteryUpdateReceiver().onReceive(app, Intent(Intent.ACTION_SCREEN_ON))
-        assertEquals(4, BatteryUpdateReceiver.ACTIONS.size)
     }
 
     @Test
