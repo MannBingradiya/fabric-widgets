@@ -37,6 +37,12 @@ import com.widgets.widgetsapp.widgets.clock.WaveBaker
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import com.widgets.widgetsapp.widgets.render.PatchPixels
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutOptions
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutPainter
+import com.widgets.widgetsapp.widgets.shortcut.ShortcutInk
+import com.widgets.widgetsapp.widgets.shortcut.ShortcutTile
+import com.widgets.widgetsapp.widgets.shortcut.SystemInstalledApps
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.LocalTime
@@ -59,8 +65,8 @@ data class PreviewFrame(
 /**
  * The live preview of a clock definition as one bitmap (Detail screen and cards in `:feature`).
  * It bakes the cloth like the widget does, then draws the definition's face at [LocalTime] (an
- * analog dial and hands, a digital time, date and wave, the oval clock, a calendar, or a battery
- * face at the current level), in the
+ * analog dial and hands, a digital time, date and wave, the oval clock, a calendar, a battery
+ * face at the current level, or an app shortcut tile), in the
  * provider's shape and cell ratio and in the colours guarded against the baked pixels, so the
  * preview matches the widget.
  */
@@ -77,7 +83,8 @@ class PreviewRenderer(
         definitionId: String,
         choice: FabricChoice,
         frame: PreviewFrame,
-        time: LocalTime
+        time: LocalTime,
+        app: AppShortcutOptions? = null
     ): Bitmap {
         val side = max(1, (frame.sizeDp * frame.density).roundToInt())
         val provider = WidgetProviders.forDefinition(definitionId)
@@ -93,6 +100,7 @@ class PreviewRenderer(
                     calendar(definitionId, spec, baked)
                 BatteryRing.DEFINITION_ID, BatteryDots.DEFINITION_ID ->
                     battery(definitionId, spec, baked)
+                AppShortcut.DEFINITION_ID -> shortcut(spec, baked, app)
                 else -> analog(definitionId, choice, frame.densityDpi, spec, baked, time)
             }
         }
@@ -184,6 +192,34 @@ class PreviewRenderer(
         Canvas(out).apply { density = Bitmap.DENSITY_NONE }
             .drawBitmap(face, patch.left.toFloat(), patch.top.toFloat(), null)
         Timber.d("preview %s %dx%dpx", definitionId, out.width, out.height)
+        return out
+    }
+
+    /** The shortcut tile for [app] (its icon and name), or the placeholder when none is chosen. */
+    private fun shortcut(spec: FabricSpec, baked: BakeResult, app: AppShortcutOptions?): Bitmap {
+        val patch = PatchPixels.of(spec)
+        val resolved = app?.let { SystemInstalledApps.resolve(context, it) }
+        val tile = if (resolved != null) {
+            ShortcutTile.Icon(resolved.label, resolved.icon)
+        } else {
+            ShortcutTile.Placeholder(context.getString(R.string.app_shortcut_preview), false)
+        }
+        val face = AppShortcutPainter.paint(
+            patch,
+            ClockFonts.sans(context),
+            tile,
+            ShortcutInk(baked.colors.ink, baked.colors.accent)
+        )
+        val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(out).apply { density = Bitmap.DENSITY_NONE }
+            .drawBitmap(face, patch.left.toFloat(), patch.top.toFloat(), null)
+        Timber.d(
+            "preview %s %dx%dpx icon=%b",
+            AppShortcut.DEFINITION_ID,
+            out.width,
+            out.height,
+            resolved != null
+        )
         return out
     }
 

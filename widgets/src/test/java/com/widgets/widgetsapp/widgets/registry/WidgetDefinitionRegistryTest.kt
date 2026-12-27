@@ -8,6 +8,7 @@ import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -42,7 +43,7 @@ class WidgetDefinitionRegistryTest {
         assertEquals(
             ClockAnalog.DEFINITION_IDS + ClockDigital.DEFINITION_IDS + ClockOval.DEFINITION_ID +
                 CalendarVertical.DEFINITION_ID + CalendarOval.DEFINITION_ID +
-                BatteryRing.DEFINITION_ID + BatteryDots.DEFINITION_ID,
+                BatteryRing.DEFINITION_ID + BatteryDots.DEFINITION_ID + AppShortcut.DEFINITION_ID,
             bundled.all().map { it.id }
         )
         ClockAnalog.DEFINITION_IDS.forEach { id ->
@@ -80,7 +81,11 @@ class WidgetDefinitionRegistryTest {
             assertEquals(emptyList<String>(), battery.capabilities)
         }
         assertEquals(listOf("4x1"), bundled.get(BatteryDots.DEFINITION_ID)?.supportedSizes)
-        assertEquals(listOf("clock", "calendar", "battery"), bundled.categories())
+        val shortcut = checkNotNull(bundled.get(AppShortcut.DEFINITION_ID))
+        assertEquals("app", shortcut.category)
+        assertEquals("user_action", shortcut.updatePolicy)
+        assertEquals(listOf("1x1"), shortcut.supportedSizes)
+        assertEquals(listOf("clock", "calendar", "battery", "app"), bundled.categories())
     }
 
     @Test

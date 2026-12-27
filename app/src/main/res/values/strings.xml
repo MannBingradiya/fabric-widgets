@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">WidgetsApp</string>
     <string name="quick_pick_title">Choose a fabric</string>
+    <string name="app_pick_title">Choose an app</string>
 </resources>

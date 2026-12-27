@@ -22,6 +22,7 @@ Source of truth: `docs/features/widgets.md`. Read it before changing anything he
 - New digital face: add a `DigitalFace` value and its layout (copy `widget_clock_dg0.xml`, change the font), map its id in `DigitalFace.forDefinition` and `ClockDigital.DEFINITION_IDS`.
 - New provider (new family or size): a receiver on `FabricWidgetReceiver`, its `appwidget-provider` xml, a manifest entry and a `ProviderSpec` in `WidgetProviders.ALL` (with its `PatchShape`, such as `PILL` for the oval clock); claim, quick-pick, redraw and restore then cover it.
 - Widget with live data (not a `TextClock`): read it in `provideGlance`, pass it as `FabricCloth`'s `faceKey`, bake the face as a `PatchBitmap` with a content description, and redraw from a worker (see `battery/BatteryUpdates.kt`); manifest receivers for implicit system broadcasts such as power events are skipped once the app is idle.
+- Per-widget options beyond the fabric (such as the app shortcut's app): a serializable options class with a validator, stored in `WidgetConfig.options`; pass it through `PinRequester.request` and `PinClaimer.saveChoice`; never log user-chosen values such as package names.
 - New definition: add its entry to `definitions.json` and its provider in `WidgetProviders` (03 §3 fields; `id` is stable forever), then its provider, config model, renderer and tests. `WidgetDefinitionRegistryTest` reads the bundled file; extend it for the new entry.
 - New provider:
   1. Add a receiver with a manifest entry and an info XML.

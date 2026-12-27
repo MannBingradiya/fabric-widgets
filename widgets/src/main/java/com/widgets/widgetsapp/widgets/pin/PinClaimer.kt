@@ -6,7 +6,9 @@ import com.widgets.widgetsapp.core.data.config.WidgetConfig
 import com.widgets.widgetsapp.core.data.repo.WidgetRepository
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.provider.ProviderLookup
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutOptions
 import javax.inject.Inject
+import kotlinx.serialization.json.JsonObject
 import timber.log.Timber
 
 /** Redraws one widget after its row changed (Glance in production, a fake in tests). */
@@ -41,8 +43,13 @@ class PinClaimer @Inject constructor(
         return row != null
     }
 
-    /** Quick-pick path: the user chose a fabric in `ConfigureActivity`. */
-    suspend fun saveChoice(context: Context, appWidgetId: Int, choice: FabricChoice) {
+    /** Quick-pick path: the user chose a fabric (and, for an app shortcut, an app). */
+    suspend fun saveChoice(
+        context: Context,
+        appWidgetId: Int,
+        choice: FabricChoice,
+        app: AppShortcutOptions? = null
+    ) {
         val provider = providers.of(context, appWidgetId)
         if (provider == null) {
             Timber.w("quick-pick id=%d: no provider known, nothing saved", appWidgetId)
@@ -57,7 +64,10 @@ class PinClaimer @Inject constructor(
             choice.encode(),
             ConfigJson.default.encodeToString(
                 WidgetConfig.serializer(),
-                WidgetConfig(widgetId = definition)
+                WidgetConfig(
+                    widgetId = definition,
+                    options = app?.toJson() ?: JsonObject(emptyMap())
+                )
             )
         )
         refresher.refresh(context, appWidgetId)

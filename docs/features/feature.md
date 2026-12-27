@@ -32,12 +32,13 @@ Wording on these screens is placeholder copy (the 04 copy is [Source needed]); r
 - `common/EmptyState.kt`: the shared empty state.
 - `detail/CustomiseState.kt`: what the screen has picked (material, preset, appearance, stitch) and the four −/+ values (`FabricKnob`: shade ±5 in −30..30, texture ±0.05 in 0..1, weave ±0.05 in 0.4..1.4, zoom ±0.15 in 0.5..2.4; ranges from `FabricRanges` and `ColorResolver.MAX_SHADE`, so stored values are never clamped on read); `toChoice()` gives the full `FabricChoice`.
   `CustomiseState.from(choice)` reads a saved preset back (unknown values give defaults, numbers are clamped).
-- `detail/DetailViewModel.kt`, `detail/DetailBackend.kt`: the definition and optional preset from the route (`SavedStateHandle`), live preview through `PreviewRenderer`, Add to home screen through `PinRequester` (both behind `DetailBackend`, Hilt `ViewModelComponent`), favourite toggle through `LibraryRepository`.
-- `detail/DetailScreen.kt`, `detail/DetailParts.kt`: the screen (Back and heart, the definition's name, preview card, material, appearance, preset chips with Pro labels, steppers, reset, stitch, Save preset locked, Add to home screen) and a "not available" state for an unknown id.
+- `detail/DetailViewModel.kt`, `detail/DetailBackend.kt`: the definition and optional preset from the route (`SavedStateHandle`), live preview through `PreviewRenderer`, Add to home screen through `PinRequester` (both behind `DetailBackend`, Hilt `ViewModelComponent`), favourite toggle through `LibraryRepository`. For `app_shortcut` (`needsApp`) it keeps the chosen app (`setApp`, the name not logged), passes it to the preview and the pin, and asks for one first (`APP_NEEDED`).
+- `detail/DetailScreen.kt`, `detail/DetailParts.kt`: the screen (Back and heart, the definition's name, preview card, material, appearance, preset chips with Pro labels, steppers, reset, stitch, Save preset locked, Add to home screen; an App row for the app shortcut) and a "not available" state for an unknown id.
+- `common/AppPicker.kt`: `AppPickerList` (launcher apps by name with their icons, loaded off the main thread; loading and empty states) and `AppPickerDialog`; `:app`'s `AppPickerScreen` uses the list in set-up.
 - `theme/SettingsTheme.kt`: `SettingsTheme(settings)` and `isDark(settings, systemDark)`.
 - `res/values/strings.xml`, `res/drawable/ic_nav_*.xml`, `res/drawable/ic_favourite_{on,off}.xml` (own vector drawings, no icon library).
 
-`:app`: `MainActivity` collects `SettingsRepository.settings` and wraps `AppShell()` in `SettingsTheme` (the v0.5 debug screen and `SliceSelection` are deleted). `ConfigureActivity` (quick-pick) uses the same theme. The template theme (`ui/theme`) is deleted.
+`:app`: `MainActivity` collects `SettingsRepository.settings` and wraps `AppShell()` in `SettingsTheme` (the v0.5 debug screen and `SliceSelection` are deleted). `ConfigureActivity` (quick-pick, and the app picker for an app shortcut) uses the same theme. The template theme (`ui/theme`) is deleted.
 
 ## Public entry points
 - `AppShell(navController, screens)`: `screens` defaults to the real routes; tests pass stateless content. `Routes.detail(definitionId, presetId)` builds a Detail route.
@@ -71,7 +72,7 @@ No new permissions. Room tables `favorite` (type WIDGET) and `user_preset` (read
 
 ## Known limits
 - Placeholder wording, including the definition names in the registry (prototype names).
-- The registry has clocks, calendars and battery widgets (W3a #134, W3b #136; Explore labels all three), and the Pro filter is always empty. Card previews draw each definition's own dial (W2a, #128) and do not follow the clock.
+- The registry has clocks, calendars, battery widgets and the app shortcut (W3a #134, W3b #136, W3c #138; Explore labels all four), and the Pro filter is always empty. Card previews draw each definition's own dial (W2a, #128) and do not follow the clock.
 - Saving presets is locked (Pro, M1), so preset lists are empty on a device; they are tested with fakes.
 - Detail has no font choice (fonts not bundled, D11), no accent or thread colours, no size picker (the preview is a 180 dp square), and nothing is saved between visits.
 - Typography is the Material 3 default: fonts wait until they are bundled and in the ledger (D11).

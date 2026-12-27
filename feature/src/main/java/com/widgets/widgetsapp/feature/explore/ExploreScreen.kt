@@ -148,6 +148,7 @@ private fun categoryLabel(category: String): String = when (category) {
     "clock" -> stringResource(R.string.category_clock)
     "calendar" -> stringResource(R.string.category_calendar)
     "battery" -> stringResource(R.string.category_battery)
+    "app" -> stringResource(R.string.category_app)
     else -> category.replaceFirstChar { it.uppercase() }
 }
 

@@ -142,5 +142,21 @@
     "updatePolicy": "power_events",
     "tier": "FREE",
     "wave": "v0.9"
+  },
+  {
+    "id": "app_shortcut",
+    "name": "App Shortcut",
+    "category": "app",
+    "family": "app_shortcut",
+    "providerKey": "AppShortcutProvider",
+    "supportedSizes": ["1x1"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "installed_app",
+    "capabilities": [],
+    "updatePolicy": "user_action",
+    "tier": "FREE",
+    "wave": "v0.9"
   }
 ]
