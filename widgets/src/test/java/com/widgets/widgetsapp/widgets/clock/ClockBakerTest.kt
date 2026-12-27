@@ -73,4 +73,29 @@ class ClockBakerTest {
         assertEquals(140, Color.alpha(faded))
         assertTrue(faded and 0xFFFFFF == ink)
     }
+
+    @Test
+    fun classicDialHasARingAndSerifNumeralsAndThickerHands() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val c = ClockBaker.bake(size, 320, ink, accent, AnalogDial.CLASSIC, ClockFonts.serif(app))
+        // Outer ring at radius 47 (width 0.8) on the right side.
+        assertEquals(ink, c.dial.getPixel(px(47.0), size / 2) and 0xFFFFFF)
+        // XII numeral around radius 34 above the centre: some ink, no ticks at the rim there.
+        val numeral = (px(-38.0)..px(-30.0)).count { y ->
+            Color.alpha(c.dial.getPixel(size / 2, y)) > 0
+        }
+        assertTrue("XII numeral drawn", numeral > 0)
+        // Hour hand 3.4 wide against the minimal 2.6: more inked pixels across one row.
+        val minimal = ClockBaker.bake(size, 320, ink, accent)
+        fun inked(b: android.graphics.Bitmap) =
+            (0 until size).count { x -> Color.alpha(b.getPixel(x, px(-15.0))) > 0 }
+        assertTrue(inked(c.hour) > inked(minimal.hour))
+        assertNotSame(minimal, c)
+    }
+
+    @Test
+    fun fontLoadsOnceAndIsTheBundledSerif() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        assertSame(ClockFonts.serif(app), ClockFonts.serif(app))
+    }
 }

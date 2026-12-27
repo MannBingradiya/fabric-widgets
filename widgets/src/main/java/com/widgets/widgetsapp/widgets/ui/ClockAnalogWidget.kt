@@ -40,11 +40,15 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.widgets.widgetsapp.core.fabric.color.ColorResolver
+import com.widgets.widgetsapp.core.fabric.color.ResolvedColors
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
 import com.widgets.widgetsapp.widgets.R
+import com.widgets.widgetsapp.widgets.clock.AnalogDial
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockBaker
 import com.widgets.widgetsapp.widgets.clock.ClockBitmaps
+import com.widgets.widgetsapp.widgets.clock.ClockFonts
 import com.widgets.widgetsapp.widgets.clock.ClockGeometry
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
 import com.widgets.widgetsapp.widgets.render.MainSize
@@ -55,9 +59,10 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
- * `clock-an0`: the baked cloth at the exact widget size (01 §5 render path) with a system-driven
- * `AnalogClock` on it (W1). The cached bake or the never-blank fallback shows first; the bake and
- * the dial and hand bitmaps run off the main thread and replace it. The clock uses the text
+ * `clock-an0` and `clock-an1`: the baked cloth at the exact widget size (01 §5 render path) with
+ * a system-driven `AnalogClock` on it (W1), its dial picked by the stored definition (W2a). The
+ * cached bake or the never-blank fallback shows first; the bake and the dial and hand bitmaps run
+ * off the main thread and replace it. The clock uses the text
  * colours guarded against the baked pixels (`BakeResult.colors`). No second hand (01 §5). A
  * widget without an instance row shows the fallback cloth and a set-up note; a tap opens set-up.
  * Glance draws one copy per launcher size; only the main size ([MainSize], #96) is baked, the
@@ -71,7 +76,12 @@ class ClockAnalogWidget : GlanceAppWidget() {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val deps = WidgetEntryPoint.get(context)
         val state = WidgetState.of(appWidgetId, deps.repository().instance(appWidgetId))
-        Timber.d("clock-an0 provideGlance id=%d claimed=%s", appWidgetId, state.claimed)
+        Timber.d(
+            "analog provideGlance id=%d %s claimed=%s",
+            appWidgetId,
+            state.definitionId,
+            state.claimed
+        )
         provideContent { Cloth(state, deps.renderer()) }
     }
 }
@@ -100,13 +110,10 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
                 bitmap = result.bitmap
                 result.colors
             } else {
-                Timber.v("clock-an0 id=%d size %s not main: no bake", state.appWidgetId, size)
+                Timber.v("analog id=%d size %s not main: no bake", state.appWidgetId, size)
                 ColorResolver.resolve(spec.normalized().colors)
             }
-            clock = withContext(Dispatchers.Default) {
-                val dpi = context.resources.displayMetrics.densityDpi
-                ClockBaker.bake(ClockGeometry.sidePx(spec), dpi, colors.ink, colors.accent)
-            }
+            clock = bakeClock(context, spec, colors, state.definitionId)
         }
     }
     val box = if (state.claimed) {
@@ -135,6 +142,23 @@ private fun Cloth(state: WidgetState, renderer: FabricRenderer) {
             )
         }
     }
+}
+
+/** The definition's dial and hands for [spec], off the main thread. */
+private suspend fun bakeClock(
+    context: Context,
+    spec: FabricSpec,
+    colors: ResolvedColors,
+    definitionId: String
+): ClockBitmaps = withContext(Dispatchers.Default) {
+    ClockBaker.bake(
+        ClockGeometry.sidePx(spec),
+        context.resources.displayMetrics.densityDpi,
+        colors.ink,
+        colors.accent,
+        AnalogDial.forDefinition(definitionId),
+        ClockFonts.serif(context)
+    )
 }
 
 /** The `AnalogClock` with the baked dial and hands; the system moves the hands. */

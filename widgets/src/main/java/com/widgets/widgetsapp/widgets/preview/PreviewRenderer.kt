@@ -1,12 +1,16 @@
 package com.widgets.widgetsapp.widgets.preview
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.clock.AnalogDial
 import com.widgets.widgetsapp.widgets.clock.ClockBaker
 import com.widgets.widgetsapp.widgets.clock.ClockBitmaps
+import com.widgets.widgetsapp.widgets.clock.ClockFonts
 import com.widgets.widgetsapp.widgets.clock.ClockGeometry
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlin.math.max
@@ -25,18 +29,26 @@ data class PreviewFrame(
 )
 
 /**
- * The Detail screen's live preview (`:feature`): the `clock-an0` widget as one bitmap. It bakes the cloth like
- * the widget does, then draws the same dial and hands at [LocalTime], in the colours guarded
- * against the baked pixels, so the preview matches the widget.
+ * The live preview of an analog clock definition as one bitmap (Detail screen and cards in
+ * `:feature`). It bakes the cloth like the widget does, then draws the definition's dial and hands
+ * at [LocalTime], in the colours guarded against the baked pixels, so the preview matches the
+ * widget.
  */
 class PreviewRenderer(
     private val renderer: FabricRenderer,
+    private val context: Context,
     private val dispatcher: CoroutineDispatcher
 ) {
     @Inject
-    constructor(renderer: FabricRenderer) : this(renderer, Dispatchers.Default)
+    constructor(renderer: FabricRenderer, @ApplicationContext context: Context) :
+        this(renderer, context, Dispatchers.Default)
 
-    suspend fun render(choice: FabricChoice, frame: PreviewFrame, time: LocalTime): Bitmap {
+    suspend fun render(
+        definitionId: String,
+        choice: FabricChoice,
+        frame: PreviewFrame,
+        time: LocalTime
+    ): Bitmap {
         val side = max(1, (frame.sizeDp * frame.density).roundToInt())
         val spec = choice.toSpec(side, side, frame.density, PREVIEW_ID, frame.night)
         val baked = renderer.bake(spec)
@@ -45,9 +57,18 @@ class PreviewRenderer(
                 ClockGeometry.sidePx(spec),
                 frame.densityDpi,
                 baked.colors.ink,
-                baked.colors.accent
+                baked.colors.accent,
+                AnalogDial.forDefinition(definitionId),
+                ClockFonts.serif(context)
             )
-            Timber.d("preview %s %s %dpx at %s", choice.preset, choice.appearance, side, time)
+            Timber.d(
+                "preview %s %s %s %dpx at %s",
+                definitionId,
+                choice.preset,
+                choice.appearance,
+                side,
+                time
+            )
             compose(baked.bitmap, clock, time)
         }
     }

@@ -1,14 +1,16 @@
 # widgets: launcher widgets
 
 ## Purpose
-Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview, replaced by the Detail/Customise screen in `:feature` (U1b, #124). U1c (#126): the widget definition registry.
+Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview, replaced by the Detail/Customise screen in `:feature` (U1b, #124). U1c (#126): the widget definition registry. W2a (#128): `clock-an1` (Classic Woven) on the same provider, per-definition dials, preview and pin, bundled Fraunces.
 
 ## Module and key files
 Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
-- `clock/ClockAnalog.kt`: `clock-an0` ids. Definition `clock-an0`, provider key `ClockAnalogProvider`, size class `2x2` (03 §3).
+- `clock/ClockAnalog.kt`: the analog provider's ids: definitions `clock-an0` (default, also for widgets added from the system picker) and `clock-an1`, provider key `ClockAnalogProvider`, size class `2x2` (03 §3).
 - `clock/ClockAnalogProvider.kt`: the `GlanceAppWidgetReceiver`; queues delete and restore work.
 - `clock/ClockFace.kt`: the prototype clock (`R.an`, dial 0) in its 100-unit box: 76 ticks (60 minute, 12 hour, 4 quarter) and the slim hour and minute hands.
-- `clock/ClockBaker.kt`: draws the dial, hour hand and minute hand (with the accent centre cap) as square bitmaps for `AnalogClock`; small LRU cache per size and colours.
+- `clock/AnalogDial.kt`: one dial per definition (`forDefinition(id)`; unknown ids get Minimal with a `w` log). `MINIMAL` = dial 0 (`clock-an0`); `CLASSIC` = dial 1 (`clock-an1`): rings at radius 47 (0.8) and 44.5 (0.35), XII III VI IX at radius 34, size 9, Fraunces weight 600, hands 23 × 3.4 and 37 × 2.4.
+- `clock/ClockFonts.kt`: the bundled Fraunces (`core-design` `res/font/fraunces.ttf`, D11) loaded once; the system serif if it cannot be read (logged).
+- `clock/ClockBaker.kt`: draws a dial (rings, ticks, numerals), hour hand and minute hand (with the accent centre cap) as square bitmaps for `AnalogClock`; small LRU cache per size, dial and colours.
 - `clock/ClockGeometry.kt`: the clock square, centred on the patch, 12 dp inside its edge (clears the stitch line).
 - `res/layout/widget_clock_an0.xml`: the `AnalogClock` shown through Glance `AndroidRemoteViews`.
 - `preview/PreviewRenderer.kt`: the live preview as one bitmap (shown by the Detail screen in `:feature`, through `DetailBackend`): the cloth baked like the widget, then the same dial and hands turned to the current time, in `BakeResult.colors`.
@@ -19,13 +21,13 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`.
 - `lifecycle/WidgetLifecycle.kt`, `lifecycle/WidgetLifecycleWorker.kt`: remove and restore.
 - `pin/PinRequester.kt`, `pin/PinCallbackReceiver.kt`, `pin/PinClaimer.kt`, `pin/QuickPick.kt`: the pin flow.
-- `registry/WidgetDefinition.kt`, `registry/WidgetDefinitionRegistry.kt`: the bundled catalogue (03 §3, §4) read from `assets/registry/definitions.json`: `get(id)`, `all()`, `byCategory(c)`, `byWave(w)`, `categories()`. One entry so far, `clock-an0` (placeholder name "Analog clock", category `clock`, tier FREE, wave `v0.9`, size 2x2, update policy `system_driven`, no capabilities). `defaultAccent` is left out until the accent table (03 §5) has its source. A broken or duplicate entry throws: the file is bundled, and `WidgetDefinitionRegistryTest` reads it, so the tests fail first.
+- `registry/WidgetDefinition.kt`, `registry/WidgetDefinitionRegistry.kt`: the bundled catalogue (03 §3, §4) read from `assets/registry/definitions.json`: `get(id)`, `all()`, `byCategory(c)`, `byWave(w)`, `categories()`. Entries: `clock-an0` "Analog · Minimal Linen" and `clock-an1` "Analog · Classic Woven" (prototype names as placeholders; category `clock`, family `analog_clock`, tier FREE, wave `v0.9`, size 2x2, update policy `system_driven`, no capabilities). `defaultAccent` is left out until the accent table (03 §5) has its source. A broken or duplicate entry throws: the file is bundled, and `WidgetDefinitionRegistryTest` reads it, so the tests fail first.
 - `di/WidgetsModule.kt`: one `FabricRenderer` per process (bundled tiles), the Glance `WidgetRefresher`, the registry (singleton, read on first use), and `WidgetEntryPoint`.
 - `ui/GlanceRefresher.kt`: redraws one widget after its row changes.
 - `res/xml/clock_analog_info.xml`: 2×2, resizable, no periodic updates, `android:configure` = `ConfigureActivity`. There is no `configuration_optional`, so a widget added from the system picker gets the quick-pick, and no `reconfigurable`, so the launcher has no "change" entry yet.
 - In `:app`: `pin/ConfigureActivity.kt`, `ui/configure/QuickPickScreen.kt`, and, in `:feature`, `detail/` (Detail/Customise, U1b #124; it replaced the v0.5 debug screen and `SliceSelection`) and Home, Explore and Favourites, which read the registry (U1c #126).
 
-Adding a definition (03 §4): an entry in `definitions.json` + family config model and validator + renderer + data source (if needed) + tests + catalogue assets. Until then every card preview in `:feature` bakes through the `clock-an0` renderer.
+Adding a definition (03 §4): an entry in `definitions.json` + family config model and validator + renderer + data source (if needed) + tests + catalogue assets. Map the definition to its provider in `pin/PinTargets.kt`; `WidgetDefinitionRegistryTest` fails when a bundled definition has no pin target. Previews (`PreviewRenderer`) draw analog dials only until the digital clocks (W2b).
 
 ## Debug screen (W1b, PLAN_02 "Minimal UI for the slice")
 - Chips for material (Linen, Denim), appearance (Light, Dark, System; user decision), preset and stitch (Running, Topstitch, Blanket, None).
@@ -55,9 +57,10 @@ Adding a definition (03 §4): an entry in `definitions.json` + family config mod
 - `decode` never throws: missing, unreadable or wrong-shaped JSON gives the default choice, with a `w` log. An unknown preset or stitch also falls back to the default.
 
 ## Pin flow (01 §5; S4: claim in the callback first)
-1. `PinRequester.request(choice)`:
+1. `PinRequester.request(definitionId, choice)`:
+   - A definition without a provider in `PinTargets` returns `REFUSED` (logged, no pending row).
    - If the launcher can't pin, it returns `UNSUPPORTED`.
-   - Otherwise it saves a pending placement (`clock-an0`, the fabric JSON, a `WidgetConfig`, expiry 2 min). `savePending` deletes expired rows first.
+   - Otherwise it saves a pending placement (the definition id, its provider key, the fabric JSON, a `WidgetConfig`, expiry 2 min). `savePending` deletes expired rows first.
    - Then it calls `requestPinAppWidget` with a mutable, explicit success-callback `PendingIntent`.
 2. `PinCallbackReceiver`: the system sends it with the new `appWidgetId`. It claims the row (`PinClaimer.claim`, which wraps `createFromPending`), then redraws the widget. It is a plain receiver, so it uses `goAsync()`.
 3. `ConfigureActivity`, when the launcher starts it, or when an unset widget is tapped:
@@ -120,13 +123,16 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - **Restore:**
   1. `onRestored(old, new)`.
   2. `reconcile(liveIds)`, using the ids the launcher has for this app's providers.
-  3. Update every `clock-an0` widget.
+  3. Update every analog clock widget.
 
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 56 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 72 tests):
 - `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.
 - `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
-- `ClockBakerTest` (native graphics): size and density, ink ticks with a clear centre, hands at 12, accent cap on the minute hand, cache, size check, opacity.
+- `AnalogDialTest`: Minimal is dial 0, Classic matches prototype dial 1, definitions pick their dial.
+- `PinFlowTest` also: `clock-an1` pinned to the analog provider with its own id; an unknown id refused without a row.
+- `WidgetStateTest` also: the definition from the row or the provider default.
+- `ClockBakerTest` (native graphics): size and density, ink ticks with a clear centre, hands at 12, accent cap on the minute hand, cache, size check, opacity, the Classic ring, numerals and wider hands, the font loaded once.
 - `ClockGeometryTest`: shadow margin and inset, short side of a wide widget, never 0.
 - `PinFlowTest` (in-memory Room, Robolectric's `AppWidgetManager` with pin support on or off):
   - without pin support, nothing is saved;

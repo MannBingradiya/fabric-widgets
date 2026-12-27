@@ -99,10 +99,11 @@ class DetailViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun previews() {
+        val id = checkNotNull(definition).id
         combine(_state, frame.filterNotNull()) { s, f -> s to f }.collectLatest { (s, f) ->
             while (true) {
                 _baking.value = true
-                _preview.value = backend.preview(s.toChoice(), f, clock())
+                _preview.value = backend.preview(id, s.toChoice(), f, clock())
                 _baking.value = false
                 delay(REFRESH_MS)
             }
@@ -147,10 +148,11 @@ class DetailViewModel(
     }
 
     fun addToHome() {
+        val id = definition?.id ?: return
         val choice = _state.value.toChoice()
-        Timber.i("detail add to home %s", choice.preset)
+        Timber.i("detail add to home %s %s", id, choice.preset)
         viewModelScope.launch {
-            _notice.value = when (backend.pin(choice)) {
+            _notice.value = when (backend.pin(id, choice)) {
                 PinResult.REQUESTED -> DetailNotice.PIN_REQUESTED
                 PinResult.UNSUPPORTED -> DetailNotice.PIN_UNSUPPORTED
                 PinResult.REFUSED -> DetailNotice.PIN_REFUSED

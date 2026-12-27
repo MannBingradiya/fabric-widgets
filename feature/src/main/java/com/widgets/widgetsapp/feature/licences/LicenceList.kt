@@ -11,7 +11,7 @@ data class LicenceEntry(
 /**
  * Notices shown on the Licences screen, built by hand from docs/licences/LICENCE_LEDGER.md (rows
  * with "In release: Yes") and the AGENTS.md tools table. `LicenceListTest` fails when a shipped
- * tile has no entry. Update both files together.
+ * tile or font has no entry. Update both files together.
  */
 object LicenceList {
     val ASSETS = listOf(
@@ -38,6 +38,16 @@ object LicenceList {
             "Fabric Widgets (generated)",
             "Own work",
             listOf("fold.webp", "warp.webp")
+        )
+    )
+
+    /** Bundled fonts (core-design `res/font`, D11); OFL texts in `core-design/licences`. */
+    val FONTS = listOf(
+        LicenceEntry(
+            "Fraunces",
+            "Undercase Type, Phaedra Charles, Flavia Zimbardi (The Fraunces Project Authors)",
+            "SIL Open Font License 1.1",
+            listOf("fraunces.ttf")
         )
     )
 

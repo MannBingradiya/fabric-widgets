@@ -10,8 +10,6 @@ import com.widgets.widgetsapp.core.data.config.WidgetConfig
 import com.widgets.widgetsapp.core.data.db.PendingPlacementEntity
 import com.widgets.widgetsapp.core.data.repo.TimeSource
 import com.widgets.widgetsapp.core.data.repo.WidgetRepository
-import com.widgets.widgetsapp.widgets.clock.ClockAnalog
-import com.widgets.widgetsapp.widgets.clock.ClockAnalogProvider
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -39,21 +37,37 @@ class PinRequester @Inject constructor(
     private val repository: WidgetRepository,
     private val time: TimeSource
 ) {
-    suspend fun request(choice: FabricChoice): PinResult {
+    suspend fun request(definitionId: String, choice: FabricChoice): PinResult {
+        val target = PinTargets.forDefinition(definitionId)
         val manager = AppWidgetManager.getInstance(context)
-        if (!manager.isRequestPinAppWidgetSupported) {
-            Timber.w(UnsupportedOperationException("pinning"), "launcher cannot pin widgets")
-            return PinResult.UNSUPPORTED
+        return when {
+            target == null -> {
+                Timber.w("pin refused: no provider for %s", definitionId)
+                PinResult.REFUSED
+            }
+            !manager.isRequestPinAppWidgetSupported -> {
+                Timber.w(UnsupportedOperationException("pinning"), "launcher cannot pin widgets")
+                PinResult.UNSUPPORTED
+            }
+            else -> pin(manager, target, definitionId, choice)
         }
+    }
+
+    private suspend fun pin(
+        manager: AppWidgetManager,
+        target: PinTarget,
+        definitionId: String,
+        choice: FabricChoice
+    ): PinResult {
         val now = time.now()
         val id = repository.savePending(
             PendingPlacementEntity(
-                providerKey = ClockAnalog.PROVIDER_KEY,
-                definitionId = ClockAnalog.DEFINITION_ID,
+                providerKey = target.providerKey,
+                definitionId = definitionId,
                 fabricJson = choice.encode(),
                 configJson = ConfigJson.default.encodeToString(
                     WidgetConfig.serializer(),
-                    WidgetConfig(widgetId = ClockAnalog.DEFINITION_ID)
+                    WidgetConfig(widgetId = definitionId)
                 ),
                 createdAt = now,
                 expiresAt = now + PENDING_TTL_MS
@@ -67,12 +81,13 @@ class PinRequester @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
         )
         val accepted = manager.requestPinAppWidget(
-            ComponentName(context, ClockAnalogProvider::class.java),
+            ComponentName(context, target.receiver),
             null,
             callback
         )
         Timber.i(
-            "pin requested: pending id=%d accepted=%s choice %s %s %s",
+            "pin requested %s: pending id=%d accepted=%s choice %s %s %s",
+            definitionId,
             id,
             accepted,
             choice.preset,

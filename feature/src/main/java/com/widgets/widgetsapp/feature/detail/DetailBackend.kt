@@ -13,22 +13,32 @@ import dagger.hilt.android.components.ViewModelComponent
 import java.time.LocalTime
 import javax.inject.Inject
 
-/** What the Detail screen needs from `:widgets`: the live preview and the pin request. */
+/** What the screens need from `:widgets`: a definition's preview and its pin request. */
 interface DetailBackend {
-    suspend fun preview(choice: FabricChoice, frame: PreviewFrame, time: LocalTime): Bitmap
+    suspend fun preview(
+        definitionId: String,
+        choice: FabricChoice,
+        frame: PreviewFrame,
+        time: LocalTime
+    ): Bitmap
 
-    suspend fun pin(choice: FabricChoice): PinResult
+    suspend fun pin(definitionId: String, choice: FabricChoice): PinResult
 }
 
-/** [DetailBackend] on the real `clock-an0` preview renderer and pin flow. */
+/** [DetailBackend] on the real preview renderer and pin flow. */
 class WidgetDetailBackend @Inject constructor(
     private val previews: PreviewRenderer,
     private val pins: PinRequester
 ) : DetailBackend {
-    override suspend fun preview(choice: FabricChoice, frame: PreviewFrame, time: LocalTime) =
-        previews.render(choice, frame, time)
+    override suspend fun preview(
+        definitionId: String,
+        choice: FabricChoice,
+        frame: PreviewFrame,
+        time: LocalTime
+    ) = previews.render(definitionId, choice, frame, time)
 
-    override suspend fun pin(choice: FabricChoice) = pins.request(choice)
+    override suspend fun pin(definitionId: String, choice: FabricChoice) =
+        pins.request(definitionId, choice)
 }
 
 @Module

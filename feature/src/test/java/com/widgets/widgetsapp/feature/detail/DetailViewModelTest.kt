@@ -53,6 +53,7 @@ class DetailViewModelTest {
         viewModel.setFrame(frame)
         idle()
         assertEquals(1, backend.previews.size)
+        assertEquals(listOf(CLOCK.id), backend.previewIds)
         assertNotNull(viewModel.preview.value)
         assertFalse(viewModel.baking.value)
         viewModel.step(FabricKnob.ZOOM, up = true)
@@ -85,6 +86,7 @@ class DetailViewModelTest {
         viewModel.addToHome()
         idle()
         assertEquals(-5, backend.pins.single().shade)
+        assertEquals(listOf(CLOCK.id), backend.pinIds)
         assertEquals(DetailNotice.PIN_REQUESTED, viewModel.notice.value)
         backend.pinResult = PinResult.UNSUPPORTED
         viewModel.addToHome()
@@ -133,7 +135,10 @@ class DetailViewModelTest {
         missing.toggleFavourite()
         idle()
         assertNull(missing.definition)
+        missing.addToHome()
+        idle()
         assertTrue(backend.previews.isEmpty())
+        assertTrue(backend.pins.isEmpty())
         assertTrue(library.favouriteWidgets.value.isEmpty())
     }
 

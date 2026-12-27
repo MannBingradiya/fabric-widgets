@@ -18,7 +18,8 @@ Source of truth: `docs/features/widgets.md`. Read it before changing anything he
 - Render: `WidgetState.of(id, repository.instance(id))`, then `state.spec(dp size, density, night)`. Show `renderer.placeholder(spec)`, then `renderer.bake(spec)` off the main thread. Draw anything on the cloth with `BakeResult.colors`, never the flat resolve.
 - Clock: `ClockBaker.bake(ClockGeometry.sidePx(spec), dpi, ink, accent)` on `Dispatchers.Default`, then `setIcon` on the `AnalogClock` (`setDial`, `setHourHand`, `setMinuteHand`). Never add a second hand (01 §5).
 - Preview: `PreviewRenderer.render(choice, frame, time)` bakes like the widget, then draws the clock; keep it in step with `ClockAnalogWidget` so the preview matches.
-- New definition: add its entry to `definitions.json` (03 §3 fields; `id` is stable forever), then its provider, config model, renderer and tests. `WidgetDefinitionRegistryTest` reads the bundled file; extend it for the new entry.
+- New analog dial: add an `AnalogDial` value with the prototype numbers, map its id in `AnalogDial.forDefinition` and `ClockAnalog.DEFINITION_IDS`. Numerals use `ClockFonts.serif`.
+- New definition: add its entry to `definitions.json` and its provider to `PinTargets` (03 §3 fields; `id` is stable forever), then its provider, config model, renderer and tests. `WidgetDefinitionRegistryTest` reads the bundled file; extend it for the new entry.
 - New provider:
   1. Add a receiver with a manifest entry and an info XML.
   2. Add its component to `WidgetLifecycleWorker.liveIds`.

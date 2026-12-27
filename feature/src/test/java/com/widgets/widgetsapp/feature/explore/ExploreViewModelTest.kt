@@ -83,5 +83,6 @@ class ExploreViewModelTest {
         assertEquals(setOf(battery.id), viewModel.favourites.value)
         assertEquals(setOf(CLOCK.id, battery.id), viewModel.previews.value.keys)
         assertEquals(2, backend.previews.size)
+        assertEquals(setOf(CLOCK.id, battery.id), backend.previewIds.toSet())
     }
 }

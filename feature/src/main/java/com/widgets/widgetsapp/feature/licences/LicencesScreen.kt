@@ -20,8 +20,9 @@ import timber.log.Timber
 fun LicencesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         Timber.d(
-            "licences shown: %d assets, %d libraries",
+            "licences shown: %d assets, %d fonts, %d libraries",
             LicenceList.ASSETS.size,
+            LicenceList.FONTS.size,
             LicenceList.LIBRARIES.size
         )
     }
@@ -35,6 +36,8 @@ fun LicencesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         }
         item { Heading(stringResource(R.string.licences_assets)) }
         items(LicenceList.ASSETS) { Entry(it) }
+        item { Heading(stringResource(R.string.licences_fonts)) }
+        items(LicenceList.FONTS) { Entry(it) }
         item { Heading(stringResource(R.string.licences_libraries)) }
         items(LicenceList.LIBRARIES) { Entry(it) }
     }

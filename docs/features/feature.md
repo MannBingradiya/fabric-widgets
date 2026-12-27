@@ -7,6 +7,7 @@ Wording on these screens is placeholder copy (the 04 copy is [Source needed]); r
 
 ## Modules and key files
 `:core-design` (package `com.widgets.widgetsapp.core.design`):
+- `res/font/fraunces.ttf`: the bundled serif (D11; W2a #128), used by the widgets for dial numerals; its OFL text is `core-design/licences/OFL-Fraunces.txt`.
 - `AppTokens.kt`: `AppTokens` (background, surface, ink, muted, line, accent, on-accent, navigation) and `AppTokenSets` (the four sets, values from the prototype's CSS variables; `of(denim, dark)`).
 - `FabricAppTheme.kt`: `FabricAppTheme(denim, dark)`, `colorSchemeOf(tokens, dark)`, `LocalAppTokens`. Dynamic colour is never used.
 
@@ -27,7 +28,7 @@ Wording on these screens is placeholder copy (the 04 copy is [Source needed]); r
 - `common/LibraryParts.kt`: `DefinitionCard` (preview, name, tier and sizes, heart), `PresetRow`, `FavouriteButton`, `ListHeading`.
 - `common/CardPreviews.kt`, `common/PreviewFrames.kt`: card previews baked through `DetailBackend` in the first preset of the Settings material; `previewFrame(sizeDp)` gives the bake frame (density, dpi, phone dark theme).
 - `settings/SettingsScreen.kt`, `settings/SettingsParts.kt`, `settings/SettingsViewModel.kt`: Settings, stateless screen plus Hilt ViewModel.
-- `licences/LicenceList.kt`, `licences/LicencesScreen.kt`: notices built by hand from `docs/licences/LICENCE_LEDGER.md` and the `AGENTS.md` tools table.
+- `licences/LicenceList.kt`, `licences/LicencesScreen.kt`: notices built by hand from `docs/licences/LICENCE_LEDGER.md` and the `AGENTS.md` tools table: textures, fonts (`FONTS`, W2a #128), libraries.
 - `common/EmptyState.kt`: the shared empty state.
 - `detail/CustomiseState.kt`: what the screen has picked (material, preset, appearance, stitch) and the four −/+ values (`FabricKnob`: shade ±5 in −30..30, texture ±0.05 in 0..1, weave ±0.05 in 0.4..1.4, zoom ±0.15 in 0.5..2.4; ranges from `FabricRanges` and `ColorResolver.MAX_SHADE`, so stored values are never clamped on read); `toChoice()` gives the full `FabricChoice`.
   `CustomiseState.from(choice)` reads a saved preset back (unknown values give defaults, numbers are clamped).
@@ -54,7 +55,7 @@ Wording on these screens is placeholder copy (the 04 copy is [Source needed]); r
 4. **Change theme:** Settings → material or appearance → `SettingsViewModel` → DataStore → `MainActivity` collects the new settings → `SettingsTheme` recomposes with the new token set. System appearance follows `isSystemInDarkTheme()`.
 5. **Default city:** typed text is saved on "Save city" or the keyboard's Done; trimmed; empty clears it. Never log the city (`docs/logging.md` §5); the repository logs only whether it is set.
 6. **Clear cache:** `FabricRenderer.clear()`; widgets bake again on their next update.
-7. **Licences:** Settings → Licences → back (system back or the Back button). When a texture, font or library is added, add it to `LicenceList` with the ledger row; `LicenceListTest` fails when a shipped tile has no entry.
+7. **Licences:** Settings → Licences → back (system back or the Back button). When a texture, font or library is added, add it to `LicenceList` with the ledger row; `LicenceListTest` fails when a shipped tile or font has no entry, or a font has no `core-design/licences/OFL-<name>.txt`.
 8. **Tabs:** one copy per tab on the back stack, state saved and restored (`popUpTo(start) { saveState }`, `restoreState`). System back from a tab returns to Home, then leaves the app. Home's "Change in Settings" opens the Settings tab the same way.
 
 Edge-to-edge: `enableEdgeToEdge()` in the activities, Scaffold insets passed to every screen. Predictive back: targetSdk 36 turns it on by default on Android 16; Navigation Compose animates it. No back overrides, no orientation lock.
@@ -69,8 +70,8 @@ No new permissions. Room tables `favorite` (type WIDGET) and `user_preset` (read
 - `feature` (Robolectric, Compose UI test): `AppShellTest` (tabs, Settings choices, Licences and back, Detail over its tab, Home to Settings, route strings), `HomeViewModelTest`, `HomeScreenTest`, `ExploreViewModelTest` (query rules, filters, favourites, previews), `ExploreScreenTest` (empty search and empty filter), `FavouritesViewModelTest`, `FavouritesScreenTest` (open, remove, delete, empty, loading), `SettingsRouteTest` (saves through the ViewModel, notices), `SettingsViewModelTest` (save, failed write, cache clear), `SettingsThemeTest`, `LicenceListTest` (every shipped tile listed), `CustomiseStateTest` (limits, no float drift, reset, invalid picks, full choice, value text, reading a choice back), `DetailViewModelTest` (preview waits for the frame and re-bakes on change, pin results, Save preset locked, preset seeding, unknown id, favourite), `DetailScreenTest` (steppers, disabled at the limit, picks, save, add, header, unknown id). Fakes: `FakeLibraryRepository`, `FakeDetailBackend`, `FakeSettingsRepository`; catalogue fixtures in `common/Fixtures.kt`.
 
 ## Known limits
-- Placeholder wording, including the `clock-an0` name in the registry.
-- The registry has one definition, so Explore has one category and the Pro filter is always empty. Card previews bake through the `clock-an0` renderer for every card and do not follow the clock.
+- Placeholder wording, including the definition names in the registry (prototype names).
+- The registry has only clocks, so Explore has one category and the Pro filter is always empty. Card previews draw each definition's own dial (W2a, #128) and do not follow the clock.
 - Saving presets is locked (Pro, M1), so preset lists are empty on a device; they are tested with fakes.
 - Detail has no font choice (fonts not bundled, D11), no accent or thread colours, no size picker (the preview is a 180 dp square), and nothing is saved between visits.
 - Typography is the Material 3 default: fonts wait until they are bundled and in the ledger (D11).
