@@ -37,6 +37,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
+
+    // T1 (#142): GoldenImage is shared with the :widgets face goldens.
+    testFixtures {
+        enable = true
+    }
 }
 
 dependencies {

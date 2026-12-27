@@ -66,14 +66,15 @@ data class PreviewFrame(
  * The live preview of a clock definition as one bitmap (Detail screen and cards in `:feature`).
  * It bakes the cloth like the widget does, then draws the definition's face at [LocalTime] (an
  * analog dial and hands, a digital time, date and wave, the oval clock, a calendar, a battery
- * face at the current level, or an app shortcut tile), in the
- * provider's shape and cell ratio and in the colours guarded against the baked pixels, so the
- * preview matches the widget.
+ * face at the current level, or an app shortcut tile), in the provider's shape and cell ratio and
+ * in the colours guarded against the baked pixels, so the preview matches the widget. [today] is
+ * the date the faces show (golden tests fix it).
  */
 class PreviewRenderer(
     private val renderer: FabricRenderer,
     private val context: Context,
-    private val dispatcher: CoroutineDispatcher
+    private val dispatcher: CoroutineDispatcher,
+    private val today: () -> LocalDate = LocalDate::now
 ) {
     @Inject
     constructor(renderer: FabricRenderer, @ApplicationContext context: Context) :
@@ -136,7 +137,7 @@ class PreviewRenderer(
 
     /** The oval clock (`clock-ov0`). */
     private fun oval(spec: FabricSpec, baked: BakeResult, time: LocalTime): Bitmap {
-        val at = LocalDate.now().atTime(time)
+        val at = today().atTime(time)
         val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
         OvalPainter.draw(
             Canvas(out).apply { density = Bitmap.DENSITY_NONE },
@@ -162,11 +163,11 @@ class PreviewRenderer(
         val fonts = ClockFonts.serif(context) to ClockFonts.sans(context)
         val c = baked.colors
         val ink = CalendarInk(c.ink, c.secondaryInk, c.accent)
-        val today = LocalDate.now()
+        val date = today()
         if (definitionId == CalendarOval.DEFINITION_ID) {
-            CalendarPainter.drawOval(canvas, OvalCalendarLayout.of(spec), fonts, today, ink)
+            CalendarPainter.drawOval(canvas, OvalCalendarLayout.of(spec), fonts, date, ink)
         } else {
-            CalendarPainter.drawVertical(canvas, VerticalCalendarLayout.of(spec), fonts, today, ink)
+            CalendarPainter.drawVertical(canvas, VerticalCalendarLayout.of(spec), fonts, date, ink)
         }
         Timber.d("preview %s %dx%dpx", definitionId, out.width, out.height)
         return out
@@ -237,7 +238,7 @@ class PreviewRenderer(
         } else {
             null
         }
-        val at = LocalDate.now().atTime(time)
+        val at = today().atTime(time)
         val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
         DigitalPainter.draw(
             Canvas(out).apply { density = Bitmap.DENSITY_NONE },

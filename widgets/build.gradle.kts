@@ -31,7 +31,10 @@ android {
     testOptions {
         // Robolectric runs the widget lifecycle tests on the JVM (as in core-data and core-fabric).
         unitTests.isIncludeAndroidResources = true
+        // T1: -Pgolden.record rewrites the face golden references (WidgetGoldenTest).
+        val recordGoldens = providers.gradleProperty("golden.record").isPresent
         unitTests.all { test ->
+            test.systemProperty("golden.record", recordGoldens.toString())
             test.extensions.configure<JacocoTaskExtension> {
                 isIncludeNoLocationClasses = true
                 excludes = listOf("jdk.internal.*")
@@ -57,6 +60,7 @@ dependencies {
     implementation(libs.timber)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(testFixtures(project(":core-fabric")))
     // In-memory FabricDatabase for the lifecycle tests (core-data keeps Room internal).
     testImplementation(libs.androidx.room.runtime)
 }
