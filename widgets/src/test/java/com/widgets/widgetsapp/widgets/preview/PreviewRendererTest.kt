@@ -6,6 +6,7 @@ import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockFace
+import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
@@ -120,6 +121,23 @@ class PreviewRendererTest {
         assertTrue("serif text", changed(serif, middle) > 0)
         assertTrue("ocean wave", changed(ocean, bottom) > 0)
         assertEquals("no wave on serif", 0, changed(serif, bottom))
+    }
+
+    @Test
+    fun ovalPreviewIsAPillWithText() = runBlocking {
+        val oval = preview.render(
+            ClockOval.DEFINITION_ID,
+            FabricChoice(appearance = "LIGHT"),
+            frame,
+            LocalTime.of(9, 41)
+        )
+        assertEquals(360, oval.width)
+        assertEquals(180, oval.height)
+        // Pill ends: the corners are outside the patch.
+        assertEquals(0, android.graphics.Color.alpha(oval.getPixel(20, 20)))
+        // Text on the middle row: several colour changes across it.
+        val row = (0 until oval.width).map { oval.getPixel(it, oval.height / 2) }
+        assertTrue(row.zipWithNext().count { (a, b) -> a != b } > 20)
     }
 
     private companion object {

@@ -24,6 +24,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/clock_digital_info" />
         </receiver>
+        <receiver
+            android:name=".clock.ClockOvalProvider"
+            android:exported="true"
+            android:label="@string/clock_ov_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/clock_oval_info" />
+        </receiver>
         <!-- Pin success callback (explicit PendingIntent from PinRequester only). -->
         <receiver
             android:name=".pin.PinCallbackReceiver"

@@ -3,12 +3,16 @@ package com.widgets.widgetsapp.widgets.provider
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import com.widgets.widgetsapp.core.fabric.engine.PatchShape
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockAnalogProvider
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
+import com.widgets.widgetsapp.widgets.clock.ClockOval
+import com.widgets.widgetsapp.widgets.clock.ClockOvalProvider
 import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
 import com.widgets.widgetsapp.widgets.ui.ClockDigitalWidget
+import com.widgets.widgetsapp.widgets.ui.ClockOvalWidget
 import com.widgets.widgetsapp.widgets.ui.GlanceRefresher
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -34,7 +38,11 @@ class WidgetProvidersTest {
         ClockDigital.DEFINITION_IDS.forEach {
             assertEquals(WidgetProviders.DIGITAL, WidgetProviders.forDefinition(it))
         }
+        assertEquals(WidgetProviders.OVAL, WidgetProviders.forDefinition(ClockOval.DEFINITION_ID))
         assertNull(WidgetProviders.forDefinition("gone-0"))
+        assertEquals(PatchShape.PILL, WidgetProviders.OVAL.shape)
+        assertEquals(PatchShape.ROUNDED_RECT, WidgetProviders.ANALOG.shape)
+        assertEquals(PatchShape.ROUNDED_RECT, WidgetProviders.DIGITAL.shape)
         assertEquals(ClockAnalog.DEFINITION_ID, WidgetProviders.ANALOG.defaultDefinition)
         assertEquals(ClockDigital.DEFINITION_ID, WidgetProviders.DIGITAL.defaultDefinition)
     }
@@ -50,6 +58,8 @@ class WidgetProvidersTest {
         assertTrue(WidgetProviders.DIGITAL.widget() is ClockDigitalWidget)
         assertTrue(ClockDigitalProvider().glanceAppWidget is ClockDigitalWidget)
         assertTrue(ClockAnalogProvider().glanceAppWidget is ClockAnalogWidget)
+        assertTrue(WidgetProviders.OVAL.widget() is ClockOvalWidget)
+        assertTrue(ClockOvalProvider().glanceAppWidget is ClockOvalWidget)
     }
 
     @Test

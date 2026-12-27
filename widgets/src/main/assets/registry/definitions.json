@@ -62,5 +62,21 @@
     "updatePolicy": "system_driven",
     "tier": "FREE",
     "wave": "v0.9"
+  },
+  {
+    "id": "clock-ov0",
+    "name": "Oval Digital Clock",
+    "category": "clock",
+    "family": "oval_clock",
+    "providerKey": "ClockOvalProvider",
+    "supportedSizes": ["2x1"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "system_time",
+    "capabilities": [],
+    "updatePolicy": "system_driven",
+    "tier": "FREE",
+    "wave": "v0.9"
   }
 ]

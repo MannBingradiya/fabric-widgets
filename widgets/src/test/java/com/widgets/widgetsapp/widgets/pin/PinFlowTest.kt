@@ -11,6 +11,7 @@ import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
+import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
@@ -44,6 +45,7 @@ class PinFlowTest {
     private val claimer = PinClaimer(repo, { _: Context, id: Int -> refreshed += id }) { _, id ->
         when (id) {
             in digitalIds -> WidgetProviders.DIGITAL
+            41 -> WidgetProviders.OVAL
             in unknownIds -> null
             else -> WidgetProviders.ANALOG
         }
@@ -208,5 +210,16 @@ class PinFlowTest {
         claimer.saveChoice(app, 99, QuickPick.OPTIONS.first().choice)
         assertNull(repo.instance(99))
         assertTrue(refreshed.isEmpty())
+    }
+
+    @Test
+    fun ovalClockIsPinnedAndClaimedByTheOvalProvider() = runBlocking {
+        pinSupported(true)
+        requester.request(ClockOval.DEFINITION_ID, FabricChoice(preset = "char"))
+        assertNotNull(db.pendingDao().freshForProvider(ClockOval.PROVIDER_KEY, now))
+        assertTrue(claimer.claim(app, 41))
+        val saved = repo.instance(41)?.instance
+        assertEquals(ClockOval.DEFINITION_ID, saved?.definitionId)
+        assertEquals(ClockOval.SIZE_CLASS, saved?.sizeClass)
     }
 }

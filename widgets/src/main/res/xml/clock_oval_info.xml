@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- clock-ov0 (03 §3): 2x1, baked as a pill. ConfigureActivity claims the pending placement or
+     shows the quick-pick; a widget added from the system picker shows clock-ov0. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.widgets.widgetsapp.pin.ConfigureActivity"
+    android:description="@string/clock_ov_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

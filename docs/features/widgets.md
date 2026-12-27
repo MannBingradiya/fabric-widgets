@@ -1,14 +1,16 @@
 # widgets: launcher widgets
 
 ## Purpose
-Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview, replaced by the Detail/Customise screen in `:feature` (U1b, #124). U1c (#126): the widget definition registry. W2a (#128): `clock-an1` (Classic Woven) on the same provider, per-definition dials, preview and pin, bundled Fraunces. W2b (#130): the provider table, the digital 2x2 provider with `clock-dg0` (Ocean) and `clock-dg1` (Serif), bundled DM Sans.
+Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview, replaced by the Detail/Customise screen in `:feature` (U1b, #124). U1c (#126): the widget definition registry. W2a (#128): `clock-an1` (Classic Woven) on the same provider, per-definition dials, preview and pin, bundled Fraunces. W2b (#130): the provider table, the digital 2x2 provider with `clock-dg0` (Ocean) and `clock-dg1` (Serif), bundled DM Sans. W2c (#132): patch shape per provider and the oval 2x1 provider with `clock-ov0`, baked as a pill.
 
 ## Module and key files
 Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `clock/ClockAnalog.kt`: the analog provider's ids: definitions `clock-an0` (default, also for widgets added from the system picker) and `clock-an1`, provider key `ClockAnalogProvider`, size class `2x2` (03 §3).
-- `clock/ClockAnalogProvider.kt`, `clock/ClockDigitalProvider.kt`: the receivers, both on `provider/FabricWidgetReceiver.kt` (queues delete and restore work).
+- `clock/ClockAnalogProvider.kt`, `clock/ClockDigitalProvider.kt`, `clock/ClockOvalProvider.kt`: the receivers, both on `provider/FabricWidgetReceiver.kt` (queues delete and restore work).
 - `clock/ClockDigital.kt`: the digital provider's ids: definitions `clock-dg0` (default, also for widgets added from the system picker) and `clock-dg1`, provider key `ClockDigitalProvider`, size class `2x2`.
-- `provider/WidgetProviders.kt`: one `ProviderSpec` per provider (key, size class, definitions with the default first, receiver, Glance widget); `forDefinition(id)`, `forReceiver(class)`. `SystemProviderLookup` finds a placed widget's provider from the launcher's `AppWidgetProviderInfo`. The pin request, claim, quick-pick, redraw and restore code use it, so a new provider only needs an entry here.
+- `clock/ClockOval.kt`: the oval provider's ids: definition `clock-ov0`, provider key `ClockOvalProvider`, size class `2x1`.
+- `clock/OvalFace.kt`: prototype `R.ov`. `OvalLayout.of(spec)`: the patch in pixels, time min(46% of height, 22% of width), weekday and date min(12.5% of height, 7.8% of width), gap 0.7 em (em = 16% of the short side); weekday `EEE`, date `d MMM`. `OvalPainter` draws it centred for previews.
+- `provider/WidgetProviders.kt`: one `ProviderSpec` per provider (key, size class, definitions with the default first, receiver, patch shape, Glance widget; the oval provider is `PILL`, the others `ROUNDED_RECT`); `forDefinition(id)`, `forReceiver(class)`. `SystemProviderLookup` finds a placed widget's provider from the launcher's `AppWidgetProviderInfo`. The pin request, claim, quick-pick, redraw and restore code use it, so a new provider only needs an entry here.
 - `clock/DigitalFace.kt`: prototype `R.dg` layout "L". `DigitalFace` per definition (`OCEAN` = DM Sans with the wave, `SERIF` = Fraunces; unknown ids get Ocean with a `w` log); time `h:mm` / `HH:mm` by the phone's 12/24-hour setting (user decision), date `EEE, d MMM`, weight 600, tracking −0.02. `DigitalLayout.of(spec)`: the patch in pixels, time min(38% of height, 23% of width), date min(12.5% of height, 7.8% of width), padding 8% of the short side but at least 12 dp (stitch clearance), wave 30% of the height. `WaveBaker`: the prototype wave path in the accent at 0.4 opacity, bottom corners rounded like the patch.
 - `clock/DigitalPainter.kt`: draws the digital face on a bitmap for previews, laid out like the widget (no font padding, centred vertically).
 - `clock/ClockFace.kt`: the prototype clock (`R.an`, dial 0) in its 100-unit box: 76 ticks (60 minute, 12 hour, 4 quarter) and the slim hour and minute hands.
@@ -17,19 +19,21 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `clock/ClockBaker.kt`: draws a dial (rings, ticks, numerals), hour hand and minute hand (with the accent centre cap) as square bitmaps for `AnalogClock`; small LRU cache per size, dial and colours.
 - `clock/ClockGeometry.kt`: the clock square, centred on the patch, 12 dp inside its edge (clears the stitch line).
 - `res/layout/widget_clock_an0.xml`: the `AnalogClock` shown through Glance `AndroidRemoteViews`.
+- `res/layout/widget_clock_ov0.xml`: one centred row: the time `TextClock`, then a column with the weekday (bold) over the day and month, in DM Sans. Sizes, the gap and colours are set in code.
 - `res/layout/widget_clock_dg0.xml`, `widget_clock_dg1.xml`: one layout per font (spike S3 method: `android:fontFamily` and `fontVariationSettings` in XML): the wave `ImageView` and `TextClock`s for time and date. Sizes, padding, colours and the wave height are set in code.
-- `preview/PreviewRenderer.kt`: the live preview as one bitmap (shown by the Detail screen and the cards in `:feature`, through `DetailBackend`): the cloth baked like the widget, then the definition's face at the current time (analog dial and hands, or digital time, date and wave), in `BakeResult.colors`.
-- `ui/FabricCloth.kt`: the shared baked cloth (main-size bake, settle wait, set-up note) with a face slot.
-- `ui/ClockAnalogWidget.kt`, `ui/ClockDigitalWidget.kt`: the `GlanceAppWidget`s (`SizeMode.Exact`). The digital face sits on the patch: time in ink, date in secondary ink, both guarded against the baked pixels.
+- `preview/PreviewRenderer.kt`: the live preview as one bitmap (shown by the Detail screen and the cards in `:feature`, through `DetailBackend`): the cloth baked like the widget, then the definition's face at the current time (analog dial and hands, digital time, date and wave, or the oval clock as a 2:1 pill), in `BakeResult.colors`.
+- `ui/FabricCloth.kt`: the shared baked cloth (main-size bake, settle wait, set-up note) in the provider's patch shape, with a face slot.
+- `ui/ClockAnalogWidget.kt`, `ui/ClockDigitalWidget.kt`, `ui/ClockOvalWidget.kt`: the `GlanceAppWidget`s (`SizeMode.Exact`). The oval face uses ink for the time, accent for the weekday and secondary ink for the date. The digital face sits on the patch: time in ink, date in secondary ink, both guarded against the baked pixels.
 - `render/WidgetState.kt`: what one widget shows (claimed or not, fabric choice, texture key) and its bake spec.
 - `render/MainSize.kt`: the one launcher size that gets a full bake (#96).
 - `render/SettledBake.kt`: waits for the widget size to settle before a bake (#102).
-- `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`.
+- `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`, in the shape the provider passes.
 - `lifecycle/WidgetLifecycle.kt`, `lifecycle/WidgetLifecycleWorker.kt`: remove and restore.
 - `pin/PinRequester.kt`, `pin/PinCallbackReceiver.kt`, `pin/PinClaimer.kt`, `pin/QuickPick.kt`: the pin flow.
 - `registry/WidgetDefinition.kt`, `registry/WidgetDefinitionRegistry.kt`: the bundled catalogue (03 §3, §4) read from `assets/registry/definitions.json`: `get(id)`, `all()`, `byCategory(c)`, `byWave(w)`, `categories()`. Entries: `clock-an0` "Analog · Minimal Linen" and `clock-an1` "Analog · Classic Woven" (prototype names as placeholders; category `clock`, family `analog_clock`, tier FREE, wave `v0.9`, size 2x2, update policy `system_driven`, no capabilities). `defaultAccent` is left out until the accent table (03 §5) has its source. A broken or duplicate entry throws: the file is bundled, and `WidgetDefinitionRegistryTest` reads it, so the tests fail first.
 - `di/WidgetsModule.kt`: one `FabricRenderer` per process (bundled tiles), the Glance `WidgetRefresher`, the registry (singleton, read on first use), and `WidgetEntryPoint`.
 - `ui/GlanceRefresher.kt`: redraws one widget after its row changes, through its provider's Glance widget.
+- `res/xml/clock_oval_info.xml`: 2×1 (min 110 × 40 dp), otherwise like the others.
 - `res/xml/clock_analog_info.xml`, `clock_digital_info.xml`: 2×2, resizable, no periodic updates, `android:configure` = `ConfigureActivity`. There is no `configuration_optional`, so a widget added from the system picker gets the quick-pick, and no `reconfigurable`, so the launcher has no "change" entry yet.
 - In `:app`: `pin/ConfigureActivity.kt`, `ui/configure/QuickPickScreen.kt`, and, in `:feature`, `detail/` (Detail/Customise, U1b #124; it replaced the v0.5 debug screen and `SliceSelection`) and Home, Explore and Favourites, which read the registry (U1c #126).
 
@@ -132,14 +136,16 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   3. Update every widget of every provider.
 
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 86 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 92 tests):
 - `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.
 - `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
 - `AnalogDialTest`: Minimal is dial 0, Classic matches prototype dial 1, definitions pick their dial.
 - `PinFlowTest` also: `clock-an1` pinned to the analog provider with its own id; an unknown id refused without a row; a `clock-dg1` pending row claimed by a digital widget only; quick-pick on a digital widget saves `clock-dg0`; a widget with no known provider is neither claimed nor saved.
 - `WidgetProvidersTest`: definitions and receivers map to their provider, the system lookup reads the launcher record, the refresher skips a widget without a provider.
 - `DigitalFaceTest` (native graphics): faces per definition, layout units (square and wide), 12/24-hour time and the date, the wave colour, opacity, crest and rounded corners, the painter's text and wave.
-- `PreviewRendererTest` also: digital text for both faces, the wave on Ocean only.
+- `PreviewRendererTest` also: digital text for both faces, the wave on Ocean only; the oval preview is a 360 × 180 pill with text.
+- `OvalFaceTest` (native graphics): layout units, weekday and date, the painter centres the row with an accent weekday.
+- `PinFlowTest` also: `clock-ov0` pinned and claimed by the oval provider (size class `2x1`). `WidgetStateTest` also: the spec carries the provider shape. `WidgetProvidersTest` also: the oval provider, its widget and its `PILL` shape.
 - `WidgetStateTest` also: the definition from the row or the provider default.
 - `ClockBakerTest` (native graphics): size and density, ink ticks with a clear centre, hands at 12, accent cap on the minute hand, cache, size check, opacity, the Classic ring, numerals and wider hands, the font loaded once.
 - `ClockGeometryTest`: shadow margin and inset, short side of a wide widget, never 0.

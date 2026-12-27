@@ -6,6 +6,7 @@ import com.widgets.widgetsapp.core.fabric.color.ColorRequest
 import com.widgets.widgetsapp.core.fabric.color.FabricPresets
 import com.widgets.widgetsapp.core.fabric.engine.FabricParams
 import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
+import com.widgets.widgetsapp.core.fabric.engine.PatchShape
 import com.widgets.widgetsapp.core.fabric.engine.StitchStyle
 import kotlinx.serialization.Serializable
 import timber.log.Timber
@@ -27,13 +28,17 @@ data class FabricChoice(
     val zoom: Float = FabricParams.ZOOM_DEFAULT,
     val backgroundOpacity: Float = 1f
 ) {
-    /** The bake spec at the widget's real size; [night] is the phone's dark theme. */
+    /**
+     * The bake spec at the widget's real size; [night] is the phone's dark theme, [shape] the
+     * provider's patch shape.
+     */
     fun toSpec(
         widthPx: Int,
         heightPx: Int,
         density: Float,
         instanceId: String,
-        night: Boolean
+        night: Boolean,
+        shape: PatchShape = PatchShape.ROUNDED_RECT
     ): FabricSpec {
         val presetFound = FabricPresets.byKey(preset)
         if (presetFound == null) Timber.w("unknown preset %s: %s used", preset, DEFAULT_PRESET)
@@ -52,7 +57,8 @@ data class FabricChoice(
             textureIntensity = textureIntensity,
             weaveScale = weaveScale,
             zoom = zoom,
-            backgroundOpacity = backgroundOpacity
+            backgroundOpacity = backgroundOpacity,
+            shape = shape
         )
     }
 

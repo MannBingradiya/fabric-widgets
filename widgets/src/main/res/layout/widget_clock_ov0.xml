@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Oval (clock-ov0): DM Sans time, then the weekday (bold, accent) over the day and month, in
+     one centred row. System-driven TextClocks follow the phone's 12/24-hour setting; sizes, the
+     gap and colours are set in code (OvalLayout, ClockOvalWidget). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="horizontal">
+
+    <TextClock
+        android:id="@+id/clock_ov_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/dm_sans"
+        android:fontVariationSettings="'wght' 600"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.02"
+        android:maxLines="1" />
+
+    <LinearLayout
+        android:id="@+id/clock_ov_column"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <TextClock
+            android:id="@+id/clock_ov_weekday"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans"
+            android:fontVariationSettings="'wght' 700"
+            android:format12Hour="EEE"
+            android:format24Hour="EEE"
+            android:includeFontPadding="false"
+            android:maxLines="1" />
+
+        <TextClock
+            android:id="@+id/clock_ov_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/dm_sans"
+            android:format12Hour="d MMM"
+            android:format24Hour="d MMM"
+            android:includeFontPadding="false"
+            android:maxLines="1" />
+    </LinearLayout>
+</LinearLayout>

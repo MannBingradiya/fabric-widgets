@@ -20,7 +20,7 @@ Source of truth: `docs/features/widgets.md`. Read it before changing anything he
 - Preview: `PreviewRenderer.render(choice, frame, time)` bakes like the widget, then draws the clock; keep it in step with `ClockAnalogWidget` so the preview matches.
 - New analog dial: add an `AnalogDial` value with the prototype numbers, map its id in `AnalogDial.forDefinition` and `ClockAnalog.DEFINITION_IDS`. Numerals use `ClockFonts.serif`.
 - New digital face: add a `DigitalFace` value and its layout (copy `widget_clock_dg0.xml`, change the font), map its id in `DigitalFace.forDefinition` and `ClockDigital.DEFINITION_IDS`.
-- New provider (new family or size): a receiver on `FabricWidgetReceiver`, its `appwidget-provider` xml, a manifest entry and a `ProviderSpec` in `WidgetProviders.ALL`; claim, quick-pick, redraw and restore then cover it.
+- New provider (new family or size): a receiver on `FabricWidgetReceiver`, its `appwidget-provider` xml, a manifest entry and a `ProviderSpec` in `WidgetProviders.ALL` (with its `PatchShape`, such as `PILL` for the oval clock); claim, quick-pick, redraw and restore then cover it.
 - New definition: add its entry to `definitions.json` and its provider in `WidgetProviders` (03 §3 fields; `id` is stable forever), then its provider, config model, renderer and tests. `WidgetDefinitionRegistryTest` reads the bundled file; extend it for the new entry.
 - New provider:
   1. Add a receiver with a manifest entry and an info XML.

@@ -4,23 +4,28 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
+import com.widgets.widgetsapp.core.fabric.engine.PatchShape
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
 import com.widgets.widgetsapp.widgets.clock.ClockAnalogProvider
 import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
+import com.widgets.widgetsapp.widgets.clock.ClockOval
+import com.widgets.widgetsapp.widgets.clock.ClockOvalProvider
 import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
 import com.widgets.widgetsapp.widgets.ui.ClockDigitalWidget
+import com.widgets.widgetsapp.widgets.ui.ClockOvalWidget
 
 /**
  * One launcher provider (01 §4: one per family and size class): its stored key, size class, the
  * definitions it shows (default first, used for widgets added from the system picker), its
- * receiver and its Glance widget.
+ * receiver, its patch shape and its Glance widget.
  */
 data class ProviderSpec(
     val key: String,
     val sizeClass: String,
     val definitionIds: List<String>,
     val receiver: Class<out AppWidgetProvider>,
+    val shape: PatchShape = PatchShape.ROUNDED_RECT,
     val widget: () -> GlanceAppWidget
 ) {
     val defaultDefinition: String get() = definitionIds.first()
@@ -42,7 +47,15 @@ object WidgetProviders {
         ClockDigitalProvider::class.java
     ) { ClockDigitalWidget() }
 
-    val ALL = listOf(ANALOG, DIGITAL)
+    val OVAL = ProviderSpec(
+        ClockOval.PROVIDER_KEY,
+        ClockOval.SIZE_CLASS,
+        listOf(ClockOval.DEFINITION_ID),
+        ClockOvalProvider::class.java,
+        PatchShape.PILL
+    ) { ClockOvalWidget() }
+
+    val ALL = listOf(ANALOG, DIGITAL, OVAL)
 
     /** The provider that shows [definitionId], or null when no provider renders it. */
     fun forDefinition(definitionId: String): ProviderSpec? =
