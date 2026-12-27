@@ -15,5 +15,11 @@
     <string name="battery_charging">Charging</string>
     <string name="battery_on_battery">On battery</string>
     <string name="battery_description">Battery %1$d%%, %2$s</string>
+    <string name="app_shortcut_label">App shortcut</string>
+    <string name="app_shortcut_description">An app\'s icon on linen or denim.</string>
+    <string name="app_shortcut_choose">Choose app</string>
+    <string name="app_shortcut_missing">App not installed</string>
+    <string name="app_shortcut_open">Open %1$s</string>
+    <string name="app_shortcut_preview">App</string>
     <string name="widget_not_set_up">Not set up yet. Tap to choose a fabric.</string>
 </resources>

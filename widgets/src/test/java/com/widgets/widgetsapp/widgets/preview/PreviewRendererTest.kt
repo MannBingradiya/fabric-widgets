@@ -12,6 +12,8 @@ import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockFace
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutOptions
 import java.time.LocalTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -176,6 +178,16 @@ class PreviewRendererTest {
         assertEquals(360 to 90, dots.width to dots.height)
         val row = (0 until ring.width).map { ring.getPixel(it, ring.height / 2) }
         assertTrue(row.zipWithNext().count { (x, y) -> x != y } > 10)
+    }
+
+    @Test
+    fun shortcutPreviewIsSquareWithAPlaceholderOrTheApp() = runBlocking {
+        val choice = FabricChoice(appearance = "LIGHT")
+        val empty = preview.render(AppShortcut.DEFINITION_ID, choice, frame, LocalTime.NOON)
+        assertEquals(360 to 360, empty.width to empty.height)
+        val gone = AppShortcutOptions("com.example.gone", "com.example.gone.Main")
+        val missing = preview.render(AppShortcut.DEFINITION_ID, choice, frame, LocalTime.NOON, gone)
+        assertEquals(360 to 360, missing.width to missing.height)
     }
 
     private companion object {

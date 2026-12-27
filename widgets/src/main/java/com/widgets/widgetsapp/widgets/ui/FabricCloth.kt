@@ -51,12 +51,12 @@ import timber.log.Timber
  * The baked cloth at the exact widget size (01 §5 render path) with a face on it, shared by every
  * clock widget. The cached bake or the never-blank fallback shows first; the bake and [prepare]
  * run off the main thread and replace it. [shape] is the provider's patch shape; a new [faceKey]
- * (such as a battery reading) prepares the face again. [prepare] gets the text colours guarded
- * against the baked pixels (`BakeResult.colors`). A widget without an instance row shows the
- * fallback cloth and a set-up note; a tap opens set-up. Glance draws one copy per launcher size;
- * only the main size ([MainSize], #96) is baked, the others show the cached bake or the fallback,
- * with the face in the plain resolved colours. A size that is not cached waits for the size to
- * settle first ([SettledBake], #102).
+ * (such as a battery reading) prepares the face again; [tap] is what a claimed widget opens.
+ * [prepare] gets the text colours guarded against the baked pixels (`BakeResult.colors`). A widget
+ * without an instance row shows the fallback cloth and a set-up note; a tap opens set-up. Glance
+ * draws one copy per launcher size; only the main size ([MainSize], #96) is baked, the others show
+ * the cached bake or the fallback, with the face in the plain resolved colours. A size that is not
+ * cached waits for the size to settle first ([SettledBake], #102).
  */
 @Composable
 internal fun <T : Any> FabricCloth(
@@ -65,7 +65,8 @@ internal fun <T : Any> FabricCloth(
     prepare: suspend (Context, FabricSpec, ResolvedColors) -> T,
     face: @Composable (T, FabricSpec) -> Unit,
     shape: PatchShape = PatchShape.ROUNDED_RECT,
-    faceKey: Any? = null
+    faceKey: Any? = null,
+    tap: Intent? = null
 ) {
     val context = LocalContext.current
     val size = LocalSize.current
@@ -96,7 +97,8 @@ internal fun <T : Any> FabricCloth(
         }
     }
     val box = if (state.claimed) {
-        GlanceModifier.fillMaxSize()
+        tap?.let { GlanceModifier.fillMaxSize().clickable(actionStartActivity(it)) }
+            ?: GlanceModifier.fillMaxSize()
     } else {
         GlanceModifier.fillMaxSize().clickable(actionStartActivity(setUpIntent(context, state)))
     }

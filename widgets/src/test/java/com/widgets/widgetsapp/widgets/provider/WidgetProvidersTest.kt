@@ -17,6 +17,9 @@ import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.clock.ClockOvalProvider
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutProvider
+import com.widgets.widgetsapp.widgets.ui.AppShortcutWidget
 import com.widgets.widgetsapp.widgets.ui.BatteryDotsWidget
 import com.widgets.widgetsapp.widgets.ui.BatteryRingWidget
 import com.widgets.widgetsapp.widgets.ui.CalendarVerticalWidget
@@ -71,6 +74,12 @@ class WidgetProvidersTest {
         assertTrue(BatteryDotsProvider().glanceAppWidget is BatteryDotsWidget)
         assertTrue(WidgetProviders.BATTERY_DOTS.widget() is BatteryDotsWidget)
         assertTrue(WidgetProviders.BATTERY_RING.widget() is BatteryRingWidget)
+        assertEquals(
+            WidgetProviders.APP_SHORTCUT,
+            WidgetProviders.forDefinition(AppShortcut.DEFINITION_ID)
+        )
+        assertTrue(AppShortcutProvider().glanceAppWidget is AppShortcutWidget)
+        assertTrue(WidgetProviders.APP_SHORTCUT.widget() is AppShortcutWidget)
         assertNull(WidgetProviders.forDefinition("gone-0"))
         assertEquals(PatchShape.PILL, WidgetProviders.OVAL.shape)
         assertEquals(PatchShape.ROUNDED_RECT, WidgetProviders.ANALOG.shape)

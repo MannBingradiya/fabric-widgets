@@ -13,8 +13,10 @@ import com.widgets.widgetsapp.core.data.repo.WidgetRepository
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.provider.ProviderSpec
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import kotlinx.serialization.json.JsonObject
 import timber.log.Timber
 
 /** Outcome of [PinRequester.request]. */
@@ -39,7 +41,12 @@ class PinRequester @Inject constructor(
     private val repository: WidgetRepository,
     private val time: TimeSource
 ) {
-    suspend fun request(definitionId: String, choice: FabricChoice): PinResult {
+    /** [app] is the chosen app of an `app_shortcut` (stored in the config, never logged). */
+    suspend fun request(
+        definitionId: String,
+        choice: FabricChoice,
+        app: AppShortcutOptions? = null
+    ): PinResult {
         val target = WidgetProviders.forDefinition(definitionId)
         val manager = AppWidgetManager.getInstance(context)
         return when {
@@ -51,7 +58,7 @@ class PinRequester @Inject constructor(
                 Timber.w(UnsupportedOperationException("pinning"), "launcher cannot pin widgets")
                 PinResult.UNSUPPORTED
             }
-            else -> pin(manager, target, definitionId, choice)
+            else -> pin(manager, target, definitionId, choice, app)
         }
     }
 
@@ -59,7 +66,8 @@ class PinRequester @Inject constructor(
         manager: AppWidgetManager,
         target: ProviderSpec,
         definitionId: String,
-        choice: FabricChoice
+        choice: FabricChoice,
+        app: AppShortcutOptions?
     ): PinResult {
         val now = time.now()
         val id = repository.savePending(
@@ -69,7 +77,11 @@ class PinRequester @Inject constructor(
                 fabricJson = choice.encode(),
                 configJson = ConfigJson.default.encodeToString(
                     WidgetConfig.serializer(),
-                    WidgetConfig(widgetId = definitionId)
+                    WidgetConfig(
+                        widgetId = definitionId,
+                        options =
+                        app?.toJson() ?: JsonObject(emptyMap())
+                    )
                 ),
                 createdAt = now,
                 expiresAt = now + PENDING_TTL_MS

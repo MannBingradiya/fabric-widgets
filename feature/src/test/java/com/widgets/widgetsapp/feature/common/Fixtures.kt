@@ -32,6 +32,8 @@ fun definition(
 /** The bundled analog clock, as the app's registry has it. */
 val CLOCK = definition("clock-an0", name = "Analog clock")
 
+val SHORTCUT = definition("app_shortcut", name = "App Shortcut", category = "app")
+
 fun registryOf(vararg definitions: WidgetDefinition) =
     WidgetDefinitionRegistry(definitions.toList())
 

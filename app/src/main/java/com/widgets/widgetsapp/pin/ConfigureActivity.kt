@@ -12,9 +12,13 @@ import androidx.lifecycle.lifecycleScope
 import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.core.data.settings.SettingsRepository
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
+import com.widgets.widgetsapp.ui.configure.AppPickerScreen
 import com.widgets.widgetsapp.ui.configure.QuickPickScreen
 import com.widgets.widgetsapp.widgets.pin.PinClaimer
 import com.widgets.widgetsapp.widgets.pin.QuickPick
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutSetup
+import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -22,7 +26,8 @@ import timber.log.Timber
 
 /**
  * Pin flow steps 4 to 7 (01 §5). Started by the launcher (or by tapping a widget that is not set
- * up). Claims the pending placement; without one, shows the quick-pick. Starts with
+ * up). Claims the pending placement; without one, shows the quick-pick. An app shortcut also gets
+ * the app picker (after the quick-pick, on a tap that asks for it, or when reconfigured). Starts with
  * `RESULT_CANCELED`, so leaving with back cancels the placement. Edge-to-edge with system back
  * only (S8): no orientation lock, no back override.
  */
@@ -33,6 +38,9 @@ class ConfigureActivity : ComponentActivity() {
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var appSetup: AppShortcutSetup
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,11 +56,16 @@ class ConfigureActivity : ComponentActivity() {
             finish()
             return
         }
+        val pickApp = intent.getBooleanExtra(AppShortcut.EXTRA_PICK_APP, false)
         lifecycleScope.launch {
-            if (claimer.claim(this@ConfigureActivity, appWidgetId)) {
-                done(appWidgetId)
-            } else {
-                showQuickPick(appWidgetId)
+            when {
+                !claimer.claim(this@ConfigureActivity, appWidgetId) -> showQuickPick(appWidgetId)
+                appSetup.needsApp(this@ConfigureActivity, appWidgetId, pickApp) ->
+                    showAppPicker { app ->
+                        appSetup.saveApp(this@ConfigureActivity, appWidgetId, app.app)
+                        done(appWidgetId)
+                    }
+                else -> done(appWidgetId)
             }
         }
     }
@@ -62,11 +75,33 @@ class ConfigureActivity : ComponentActivity() {
             val settings by settingsRepository.settings.collectAsState(AppSettings())
             SettingsTheme(settings) {
                 QuickPickScreen(QuickPick.OPTIONS) { option ->
-                    lifecycleScope.launch {
-                        claimer.saveChoice(this@ConfigureActivity, appWidgetId, option.choice)
-                        done(appWidgetId)
+                    if (appSetup.isAppShortcut(this@ConfigureActivity, appWidgetId)) {
+                        showAppPicker { app ->
+                            claimer.saveChoice(
+                                this@ConfigureActivity,
+                                appWidgetId,
+                                option.choice,
+                                app.app
+                            )
+                            done(appWidgetId)
+                        }
+                    } else {
+                        lifecycleScope.launch {
+                            claimer.saveChoice(this@ConfigureActivity, appWidgetId, option.choice)
+                            done(appWidgetId)
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    /** The app step of an app shortcut (W3c): a tap saves through [onPick]. */
+    private fun showAppPicker(onPick: suspend (LauncherApp) -> Unit) {
+        setContent {
+            val settings by settingsRepository.settings.collectAsState(AppSettings())
+            SettingsTheme(settings) {
+                AppPickerScreen { app -> lifecycleScope.launch { onPick(app) } }
             }
         }
     }

@@ -6,11 +6,14 @@ import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.core.fabric.engine.StitchStyle
 import com.widgets.widgetsapp.feature.common.CLOCK
 import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
+import com.widgets.widgetsapp.feature.common.SHORTCUT
 import com.widgets.widgetsapp.feature.common.preset
 import com.widgets.widgetsapp.feature.common.registryOf
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.pin.PinResult
 import com.widgets.widgetsapp.widgets.preview.PreviewFrame
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutOptions
+import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,7 +36,12 @@ class DetailViewModelTest {
     private fun detail(id: String = CLOCK.id, preset: Long? = null): DetailViewModel {
         val args = mutableMapOf<String, Any>(DetailViewModel.ARG_DEFINITION to id)
         preset?.let { args[DetailViewModel.ARG_PRESET] = it }
-        return DetailViewModel(backend, library, registryOf(CLOCK), SavedStateHandle(args)) {
+        return DetailViewModel(
+            backend,
+            library,
+            registryOf(CLOCK, SHORTCUT),
+            SavedStateHandle(args)
+        ) {
             LocalTime.NOON
         }
     }
@@ -153,5 +161,28 @@ class DetailViewModelTest {
         viewModel.toggleFavourite()
         idle()
         assertFalse(viewModel.favourite.value)
+    }
+
+    @Test
+    fun appShortcutNeedsAnAppBeforeItIsPinned() {
+        assertFalse(viewModel.needsApp)
+        val shortcut = detail(SHORTCUT.id)
+        assertTrue(shortcut.needsApp)
+        shortcut.setFrame(frame)
+        shortcut.addToHome()
+        idle()
+        assertEquals(DetailNotice.APP_NEEDED, shortcut.notice.value)
+        assertTrue(backend.pinIds.isEmpty())
+
+        val notes = LauncherApp("Notes", AppShortcutOptions("com.example.notes", "a.Main"))
+        shortcut.setApp(notes)
+        idle()
+        assertNull(shortcut.notice.value)
+        assertEquals(notes, shortcut.app.value)
+        assertEquals(notes.app, backend.previewApps.last())
+        shortcut.addToHome()
+        idle()
+        assertEquals(listOf<AppShortcutOptions?>(notes.app), backend.pinApps)
+        assertEquals(DetailNotice.PIN_REQUESTED, shortcut.notice.value)
     }
 }

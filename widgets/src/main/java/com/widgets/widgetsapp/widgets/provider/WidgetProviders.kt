@@ -17,6 +17,9 @@ import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.clock.ClockOvalProvider
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutProvider
+import com.widgets.widgetsapp.widgets.ui.AppShortcutWidget
 import com.widgets.widgetsapp.widgets.ui.BatteryDotsWidget
 import com.widgets.widgetsapp.widgets.ui.BatteryRingWidget
 import com.widgets.widgetsapp.widgets.ui.CalendarVerticalWidget
@@ -85,7 +88,22 @@ object WidgetProviders {
         BatteryDotsProvider::class.java
     ) { BatteryDotsWidget() }
 
-    val ALL = listOf(ANALOG, DIGITAL, OVAL, CALENDAR_VERTICAL, BATTERY_RING, BATTERY_DOTS)
+    val APP_SHORTCUT = ProviderSpec(
+        AppShortcut.PROVIDER_KEY,
+        AppShortcut.SIZE_CLASS,
+        listOf(AppShortcut.DEFINITION_ID),
+        AppShortcutProvider::class.java
+    ) { AppShortcutWidget() }
+
+    val ALL = listOf(
+        ANALOG,
+        DIGITAL,
+        OVAL,
+        CALENDAR_VERTICAL,
+        BATTERY_RING,
+        BATTERY_DOTS,
+        APP_SHORTCUT
+    )
 
     /** The provider that shows [definitionId], or null when no provider renders it. */
     fun forDefinition(definitionId: String): ProviderSpec? =

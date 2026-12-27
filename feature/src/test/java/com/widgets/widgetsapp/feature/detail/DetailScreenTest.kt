@@ -12,6 +12,7 @@ import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.feature.common.CLOCK
 import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
+import com.widgets.widgetsapp.feature.common.SHORTCUT
 import com.widgets.widgetsapp.feature.common.registryOf
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
 import org.junit.Assert.assertEquals
@@ -35,7 +36,7 @@ class DetailScreenTest {
     private fun viewModel(id: String = CLOCK.id) = DetailViewModel(
         backend,
         library,
-        registryOf(CLOCK),
+        registryOf(CLOCK, SHORTCUT),
         SavedStateHandle(mapOf(DetailViewModel.ARG_DEFINITION to id))
     ) { java.time.LocalTime.NOON }
 
@@ -97,5 +98,17 @@ class DetailScreenTest {
         rule.onNodeWithText("Widget not available").assertExists()
         rule.onNodeWithText("Back").performClick()
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun appShortcutShowsTheAppRowAndAsksForAnApp() {
+        show(viewModel(SHORTCUT.id))
+        rule.onNodeWithText("Choose app").performScrollTo().performClick()
+        rule.onNodeWithText("Choose an app").assertExists()
+        rule.onNodeWithText("No apps found.").assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNodeWithText("Choose an app").assertDoesNotExist()
+        rule.onNodeWithText("Add to home screen").performScrollTo().performClick()
+        rule.onNodeWithText("Choose an app first.").performScrollTo().assertExists()
     }
 }

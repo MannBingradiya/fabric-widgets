@@ -18,6 +18,8 @@ import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutOptions
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -51,6 +53,7 @@ class PinFlowTest {
             41, 42 -> WidgetProviders.OVAL
             51 -> WidgetProviders.CALENDAR_VERTICAL
             61 -> WidgetProviders.BATTERY_DOTS
+            71, 72 -> WidgetProviders.APP_SHORTCUT
             in unknownIds -> null
             else -> WidgetProviders.ANALOG
         }
@@ -247,5 +250,18 @@ class PinFlowTest {
         requester.request(BatteryDots.DEFINITION_ID, FabricChoice())
         assertTrue(claimer.claim(app, 61))
         assertEquals(BatteryDots.SIZE_CLASS, repo.instance(61)?.instance?.sizeClass)
+    }
+
+    @Test
+    fun appShortcutsKeepTheirAppInTheConfig() = runBlocking {
+        val notes = AppShortcutOptions("com.example.notes", "com.example.notes.Main")
+        pinSupported(true)
+        requester.request(AppShortcut.DEFINITION_ID, FabricChoice(), notes)
+        assertTrue(claimer.claim(app, 71))
+        assertEquals(notes, AppShortcutOptions.fromConfig(repo.instance(71)?.config?.configJson))
+
+        claimer.saveChoice(app, 72, FabricChoice(), notes)
+        assertEquals(AppShortcut.SIZE_CLASS, repo.instance(72)?.instance?.sizeClass)
+        assertEquals(notes, AppShortcutOptions.fromConfig(repo.instance(72)?.config?.configJson))
     }
 }

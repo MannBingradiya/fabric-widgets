@@ -12,6 +12,8 @@ import com.widgets.widgetsapp.widgets.pin.PinResult
 import com.widgets.widgetsapp.widgets.preview.PreviewFrame
 import com.widgets.widgetsapp.widgets.registry.WidgetDefinition
 import com.widgets.widgetsapp.widgets.registry.WidgetDefinitionRegistry
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalTime
 import javax.inject.Inject
@@ -31,7 +33,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /** One-off results shown under the buttons. */
-enum class DetailNotice { PIN_REQUESTED, PIN_UNSUPPORTED, PIN_REFUSED, SAVE_LOCKED }
+enum class DetailNotice { PIN_REQUESTED, PIN_UNSUPPORTED, PIN_REFUSED, SAVE_LOCKED, APP_NEEDED }
 
 /**
  * Detail/Customise (04 §2) for the definition in the route ([ARG_DEFINITION]), seeded from a saved
@@ -74,6 +76,14 @@ class DetailViewModel(
     private val _baking = MutableStateFlow(false)
     val baking: StateFlow<Boolean> = _baking.asStateFlow()
 
+    /** True for `app_shortcut`: the screen shows the app row. */
+    val needsApp: Boolean = definition?.id == AppShortcut.DEFINITION_ID
+
+    private val _app = MutableStateFlow<LauncherApp?>(null)
+
+    /** The chosen app of an `app_shortcut`, or null. */
+    val app: StateFlow<LauncherApp?> = _app.asStateFlow()
+
     private val _notice = MutableStateFlow<DetailNotice?>(null)
     val notice: StateFlow<DetailNotice?> = _notice.asStateFlow()
 
@@ -100,14 +110,15 @@ class DetailViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun previews() {
         val id = checkNotNull(definition).id
-        combine(_state, frame.filterNotNull()) { s, f -> s to f }.collectLatest { (s, f) ->
-            while (true) {
-                _baking.value = true
-                _preview.value = backend.preview(id, s.toChoice(), f, clock())
-                _baking.value = false
-                delay(REFRESH_MS)
+        combine(_state, frame.filterNotNull(), _app) { s, f, a -> Triple(s, f, a) }
+            .collectLatest { (s, f, a) ->
+                while (true) {
+                    _baking.value = true
+                    _preview.value = backend.preview(id, s.toChoice(), f, clock(), a?.app)
+                    _baking.value = false
+                    delay(REFRESH_MS)
+                }
             }
-        }
     }
 
     /** The preview's size and theme, from the screen. */
@@ -134,6 +145,13 @@ class DetailViewModel(
 
     fun reset() = change("reset %s", "knobs") { it.resetKnobs() }
 
+    /** The app for an `app_shortcut` (its name is not logged). */
+    fun setApp(app: LauncherApp) {
+        Timber.d("detail app chosen")
+        _notice.value = null
+        _app.value = app
+    }
+
     fun toggleFavourite() {
         val id = definition?.id ?: return
         val next = !favourite.value
@@ -150,9 +168,15 @@ class DetailViewModel(
     fun addToHome() {
         val id = definition?.id ?: return
         val choice = _state.value.toChoice()
+        val app = _app.value?.app
+        if (needsApp && app == null) {
+            Timber.d("detail add to home %s: no app chosen", id)
+            _notice.value = DetailNotice.APP_NEEDED
+            return
+        }
         Timber.i("detail add to home %s %s", id, choice.preset)
         viewModelScope.launch {
-            _notice.value = when (backend.pin(id, choice)) {
+            _notice.value = when (backend.pin(id, choice, app)) {
                 PinResult.REQUESTED -> DetailNotice.PIN_REQUESTED
                 PinResult.UNSUPPORTED -> DetailNotice.PIN_UNSUPPORTED
                 PinResult.REFUSED -> DetailNotice.PIN_REFUSED

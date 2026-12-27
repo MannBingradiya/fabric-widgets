@@ -13,6 +13,7 @@
     <string name="category_clock">Clocks</string>
     <string name="category_calendar">Calendar</string>
     <string name="category_battery">Battery</string>
+    <string name="category_app">App shortcut</string>
     <string name="favourite_add">Add %1$s to favourites</string>
     <string name="favourite_remove">Remove %1$s from favourites</string>
     <string name="preset_delete">Delete</string>
@@ -100,5 +101,12 @@
     <string name="detail_pin_requested">Confirm on the home screen to add the widget.</string>
     <string name="detail_pin_unsupported">This launcher cannot add widgets from apps. Add it from the widget list.</string>
     <string name="detail_pin_refused">The launcher did not accept the request.</string>
+    <string name="detail_app">App</string>
+    <string name="detail_app_choose">Choose app</string>
+    <string name="detail_app_needed">Choose an app first.</string>
+    <string name="app_picker_title">Choose an app</string>
+    <string name="app_picker_loading">Loading apps…</string>
+    <string name="app_picker_empty">No apps found.</string>
+    <string name="app_picker_cancel">Cancel</string>
     <string name="detail_save_locked">Saving presets is part of Pro, which comes in a later version.</string>
 </resources>

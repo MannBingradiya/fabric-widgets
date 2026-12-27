@@ -17,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,9 +28,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.core.fabric.engine.StitchStyle
 import com.widgets.widgetsapp.feature.R
+import com.widgets.widgetsapp.feature.common.AppPickerDialog
 import com.widgets.widgetsapp.feature.common.EmptyState
 import com.widgets.widgetsapp.feature.common.FavouriteButton
 import com.widgets.widgetsapp.feature.common.previewFrame
+import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 
 /** Side of the preview square in dp (a 2x2 widget is about 146 dp). */
 const val PREVIEW_DP = 180f
@@ -51,6 +56,7 @@ fun DetailRoute(
     val baking by viewModel.baking.collectAsState()
     val notice by viewModel.notice.collectAsState()
     val favourite by viewModel.favourite.collectAsState()
+    val app by viewModel.app.collectAsState()
     DetailScreen(
         title = definition.name,
         state = state,
@@ -58,6 +64,7 @@ fun DetailRoute(
         baking = baking,
         notice = notice,
         favourite = favourite,
+        app = if (viewModel.needsApp) AppRow(app?.label) else null,
         actions = DetailActions(
             material = viewModel::setMaterial,
             preset = viewModel::setPreset,
@@ -68,7 +75,8 @@ fun DetailRoute(
             savePreset = viewModel::savePreset,
             addToHome = viewModel::addToHome,
             back = onBack,
-            favourite = viewModel::toggleFavourite
+            favourite = viewModel::toggleFavourite,
+            app = viewModel::setApp
         ),
         modifier = modifier
     )
@@ -97,8 +105,12 @@ data class DetailActions(
     val savePreset: () -> Unit,
     val addToHome: () -> Unit,
     val back: () -> Unit,
-    val favourite: () -> Unit
+    val favourite: () -> Unit,
+    val app: (LauncherApp) -> Unit = {}
 )
+
+/** The app row of an `app_shortcut`: the chosen app's name, or null before one is chosen. */
+data class AppRow(val label: String?)
 
 /** Detail/Customise (04 §2), laid out after the prototype's Customize tab. Stateless. */
 @Composable
@@ -110,7 +122,8 @@ fun DetailScreen(
     notice: DetailNotice?,
     favourite: Boolean,
     actions: DetailActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    app: AppRow? = null
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -120,6 +133,7 @@ fun DetailScreen(
         }
         Text(title, style = MaterialTheme.typography.headlineSmall)
         PreviewCard(preview, baking, PREVIEW_DP)
+        app?.let { AppSection(it, actions.app) }
         LookSection(state, actions)
         KnobSection(state, actions)
         Heading(stringResource(R.string.detail_stitch))
@@ -140,6 +154,24 @@ fun DetailScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+@Composable
+private fun AppSection(row: AppRow, onPick: (LauncherApp) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
+    Heading(stringResource(R.string.detail_app))
+    OutlinedButton({ picking = true }, Modifier.fillMaxWidth()) {
+        Text(row.label ?: stringResource(R.string.detail_app_choose))
+    }
+    if (picking) {
+        AppPickerDialog(
+            onPick = {
+                picking = false
+                onPick(it)
+            },
+            onDismiss = { picking = false }
+        )
     }
 }
 
@@ -208,4 +240,5 @@ private fun noticeText(notice: DetailNotice) = when (notice) {
     DetailNotice.PIN_UNSUPPORTED -> R.string.detail_pin_unsupported
     DetailNotice.PIN_REFUSED -> R.string.detail_pin_refused
     DetailNotice.SAVE_LOCKED -> R.string.detail_save_locked
+    DetailNotice.APP_NEEDED -> R.string.detail_app_needed
 }
