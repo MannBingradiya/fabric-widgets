@@ -1,0 +1,67 @@
+package com.widgets.widgetsapp.widgets.provider
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.Context
+import androidx.glance.appwidget.GlanceAppWidget
+import com.widgets.widgetsapp.widgets.clock.ClockAnalog
+import com.widgets.widgetsapp.widgets.clock.ClockAnalogProvider
+import com.widgets.widgetsapp.widgets.clock.ClockDigital
+import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
+import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
+import com.widgets.widgetsapp.widgets.ui.ClockDigitalWidget
+
+/**
+ * One launcher provider (01 §4: one per family and size class): its stored key, size class, the
+ * definitions it shows (default first, used for widgets added from the system picker), its
+ * receiver and its Glance widget.
+ */
+data class ProviderSpec(
+    val key: String,
+    val sizeClass: String,
+    val definitionIds: List<String>,
+    val receiver: Class<out AppWidgetProvider>,
+    val widget: () -> GlanceAppWidget
+) {
+    val defaultDefinition: String get() = definitionIds.first()
+}
+
+/** Every provider the app ships; the pin, claim, redraw and restore code loop over these. */
+object WidgetProviders {
+    val ANALOG = ProviderSpec(
+        ClockAnalog.PROVIDER_KEY,
+        ClockAnalog.SIZE_CLASS,
+        ClockAnalog.DEFINITION_IDS,
+        ClockAnalogProvider::class.java
+    ) { ClockAnalogWidget() }
+
+    val DIGITAL = ProviderSpec(
+        ClockDigital.PROVIDER_KEY,
+        ClockDigital.SIZE_CLASS,
+        ClockDigital.DEFINITION_IDS,
+        ClockDigitalProvider::class.java
+    ) { ClockDigitalWidget() }
+
+    val ALL = listOf(ANALOG, DIGITAL)
+
+    /** The provider that shows [definitionId], or null when no provider renders it. */
+    fun forDefinition(definitionId: String): ProviderSpec? =
+        ALL.firstOrNull { definitionId in it.definitionIds }
+
+    /** The provider whose receiver class is [className]. */
+    fun forReceiver(className: String?): ProviderSpec? =
+        ALL.firstOrNull { it.receiver.name == className }
+}
+
+/** Which provider a placed widget belongs to. */
+fun interface ProviderLookup {
+    fun of(context: Context, appWidgetId: Int): ProviderSpec?
+}
+
+/** [ProviderLookup] from the launcher's record of the widget. */
+object SystemProviderLookup : ProviderLookup {
+    override fun of(context: Context, appWidgetId: Int): ProviderSpec? =
+        WidgetProviders.forReceiver(
+            AppWidgetManager.getInstance(context).getAppWidgetInfo(appWidgetId)?.provider?.className
+        )
+}

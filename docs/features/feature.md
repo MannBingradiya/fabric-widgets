@@ -7,7 +7,7 @@ Wording on these screens is placeholder copy (the 04 copy is [Source needed]); r
 
 ## Modules and key files
 `:core-design` (package `com.widgets.widgetsapp.core.design`):
-- `res/font/fraunces.ttf`: the bundled serif (D11; W2a #128), used by the widgets for dial numerals; its OFL text is `core-design/licences/OFL-Fraunces.txt`.
+- `res/font/fraunces.ttf`, `res/font/dm_sans.ttf`: the bundled fonts (D11; W2a #128, W2b #130), used by the widgets for dial numerals and digital clocks; their OFL texts are `core-design/licences/OFL-Fraunces.txt` and `OFL-DMSans.txt`.
 - `AppTokens.kt`: `AppTokens` (background, surface, ink, muted, line, accent, on-accent, navigation) and `AppTokenSets` (the four sets, values from the prototype's CSS variables; `of(denim, dark)`).
 - `FabricAppTheme.kt`: `FabricAppTheme(denim, dark)`, `colorSchemeOf(tokens, dark)`, `LocalAppTokens`. Dynamic colour is never used.
 
@@ -55,7 +55,7 @@ Wording on these screens is placeholder copy (the 04 copy is [Source needed]); r
 4. **Change theme:** Settings → material or appearance → `SettingsViewModel` → DataStore → `MainActivity` collects the new settings → `SettingsTheme` recomposes with the new token set. System appearance follows `isSystemInDarkTheme()`.
 5. **Default city:** typed text is saved on "Save city" or the keyboard's Done; trimmed; empty clears it. Never log the city (`docs/logging.md` §5); the repository logs only whether it is set.
 6. **Clear cache:** `FabricRenderer.clear()`; widgets bake again on their next update.
-7. **Licences:** Settings → Licences → back (system back or the Back button). When a texture, font or library is added, add it to `LicenceList` with the ledger row; `LicenceListTest` fails when a shipped tile or font has no entry, or a font has no `core-design/licences/OFL-<name>.txt`.
+7. **Licences:** Settings → Licences → back (system back or the Back button). When a texture, font or library is added, add it to `LicenceList` with the ledger row; `LicenceListTest` fails when a shipped tile or font has no entry, or a font has no `core-design/licences/OFL-<name without spaces>.txt`.
 8. **Tabs:** one copy per tab on the back stack, state saved and restored (`popUpTo(start) { saveState }`, `restoreState`). System back from a tab returns to Home, then leaves the app. Home's "Change in Settings" opens the Settings tab the same way.
 
 Edge-to-edge: `enableEdgeToEdge()` in the activities, Scaffold insets passed to every screen. Predictive back: targetSdk 36 turns it on by default on Android 16; Navigation Compose animates it. No back overrides, no orientation lock.

@@ -10,8 +10,10 @@ import com.widgets.widgetsapp.core.data.repo.WidgetRepository
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
+import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
+import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,7 +39,15 @@ class PinFlowTest {
     private var now = 10_000L
     private val repo = WidgetRepository(db, db.widgetDao(), db.pendingDao()) { now }
     private val refreshed = mutableListOf<Int>()
-    private val claimer = PinClaimer(repo) { _: Context, id: Int -> refreshed += id }
+    private val digitalIds = setOf(21, 22)
+    private val unknownIds = setOf(99)
+    private val claimer = PinClaimer(repo, { _: Context, id: Int -> refreshed += id }) { _, id ->
+        when (id) {
+            in digitalIds -> WidgetProviders.DIGITAL
+            in unknownIds -> null
+            else -> WidgetProviders.ANALOG
+        }
+    }
     private val requester = PinRequester(app, repo) { now }
 
     @After
@@ -168,5 +178,35 @@ class PinFlowTest {
         pinSupported(true)
         assertEquals(PinResult.REFUSED, requester.request("gone-0", FabricChoice()))
         assertNull(db.pendingDao().freshForProvider(ClockAnalog.PROVIDER_KEY, now))
+    }
+
+    @Test
+    fun digitalClockIsClaimedByTheDigitalProvider() = runBlocking {
+        pinSupported(true)
+        requester.request(ClockDigital.SERIF_ID, FabricChoice(preset = "oat"))
+        val row = checkNotNull(db.pendingDao().freshForProvider(ClockDigital.PROVIDER_KEY, now))
+        assertEquals(ClockDigital.SERIF_ID, row.definitionId)
+        // An analog widget does not take the digital pending row.
+        assertFalse(claimer.claim(app, 7))
+        assertTrue(claimer.claim(app, 21))
+        val saved = repo.instance(21)?.instance
+        assertEquals(ClockDigital.SERIF_ID, saved?.definitionId)
+        assertEquals(ClockDigital.PROVIDER_KEY, saved?.providerKey)
+    }
+
+    @Test
+    fun quickPickOnADigitalWidgetSavesTheDigitalDefault() = runBlocking {
+        claimer.saveChoice(app, 22, QuickPick.OPTIONS.first().choice)
+        assertEquals(ClockDigital.DEFINITION_ID, repo.instance(22)?.instance?.definitionId)
+    }
+
+    @Test
+    fun widgetWithoutAKnownProviderIsNeitherClaimedNorSaved() = runBlocking {
+        pinSupported(true)
+        requester.request(ClockAnalog.DEFINITION_ID, FabricChoice())
+        assertFalse(claimer.claim(app, 99))
+        claimer.saveChoice(app, 99, QuickPick.OPTIONS.first().choice)
+        assertNull(repo.instance(99))
+        assertTrue(refreshed.isEmpty())
     }
 }

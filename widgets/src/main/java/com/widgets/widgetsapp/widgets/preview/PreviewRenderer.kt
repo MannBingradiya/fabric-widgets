@@ -3,14 +3,23 @@ package com.widgets.widgetsapp.widgets.preview
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.text.format.DateFormat
+import com.widgets.widgetsapp.core.fabric.engine.BakeResult
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
 import com.widgets.widgetsapp.widgets.clock.AnalogDial
 import com.widgets.widgetsapp.widgets.clock.ClockBaker
 import com.widgets.widgetsapp.widgets.clock.ClockBitmaps
+import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockFonts
 import com.widgets.widgetsapp.widgets.clock.ClockGeometry
+import com.widgets.widgetsapp.widgets.clock.DigitalFace
+import com.widgets.widgetsapp.widgets.clock.DigitalLayout
+import com.widgets.widgetsapp.widgets.clock.DigitalPainter
+import com.widgets.widgetsapp.widgets.clock.WaveBaker
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlin.math.max
@@ -29,10 +38,10 @@ data class PreviewFrame(
 )
 
 /**
- * The live preview of an analog clock definition as one bitmap (Detail screen and cards in
- * `:feature`). It bakes the cloth like the widget does, then draws the definition's dial and hands
- * at [LocalTime], in the colours guarded against the baked pixels, so the preview matches the
- * widget.
+ * The live preview of a clock definition as one bitmap (Detail screen and cards in `:feature`).
+ * It bakes the cloth like the widget does, then draws the definition's face at [LocalTime] (an
+ * analog dial and hands, or a digital time, date and wave), in the colours guarded against the
+ * baked pixels, so the preview matches the widget.
  */
 class PreviewRenderer(
     private val renderer: FabricRenderer,
@@ -52,6 +61,9 @@ class PreviewRenderer(
         val side = max(1, (frame.sizeDp * frame.density).roundToInt())
         val spec = choice.toSpec(side, side, frame.density, PREVIEW_ID, frame.night)
         val baked = renderer.bake(spec)
+        if (definitionId in ClockDigital.DEFINITION_IDS) {
+            return withContext(dispatcher) { digital(definitionId, spec, baked, time) }
+        }
         return withContext(dispatcher) {
             val clock = ClockBaker.bake(
                 ClockGeometry.sidePx(spec),
@@ -71,6 +83,36 @@ class PreviewRenderer(
             )
             compose(baked.bitmap, clock, time)
         }
+    }
+
+    private fun digital(
+        definitionId: String,
+        spec: FabricSpec,
+        baked: BakeResult,
+        time: LocalTime
+    ): Bitmap {
+        val face = DigitalFace.forDefinition(definitionId)
+        val layout = DigitalLayout.of(spec)
+        val colors = baked.colors
+        val wave = if (face.wave) {
+            WaveBaker.bake(layout.width, layout.waveHeightPx, colors.accent, layout.bottomRadiusPx)
+        } else {
+            null
+        }
+        val at = LocalDate.now().atTime(time)
+        val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        DigitalPainter.draw(
+            Canvas(out).apply { density = Bitmap.DENSITY_NONE },
+            layout,
+            face.typeface(context),
+            DigitalPainter.timeText(at, DateFormat.is24HourFormat(context)),
+            DigitalPainter.dateText(at),
+            colors.ink,
+            colors.secondaryInk,
+            wave
+        )
+        Timber.d("preview %s %s %dpx at %s", definitionId, face, out.width, time)
+        return out
     }
 
     companion object {

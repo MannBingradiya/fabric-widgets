@@ -30,5 +30,37 @@
     "updatePolicy": "system_driven",
     "tier": "FREE",
     "wave": "v0.9"
+  },
+  {
+    "id": "clock-dg0",
+    "name": "Digital · Ocean",
+    "category": "clock",
+    "family": "digital_clock",
+    "providerKey": "ClockDigitalProvider",
+    "supportedSizes": ["2x2"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "system_time",
+    "capabilities": [],
+    "updatePolicy": "system_driven",
+    "tier": "FREE",
+    "wave": "v0.9"
+  },
+  {
+    "id": "clock-dg1",
+    "name": "Digital · Serif",
+    "category": "clock",
+    "family": "digital_clock",
+    "providerKey": "ClockDigitalProvider",
+    "supportedSizes": ["2x2"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "system_time",
+    "capabilities": [],
+    "updatePolicy": "system_driven",
+    "tier": "FREE",
+    "wave": "v0.9"
   }
 ]

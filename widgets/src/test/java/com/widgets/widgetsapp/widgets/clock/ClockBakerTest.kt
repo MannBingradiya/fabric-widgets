@@ -97,5 +97,6 @@ class ClockBakerTest {
     fun fontLoadsOnceAndIsTheBundledSerif() {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         assertSame(ClockFonts.serif(app), ClockFonts.serif(app))
+        assertSame(ClockFonts.sans(app), ClockFonts.sans(app))
     }
 }
