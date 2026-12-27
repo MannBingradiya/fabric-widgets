@@ -7,6 +7,7 @@ import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.pin.PinClaimer
 import com.widgets.widgetsapp.widgets.pin.WidgetRefresher
+import com.widgets.widgetsapp.widgets.registry.WidgetDefinitionRegistry
 import com.widgets.widgetsapp.widgets.ui.GlanceRefresher
 import dagger.Module
 import dagger.Provides
@@ -18,7 +19,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import timber.log.Timber
 
-/** One Fabric Engine and bitmap cache for the whole process (02 §9). */
+/** One Fabric Engine and bitmap cache for the whole process (02 §9), and the catalogue. */
 @Module
 @InstallIn(SingletonComponent::class)
 object WidgetsModule {
@@ -31,6 +32,12 @@ object WidgetsModule {
 
     @Provides
     fun refresher(): WidgetRefresher = GlanceRefresher
+
+    /** The bundled catalogue (03 §4), read once on first use. */
+    @Provides
+    @Singleton
+    fun registry(@ApplicationContext context: Context): WidgetDefinitionRegistry =
+        WidgetDefinitionRegistry.load(context.assets)
 }
 
 /**

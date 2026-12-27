@@ -1,10 +1,15 @@
 package com.widgets.widgetsapp.feature.shell
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,20 +44,32 @@ class AppShellTest {
         licences = {}
     )
 
-    private fun show() = rule.setContent {
-        SettingsTheme(AppSettings()) {
-            AppShell(
-                home = { Text("home body") },
-                settings = { padding, onLicences ->
-                    SettingsScreen(
-                        AppSettings(),
-                        null,
-                        actions.copy(licences = onLicences),
-                        Modifier.padding(padding)
-                    )
-                }
+    private val screens = ShellScreens(
+        home = { _, nav ->
+            Column {
+                Text("home body")
+                TextButton({ nav.openDetail("clock-an0") }) { Text("open detail") }
+                TextButton({ nav.openPreset(3) }) { Text("open preset") }
+                TextButton(nav.openSettings) { Text("open settings") }
+            }
+        },
+        explore = { _, nav ->
+            TextButton({ nav.openDetail("clock-an0") }) { Text("explore body") }
+        },
+        favourites = { _, _ -> Text("favourites body") },
+        settings = { padding, onLicences ->
+            SettingsScreen(
+                AppSettings(),
+                null,
+                actions.copy(licences = onLicences),
+                Modifier.padding(padding)
             )
-        }
+        },
+        detail = { _, onBack -> TextButton(onBack) { Text("detail body") } }
+    )
+
+    private fun show() = rule.setContent {
+        SettingsTheme(AppSettings()) { AppShell(screens = screens) }
     }
 
     @Test
@@ -60,12 +77,43 @@ class AppShellTest {
         show()
         rule.onNodeWithText("home body").assertExists()
         rule.onNodeWithText("Explore").performClick()
-        rule.onNodeWithText("Widgets are on the way").assertExists()
+        rule.onNodeWithText("explore body").assertExists()
         rule.onNodeWithText("Explore").assertIsSelected()
         rule.onNodeWithText("Favourites").performClick()
-        rule.onNodeWithText("No favourites yet").assertExists()
+        rule.onNodeWithText("favourites body").assertExists()
         rule.onNodeWithText("Home").performClick()
         rule.onNodeWithText("home body").assertExists()
+    }
+
+    @Test
+    fun detailOpensOverItsTabAndGoesBack() {
+        show()
+        rule.onNodeWithText("Explore").performClick()
+        rule.onNodeWithText("explore body").performClick()
+        rule.onNodeWithText("detail body").assertExists()
+        rule.onNodeWithText("Explore").assertIsSelected()
+        rule.onNodeWithText("Home").assertIsNotSelected()
+        rule.onNodeWithText("detail body").performClick()
+        rule.onNodeWithText("explore body").assertExists()
+        rule.onNodeWithText("Home").performClick()
+        rule.onNodeWithText("open preset").performClick()
+        rule.onNodeWithText("detail body").assertExists()
+        rule.onNodeWithText("Home").assertIsSelected()
+    }
+
+    @Test
+    fun homeOpensSettings() {
+        show()
+        rule.onNodeWithText("open settings").performClick()
+        rule.onNodeWithText("Clear cached fabric images").assertExists()
+        rule.onNode(hasText("Settings") and isSelectable()).assertIsSelected()
+    }
+
+    @Test
+    fun detailRoutesCarryTheIds() {
+        assertEquals("detail/clock-an0", Routes.detail("clock-an0"))
+        assertEquals("detail/clock-an0?preset=4", Routes.detail(Routes.PRESET_DEFINITION, 4))
+        assertEquals("detail/{definitionId}?preset={preset}", Routes.DETAIL)
     }
 
     @Test

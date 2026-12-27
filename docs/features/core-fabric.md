@@ -137,5 +137,5 @@ realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, med
 - One shared CC0 linen for all Linen presets until own photography (one tile per preset).
 - Dark presets and Charcoal look strongly mottled with the fold layer at 0.16; the prototype maps give the same. Locked in the E4 goldens as is (user decision); tune in a design review and re-record.
 - Bake time: 4x5 in the background CPU set (about 150 ms) is still over the 100 ms budget (#110). The first bakes after a process start were measured with the app in front only (#120).
-- The per-category accent table (03 §5) is still [Source needed]; `categoryAccent` is an input with no registry yet.
+- The per-category accent table (03 §5) is still [Source needed]; `categoryAccent` is an input; the registry (U1c, #126) has no accent field yet.
 - Logging: `resolve`, `ensure` and each bake log once at `d`; fallbacks log `w`; failed bakes log `e`. `ColorMath`, `StitchGeometry` and the layer functions are hot paths and do not log (docs/logging.md §2).

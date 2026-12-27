@@ -1,0 +1,86 @@
+package com.widgets.widgetsapp.widgets.registry
+
+import com.widgets.widgetsapp.widgets.clock.ClockAnalog
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WidgetDefinitionRegistryTest {
+    private val bundled = WidgetDefinitionRegistry.parse(
+        File("src/main/assets/${WidgetDefinitionRegistry.ASSET}").readText()
+    )
+
+    private fun definition(id: String, category: String = "clock", wave: String = "v0.9") =
+        WidgetDefinition(
+            id = id,
+            name = id,
+            category = category,
+            family = "analog_clock",
+            providerKey = "P",
+            supportedSizes = listOf("2x2"),
+            materials = listOf("linen"),
+            appearances = listOf("light"),
+            configSchemaVersion = 1,
+            dataSource = "system_time",
+            updatePolicy = "system_driven",
+            tier = DefinitionTier.FREE,
+            wave = wave
+        )
+
+    @Test
+    fun bundledCatalogueHoldsTheAnalogClock() {
+        val clock = checkNotNull(bundled.get(ClockAnalog.DEFINITION_ID))
+        assertEquals(ClockAnalog.PROVIDER_KEY, clock.providerKey)
+        assertEquals(listOf(ClockAnalog.SIZE_CLASS), clock.supportedSizes)
+        assertEquals(DefinitionTier.FREE, clock.tier)
+        assertEquals(emptyList<String>(), clock.capabilities)
+        assertEquals(listOf(clock), bundled.all())
+    }
+
+    @Test
+    fun bundledUpdatePoliciesAreKnown() {
+        val known = setOf(
+            "system_driven",
+            "midnight_worker",
+            "power_events",
+            "weather_worker",
+            "user_action"
+        )
+        bundled.all().forEach { assertTrue(it.id, it.updatePolicy in known) }
+    }
+
+    @Test
+    fun queriesFilterInFileOrder() {
+        val registry = WidgetDefinitionRegistry(
+            listOf(
+                definition("a"),
+                definition("b", category = "battery", wave = "v1.0"),
+                definition("c")
+            )
+        )
+        assertEquals(listOf("a", "c"), registry.byCategory("clock").map { it.id })
+        assertEquals(listOf("b"), registry.byWave("v1.0").map { it.id })
+        assertEquals(listOf("clock", "battery"), registry.categories())
+        assertNull(registry.get("missing"))
+    }
+
+    @Test
+    fun duplicateOrBlankIdsAreRefused() {
+        assertThrows(IllegalArgumentException::class.java) {
+            WidgetDefinitionRegistry(listOf(definition("a"), definition("a")))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            WidgetDefinitionRegistry(listOf(definition(" ")))
+        }
+    }
+
+    @Test
+    fun unreadableFileThrows() {
+        assertThrows(IllegalStateException::class.java) {
+            WidgetDefinitionRegistry.parse("[{\"id\": 1}]")
+        }
+    }
+}

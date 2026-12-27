@@ -1,7 +1,7 @@
 # widgets: launcher widgets
 
 ## Purpose
-Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview, replaced by the Detail/Customise screen in `:feature` (U1b, #124).
+Launcher widgets built on Glance: providers, rendering of the baked cloth, and the lifecycle (remove, restore). Built in v0.5 P1a (#78): the `clock-an0` provider skeleton (cloth only). P1b (#80): the pin flow (pin request, callback claim, quick-pick). W1a (#83): the dial and the system-driven `AnalogClock` hands. W1b (#85): the debug screen with a live preview, replaced by the Detail/Customise screen in `:feature` (U1b, #124). U1c (#126): the widget definition registry.
 
 ## Module and key files
 Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
@@ -19,10 +19,13 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`.
 - `lifecycle/WidgetLifecycle.kt`, `lifecycle/WidgetLifecycleWorker.kt`: remove and restore.
 - `pin/PinRequester.kt`, `pin/PinCallbackReceiver.kt`, `pin/PinClaimer.kt`, `pin/QuickPick.kt`: the pin flow.
-- `di/WidgetsModule.kt`: one `FabricRenderer` per process (bundled tiles), the Glance `WidgetRefresher`, and `WidgetEntryPoint`.
+- `registry/WidgetDefinition.kt`, `registry/WidgetDefinitionRegistry.kt`: the bundled catalogue (03 §3, §4) read from `assets/registry/definitions.json`: `get(id)`, `all()`, `byCategory(c)`, `byWave(w)`, `categories()`. One entry so far, `clock-an0` (placeholder name "Analog clock", category `clock`, tier FREE, wave `v0.9`, size 2x2, update policy `system_driven`, no capabilities). `defaultAccent` is left out until the accent table (03 §5) has its source. A broken or duplicate entry throws: the file is bundled, and `WidgetDefinitionRegistryTest` reads it, so the tests fail first.
+- `di/WidgetsModule.kt`: one `FabricRenderer` per process (bundled tiles), the Glance `WidgetRefresher`, the registry (singleton, read on first use), and `WidgetEntryPoint`.
 - `ui/GlanceRefresher.kt`: redraws one widget after its row changes.
 - `res/xml/clock_analog_info.xml`: 2×2, resizable, no periodic updates, `android:configure` = `ConfigureActivity`. There is no `configuration_optional`, so a widget added from the system picker gets the quick-pick, and no `reconfigurable`, so the launcher has no "change" entry yet.
-- In `:app`: `pin/ConfigureActivity.kt`, `ui/configure/QuickPickScreen.kt`, and, in `:feature`, `detail/` (Detail/Customise, U1b #124; it replaced the v0.5 debug screen and `SliceSelection`).
+- In `:app`: `pin/ConfigureActivity.kt`, `ui/configure/QuickPickScreen.kt`, and, in `:feature`, `detail/` (Detail/Customise, U1b #124; it replaced the v0.5 debug screen and `SliceSelection`) and Home, Explore and Favourites, which read the registry (U1c #126).
+
+Adding a definition (03 §4): an entry in `definitions.json` + family config model and validator + renderer + data source (if needed) + tests + catalogue assets. Until then every card preview in `:feature` bakes through the `clock-an0` renderer.
 
 ## Debug screen (W1b, PLAN_02 "Minimal UI for the slice")
 - Chips for material (Linen, Denim), appearance (Light, Dark, System; user decision), preset and stitch (Running, Topstitch, Blanket, None).

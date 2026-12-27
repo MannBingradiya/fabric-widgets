@@ -7,8 +7,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.SavedStateHandle
 import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.core.fabric.color.Material
+import com.widgets.widgetsapp.feature.common.CLOCK
+import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
+import com.widgets.widgetsapp.feature.common.registryOf
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,10 +29,20 @@ class DetailScreenTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val backend = FakeDetailBackend()
-    private val viewModel = DetailViewModel(backend) { java.time.LocalTime.NOON }
+    private val library = FakeLibraryRepository()
+    private var backs = 0
 
-    private fun show() = rule.setContent {
-        SettingsTheme(AppSettings()) { DetailRoute(viewModel = viewModel) }
+    private fun viewModel(id: String = CLOCK.id) = DetailViewModel(
+        backend,
+        library,
+        registryOf(CLOCK),
+        SavedStateHandle(mapOf(DetailViewModel.ARG_DEFINITION to id))
+    ) { java.time.LocalTime.NOON }
+
+    private val viewModel = viewModel()
+
+    private fun show(vm: DetailViewModel = viewModel) = rule.setContent {
+        SettingsTheme(AppSettings()) { DetailRoute(onBack = { backs++ }, viewModel = vm) }
     }
 
     @Test
@@ -63,5 +77,25 @@ class DetailScreenTest {
         rule.waitForIdle()
         assertEquals("BLANKET", backend.pins.single().stitch)
         rule.onNodeWithText("Confirm on the home screen to add the widget.").assertExists()
+    }
+
+    @Test
+    fun headerShowsTheNameTogglesTheHeartAndGoesBack() {
+        show()
+        rule.onNodeWithText("Analog clock").assertExists()
+        rule.onNodeWithContentDescription("Add Analog clock to favourites").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(CLOCK.id), library.favouriteWidgets.value)
+        rule.onNodeWithContentDescription("Remove Analog clock from favourites").assertExists()
+        rule.onNodeWithText("Back").performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun unknownDefinitionSaysSoAndGoesBack() {
+        show(viewModel("gone-0"))
+        rule.onNodeWithText("Widget not available").assertExists()
+        rule.onNodeWithText("Back").performClick()
+        assertEquals(1, backs)
     }
 }

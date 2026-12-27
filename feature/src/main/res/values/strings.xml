@@ -6,10 +6,37 @@
     <string name="nav_favourites">Favourites</string>
     <string name="nav_settings">Settings</string>
 
-    <string name="explore_empty_title">Widgets are on the way</string>
-    <string name="explore_empty_body">The widget catalogue arrives with the next screens. For now, add the clock from Home.</string>
+    <string name="loading">Loading</string>
+    <string name="tier_free">Free</string>
+    <string name="tier_pro">Pro</string>
+    <string name="card_meta">%1$s · %2$s</string>
+    <string name="category_clock">Clocks</string>
+    <string name="favourite_add">Add %1$s to favourites</string>
+    <string name="favourite_remove">Remove %1$s from favourites</string>
+    <string name="preset_delete">Delete</string>
+
+    <string name="home_title">Fabric Widgets</string>
+    <string name="home_theme">Your theme</string>
+    <string name="home_theme_value">%1$s · %2$s</string>
+    <string name="home_theme_change">Change in Settings</string>
+    <string name="home_featured">Featured widgets</string>
+    <string name="home_presets">Saved presets</string>
+    <string name="home_presets_empty">No saved presets yet. Saving presets is part of Pro, which comes in a later version.</string>
+
+    <string name="explore_title">Explore</string>
+    <string name="explore_search">Search widgets</string>
+    <string name="explore_all_categories">All</string>
+    <string name="explore_tier_all">Free and Pro</string>
+    <string name="explore_no_results">No widgets match</string>
+    <string name="explore_no_results_body">Try another word, or clear the search.</string>
+    <string name="explore_no_filter">Nothing here yet</string>
+    <string name="explore_no_filter_body">No widgets fit these filters. More widgets come in later versions.</string>
+
+    <string name="favourites_title">Favourites</string>
+    <string name="favourites_widgets">Widgets</string>
+    <string name="favourites_presets">Presets</string>
     <string name="favourites_empty_title">No favourites yet</string>
-    <string name="favourites_empty_body">Widgets and presets you save will appear here.</string>
+    <string name="favourites_empty_body">Tap the heart on a widget to keep it here. Saved presets appear here too.</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_theme">Theme</string>
@@ -42,7 +69,8 @@
     <string name="licences_assets">Textures</string>
     <string name="licences_libraries">Libraries</string>
     <string name="back">Back</string>
-    <string name="detail_title">Analog clock</string>
+    <string name="detail_missing_title">Widget not available</string>
+    <string name="detail_missing_body">This widget is not in this version of the app.</string>
     <string name="detail_preview">Preview of the clock widget</string>
     <string name="detail_baking">Weaving the preview</string>
     <string name="detail_material">Material</string>

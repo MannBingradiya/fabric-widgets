@@ -1,9 +1,9 @@
 # feature: app screens, shell and design tokens
 
 ## Purpose
-The app's own screens (04_SCREENS_AND_FLOWS): the shell with bottom navigation, Detail/Customise, Settings and Licences, themed from four token sets (Linen/Denim × Light/Dark, STYLE_GUIDE §3). Built in U1a (#122), started before v0.5 exit 5 as an exception (user decision). U1b (#124) replaced the Home tab's debug screen with Detail/Customise; U1c builds Home, Explore and Favourites on the registry.
+The app's own screens (04_SCREENS_AND_FLOWS): the shell with bottom navigation, Home, Explore, Favourites, Detail/Customise, Settings and Licences, themed from four token sets (Linen/Denim × Light/Dark, STYLE_GUIDE §3). Built in U1a (#122), started before v0.5 exit 5 as an exception (user decision). U1b (#124) added Detail/Customise; U1c (#126) added Home, Explore and Favourites on the widget registry (`:widgets`) and the user's library (`favorite`, `user_preset`).
 
-Wording on these screens is placeholder copy (the 04 copy is [Source needed]); review it before v0.9. The look follows the prototype's Settings sheet and `docs/design/STYLE_GUIDE.md` as a reference only.
+Wording on these screens is placeholder copy (the 04 copy is [Source needed]); review it before v0.9. The look follows the prototype and `docs/design/STYLE_GUIDE.md` as a reference only.
 
 ## Modules and key files
 `:core-design` (package `com.widgets.widgetsapp.core.design`):
@@ -15,46 +15,63 @@ Wording on these screens is placeholder copy (the 04 copy is [Source needed]); r
 - `DataStoreSettingsRepository.kt`: Preferences DataStore file `app_settings`; unknown stored values fall back to defaults with a `w` log; read failures give defaults; write failures log `e` and throw.
 - `SettingsModule.kt`: Hilt bindings (one DataStore per process, the repository).
 
+`:core-data` (package `...core.data.library`):
+- `LibraryRepository.kt`: the `LibraryRepository` interface (favourite widget ids and saved presets, both newest first) and `SavedPreset`.
+- `RoomLibraryRepository.kt`, `LibraryModule.kt`: the Room implementation over `FavoriteDao` (type WIDGET, target = definition id) and `PresetDao`, bound with Hilt. Preset names are user text and are never logged.
+
 `:feature` (package `com.widgets.widgetsapp.feature`):
-- `shell/AppShell.kt`, `shell/TopLevel.kt`: Scaffold with a `NavigationBar` (Home, Explore, Favourites, Settings) and a `NavHost`; route `licences`.
+- `shell/AppShell.kt`, `shell/TopLevel.kt`, `shell/ShellScreens.kt`, `shell/ShellNav.kt`: Scaffold with a `NavigationBar` (Home, Explore, Favourites, Settings) and a `NavHost`; routes `licences` and `detail/{definitionId}?preset={preset}`. `ShellScreens` holds each destination's content (tests replace it); `ShellNav` is what the tab screens can open (Detail, a preset in Detail, Settings).
+- `home/HomeScreen.kt`, `home/HomeViewModel.kt`: the app theme with a link to Settings, featured widgets (registry wave `v0.9`), saved presets.
+- `explore/ExploreScreen.kt`, `explore/ExploreViewModel.kt`: search (name or category), category chips, Free/Pro filter (`ExploreQuery`, `TierFilter`), cards.
+- `favourites/FavouritesScreen.kt`, `favourites/FavouritesViewModel.kt`: favourite widgets and saved presets (open, remove, delete).
+- `common/LibraryParts.kt`: `DefinitionCard` (preview, name, tier and sizes, heart), `PresetRow`, `FavouriteButton`, `ListHeading`.
+- `common/CardPreviews.kt`, `common/PreviewFrames.kt`: card previews baked through `DetailBackend` in the first preset of the Settings material; `previewFrame(sizeDp)` gives the bake frame (density, dpi, phone dark theme).
 - `settings/SettingsScreen.kt`, `settings/SettingsParts.kt`, `settings/SettingsViewModel.kt`: Settings, stateless screen plus Hilt ViewModel.
 - `licences/LicenceList.kt`, `licences/LicencesScreen.kt`: notices built by hand from `docs/licences/LICENCE_LEDGER.md` and the `AGENTS.md` tools table.
-- `explore/ExploreScreen.kt`, `favourites/FavouritesScreen.kt`, `common/EmptyState.kt`: empty states until U1c.
+- `common/EmptyState.kt`: the shared empty state.
 - `detail/CustomiseState.kt`: what the screen has picked (material, preset, appearance, stitch) and the four −/+ values (`FabricKnob`: shade ±5 in −30..30, texture ±0.05 in 0..1, weave ±0.05 in 0.4..1.4, zoom ±0.15 in 0.5..2.4; ranges from `FabricRanges` and `ColorResolver.MAX_SHADE`, so stored values are never clamped on read); `toChoice()` gives the full `FabricChoice`.
-- `detail/DetailViewModel.kt`, `detail/DetailBackend.kt`: live preview through `PreviewRenderer` and Add to home screen through `PinRequester`, behind the `DetailBackend` interface (Hilt, `ViewModelComponent`).
-- `detail/DetailScreen.kt`, `detail/DetailParts.kt`: the screen (preview card, material, appearance, preset chips with Pro labels, steppers, reset, stitch, Save preset locked, Add to home screen).
+  `CustomiseState.from(choice)` reads a saved preset back (unknown values give defaults, numbers are clamped).
+- `detail/DetailViewModel.kt`, `detail/DetailBackend.kt`: the definition and optional preset from the route (`SavedStateHandle`), live preview through `PreviewRenderer`, Add to home screen through `PinRequester` (both behind `DetailBackend`, Hilt `ViewModelComponent`), favourite toggle through `LibraryRepository`.
+- `detail/DetailScreen.kt`, `detail/DetailParts.kt`: the screen (Back and heart, the definition's name, preview card, material, appearance, preset chips with Pro labels, steppers, reset, stitch, Save preset locked, Add to home screen) and a "not available" state for an unknown id.
 - `theme/SettingsTheme.kt`: `SettingsTheme(settings)` and `isDark(settings, systemDark)`.
-- `res/values/strings.xml`, `res/drawable/ic_nav_*.xml` (own vector drawings, no icon library).
+- `res/values/strings.xml`, `res/drawable/ic_nav_*.xml`, `res/drawable/ic_favourite_{on,off}.xml` (own vector drawings, no icon library).
 
-`:app`: `MainActivity` collects `SettingsRepository.settings`, wraps `AppShell` in `SettingsTheme` and passes `DetailRoute` as the Home tab (the v0.5 debug screen and `SliceSelection` are deleted). `ConfigureActivity` (quick-pick) uses the same theme. The template theme (`ui/theme`) is deleted.
+`:app`: `MainActivity` collects `SettingsRepository.settings` and wraps `AppShell()` in `SettingsTheme` (the v0.5 debug screen and `SliceSelection` are deleted). `ConfigureActivity` (quick-pick) uses the same theme. The template theme (`ui/theme`) is deleted.
 
 ## Public entry points
-- `AppShell(home, navController, settings)`: `home` is the Home tab content, given the Scaffold padding; `settings` defaults to `SettingsRoute` (tests pass a stateless screen).
-- `DetailRoute(modifier, viewModel)`, `DetailScreen(state, preview, baking, notice, actions)`.
+- `AppShell(navController, screens)`: `screens` defaults to the real routes; tests pass stateless content. `Routes.detail(definitionId, presetId)` builds a Detail route.
+- `HomeRoute(nav)`, `ExploreRoute(openDetail)`, `FavouritesRoute(nav)`, each with a stateless screen (`HomeScreen`, `ExploreScreen`, `FavouritesScreen`).
+- `DetailRoute(onBack, modifier, viewModel)`, `DetailScreen(title, state, preview, baking, notice, favourite, actions)`.
+- `LibraryRepository` (favourites and presets) and `WidgetDefinitionRegistry` (`:widgets`), injected with Hilt.
 - `SettingsRoute(onLicences, modifier, viewModel)`, `SettingsScreen(settings, notice, actions)`.
 - `SettingsRepository.settings` (Flow) and its setters, injected with Hilt.
 - `SettingsTheme(settings) { }`, `FabricAppTheme(denim, dark) { }`, `LocalAppTokens.current` for muted text and lines.
 
 ## Workflows
-1. **Customise and place:** pick material, preset, appearance, stitch; step shade, texture, weave and zoom (a button is disabled at its limit; "Reset fabric" restores the defaults). Each change bakes the preview again; a newer change cancels a bake in progress, and without changes it redraws every 30 s for the hands. The preview's System appearance follows the phone's dark theme, like the widget. "Add to home screen" sends `toChoice()` to `PinRequester` and shows the launcher's answer. "Save preset" is Pro and only says so until the paywall (M1). Pro presets stay selectable until billing.
-2. **Change theme:** Settings → material or appearance → `SettingsViewModel` → DataStore → `MainActivity` collects the new settings → `SettingsTheme` recomposes with the new token set. System appearance follows `isSystemInDarkTheme()`.
-3. **Default city:** typed text is saved on "Save city" or the keyboard's Done; trimmed; empty clears it. Never log the city (`docs/logging.md` §5); the repository logs only whether it is set.
-4. **Clear cache:** `FabricRenderer.clear()`; widgets bake again on their next update.
-5. **Licences:** Settings → Licences → back (system back or the Back button). When a texture, font or library is added, add it to `LicenceList` with the ledger row; `LicenceListTest` fails when a shipped tile has no entry.
-6. **Tabs:** one copy per tab on the back stack, state saved and restored (`popUpTo(start) { saveState }`, `restoreState`). System back from a tab returns to Home, then leaves the app.
+1. **Browse:** Home features the `v0.9` definitions; Explore lists the whole registry with search (case-insensitive, name or category), category and Free/Pro filters, and says whether a search or the filters left nothing. Search text is user input: only its length is logged. A tap on a card opens Detail over that tab (the tab stays selected; Back returns to it). The heart on a card, or in Detail, adds or removes a favourite.
+2. **Favourites:** favourite widgets (an id the registry no longer has is skipped with a `w` log) and saved presets. The heart removes a favourite; "Delete" removes a preset. A preset opens Detail seeded from its stored `FabricChoice`; presets are fabric looks, so they open on `clock-an0` until more definitions exist (`Routes.PRESET_DEFINITION`). Saving presets stays locked (Pro) until billing, so the preset lists stay empty on a device until then.
+3. **Customise and place:** pick material, preset, appearance, stitch; step shade, texture, weave and zoom (a button is disabled at its limit; "Reset fabric" restores the defaults). Each change bakes the preview again; a newer change cancels a bake in progress, and without changes it redraws every 30 s for the hands. The preview's System appearance follows the phone's dark theme, like the widget. "Add to home screen" sends `toChoice()` to `PinRequester` and shows the launcher's answer. "Save preset" is Pro and only says so until the paywall (M1). Pro presets stay selectable until billing.
+4. **Change theme:** Settings → material or appearance → `SettingsViewModel` → DataStore → `MainActivity` collects the new settings → `SettingsTheme` recomposes with the new token set. System appearance follows `isSystemInDarkTheme()`.
+5. **Default city:** typed text is saved on "Save city" or the keyboard's Done; trimmed; empty clears it. Never log the city (`docs/logging.md` §5); the repository logs only whether it is set.
+6. **Clear cache:** `FabricRenderer.clear()`; widgets bake again on their next update.
+7. **Licences:** Settings → Licences → back (system back or the Back button). When a texture, font or library is added, add it to `LicenceList` with the ledger row; `LicenceListTest` fails when a shipped tile has no entry.
+8. **Tabs:** one copy per tab on the back stack, state saved and restored (`popUpTo(start) { saveState }`, `restoreState`). System back from a tab returns to Home, then leaves the app. Home's "Change in Settings" opens the Settings tab the same way.
 
 Edge-to-edge: `enableEdgeToEdge()` in the activities, Scaffold insets passed to every screen. Predictive back: targetSdk 36 turns it on by default on Android 16; Navigation Compose animates it. No back overrides, no orientation lock.
 
 ## Data and permissions
-No new permissions. DataStore file `files/datastore/app_settings.preferences_pb` with keys `material`, `appearance`, `temperature_unit`, `default_city` (enum names as strings). The default city is user text; it stays on the device. Location status shows "Not used": `ACCESS_COARSE_LOCATION` is not requested (weather work).
+No new permissions. Room tables `favorite` (type WIDGET) and `user_preset` (read and delete only; no schema change, the DAO gained `PresetDao.byId`). DataStore file `files/datastore/app_settings.preferences_pb` with keys `material`, `appearance`, `temperature_unit`, `default_city` (enum names as strings). The default city is user text; it stays on the device. Location status shows "Not used": `ACCESS_COARSE_LOCATION` is not requested (weather work).
 
 ## Tests
 - `core-design`: `AppTokensTest` (set selection, text contrast ≥ 4.5:1 for ink and on-accent, ≥ 3:1 for muted text in all four sets, scheme mapping).
-- `core-data`: `DataStoreSettingsRepositoryTest` (defaults, round trip, unknown values, read and write failures; in-memory store because the file store cannot rename its temp file on Windows test machines), `SettingsModuleTest`.
-- `feature` (Robolectric, Compose UI test): `AppShellTest` (tabs, Settings choices, Licences and back), `SettingsRouteTest` (saves through the ViewModel, notices), `SettingsViewModelTest` (save, failed write, cache clear), `SettingsThemeTest`, `LicenceListTest` (every shipped tile listed), `CustomiseStateTest` (limits, no float drift, reset, invalid picks, full choice, value text), `DetailViewModelTest` (preview waits for the frame and re-bakes on change, pin results, Save preset locked), `DetailScreenTest` (steppers, disabled at the limit, picks, save, add).
+- `core-data`: `DataStoreSettingsRepositoryTest` (defaults, round trip, unknown values, read and write failures; in-memory store because the file store cannot rename its temp file on Windows test machines), `SettingsModuleTest`, `RoomLibraryRepositoryTest` (favourite toggle and order, preset list, read, delete).
+- `widgets`: `WidgetDefinitionRegistryTest` (the bundled file, queries, duplicate and broken entries).
+- `feature` (Robolectric, Compose UI test): `AppShellTest` (tabs, Settings choices, Licences and back, Detail over its tab, Home to Settings, route strings), `HomeViewModelTest`, `HomeScreenTest`, `ExploreViewModelTest` (query rules, filters, favourites, previews), `ExploreScreenTest` (empty search and empty filter), `FavouritesViewModelTest`, `FavouritesScreenTest` (open, remove, delete, empty, loading), `SettingsRouteTest` (saves through the ViewModel, notices), `SettingsViewModelTest` (save, failed write, cache clear), `SettingsThemeTest`, `LicenceListTest` (every shipped tile listed), `CustomiseStateTest` (limits, no float drift, reset, invalid picks, full choice, value text, reading a choice back), `DetailViewModelTest` (preview waits for the frame and re-bakes on change, pin results, Save preset locked, preset seeding, unknown id, favourite), `DetailScreenTest` (steppers, disabled at the limit, picks, save, add, header, unknown id). Fakes: `FakeLibraryRepository`, `FakeDetailBackend`, `FakeSettingsRepository`; catalogue fixtures in `common/Fixtures.kt`.
 
 ## Known limits
-- Placeholder wording; Home shows Detail for `clock-an0` until U1c adds Home and Explore; Explore and Favourites are empty until U1c.
+- Placeholder wording, including the `clock-an0` name in the registry.
+- The registry has one definition, so Explore has one category and the Pro filter is always empty. Card previews bake through the `clock-an0` renderer for every card and do not follow the clock.
+- Saving presets is locked (Pro, M1), so preset lists are empty on a device; they are tested with fakes.
 - Detail has no font choice (fonts not bundled, D11), no accent or thread colours, no size picker (the preview is a 180 dp square), and nothing is saved between visits.
 - Typography is the Material 3 default: fonts wait until they are bundled and in the ledger (D11).
 - Privacy policy shows "Not published yet"; About shows only the version.
