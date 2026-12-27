@@ -156,8 +156,17 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   2. `reconcile(liveIds)`, using the ids the launcher has for every provider in `WidgetProviders`.
   3. Update every widget of every provider.
 
+## Face golden tests (T1)
+- `WidgetGoldenTest` renders every shipped definition (10, read from the registry) through `PreviewRenderer`: the widget's cloth bake and face painters, in the provider's shape and cell ratio. Each is rendered in Linen (Ivory) and Denim (Indigo), Light and Dark, at a 120 dp preview (240 px on the long side, density 2). That makes 40 references.
+- Fixed inputs: 10:09 on a fixed date (`LocalDate.EPOCH`, passed through `PreviewRenderer`'s `today` source), the battery at 64% on battery (a fake sticky `ACTION_BATTERY_CHANGED`), and the app shortcut as its placeholder tile.
+- References: `widgets/src/test/resources/golden/<definition>_<preset>_<light|dark>.png` (about 3.1 MB). They are our own renders: a regression check. The comparison is the E4 `GoldenImage` (same tolerance), shared from `core-fabric`'s test fixtures.
+- The same 40 cases check contrast: the guarded ink, secondary ink and accent meet 5.0 / 4.7 / 3.2 against `textBackground` of the baked cloth. This check found #143 (Ivory Dark ink on the vertical calendar at 4.97), fixed in the guard by #144.
+- On failure, expected, actual and diff images go to `widgets/build/reports/golden/` (CI uploads them in `build-test-reports`). Re-record on purpose: `./gradlew :widgets:testDebugUnitTest "-Pgolden.record"`, look at the PNGs, and commit them with the change and the reason.
+- Not covered: the digital, oval and calendar widgets draw their text with `TextClock` on the device, which Robolectric does not render. The goldens lock in the preview painters, which match those faces by design.
+
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 123 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 127 tests):
+- `WidgetGoldenTest` (native graphics, T1 #142): see "Face golden tests (T1)" below.
 - `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.
 - `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
 - `AnalogDialTest`: Minimal is dial 0, Classic matches prototype dial 1, definitions pick their dial.

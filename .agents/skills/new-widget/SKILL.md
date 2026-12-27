@@ -26,7 +26,7 @@ Sources: `docs/knowledge/03_WIDGET_CATALOGUE.md`, `01_FINAL_SYSTEM_DESIGN.md` §
 9. Logging per `docs/logging.md`: every function logs entry (`v`/`d`); bake fallback, stale data and worker retry log `w`; failures log `e` with the exception; no coordinates, city or tokens.
 
 ## Tests (definition of done, 06 §5)
-Registry test; validator and clamp tests; golden bake for Linen/Denim × Light/Dark at each supported size; contrast guard; persistence across process death; resize; removal cleanup; offline and permission-denied states.
+Registry test; validator and clamp tests; golden bake for Linen/Denim × Light/Dark at each supported size (`WidgetGoldenTest` in `:widgets` picks up every registry definition: give it fixed inputs if the face reads live data, update its definition count, then record the 4 new references with `-Pgolden.record` and look at them); contrast guard; persistence across process death; resize; removal cleanup; offline and permission-denied states.
 
 ## After
 - Create or update `docs/features/<family>.md`, then generate or refresh the `feature-<family>` skill from it (format in `AGENTS.md`, "Feature docs and feature skills"). Update `docs/project_status.md` (and `docs/Architecture.md` if the structure changed).
