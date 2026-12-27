@@ -63,6 +63,8 @@ android {
     testOptions {
         // JVM unit tests run against stub android.jar; Timber.DebugTree calls android.util.Log.
         unitTests.isReturnDefaultValues = true
+        // T1 (#146): Robolectric reads the merged manifest for the permission allowlist test.
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -85,6 +87,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

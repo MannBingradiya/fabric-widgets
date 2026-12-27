@@ -164,9 +164,17 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - On failure, expected, actual and diff images go to `widgets/build/reports/golden/` (CI uploads them in `build-test-reports`). Re-record on purpose: `./gradlew :widgets:testDebugUnitTest "-Pgolden.record"`, look at the PNGs, and commit them with the change and the reason.
 - Not covered: the digital, oval and calendar widgets draw their text with `TextClock` on the device, which Robolectric does not render. The goldens lock in the preview painters, which match those faces by design.
 
+## Regression matrix (T1)
+`WidgetMatrixTest` runs the same checks for every provider in `WidgetProviders.ALL` (7) and every definition they host (10). A new provider is covered as soon as it joins the table.
+- Provider XML (read through the receiver's `android.appwidget.provider` meta-data): target cells equal the size class, the minimum is Android's 70n − 30 dp per side, resizable both ways, `updatePeriodMillis` 0, `ConfigureActivity` as the configure activity, a description, home screen category. The XMLs have no `previewImage` or `previewLayout` yet.
+- Resize: bakes at the XML minimum, the target cells (80 dp each) and a large 340 × 420 dp box, in Ivory and Indigo, Light and Dark, at density 2. Each bake has the spec's size and a clipped corner, and the guarded ink, secondary ink and accent meet 5.0 / 4.7 / 3.2 on the baked pixels.
+- Process death: rows written to a file database are read back by a new database object, and `WidgetState.of` returns the stored definition and fabric choice.
+- Removal and restore: every definition's row follows the restore remap, and deleting removes it.
+
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 127 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 132 tests):
 - `WidgetGoldenTest` (native graphics, T1 #142): see "Face golden tests (T1)" below.
+- `WidgetMatrixTest` (native graphics, T1 #146): see "Regression matrix (T1)" below.
 - `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.
 - `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
 - `AnalogDialTest`: Minimal is dial 0, Classic matches prototype dial 1, definitions pick their dial.
