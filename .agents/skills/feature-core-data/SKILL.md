@@ -18,7 +18,7 @@ Source of truth: `docs/features/core-data.md`. Read it before changing anything 
 ## Workflows
 - Pin flow: `savePending` → `requestPinAppWidget` → `createFromPending` (callback or `ConfigureActivity`; idempotent; null = quick-pick) → `createFromChoice` for quick-pick.
 - Remove: `onDeleted(ids)` returns file paths to delete.
-- Restore: `onRestored(old, new)`, then `reconcile(liveIds)`; later `purgeOrphans(before)`.
+- Restore: `onRestored(old, new)`, then `reconcile(liveIds)`; later `purgeOrphans(before)`. `reconcile` must not touch rows already ORPHANED (#148): their `updatedAt` is when they were orphaned, and the daily purge reads it.
 - Read config: `ConfigMigrator.upgrade(raw, version)`.
 
 ## Rules
