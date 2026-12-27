@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bat-bat1 (03 §3): 4x1. ConfigureActivity claims the pending placement or shows the
+     quick-pick. The battery is redrawn by BatteryUpdateReceiver and BatteryWorker. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="com.widgets.widgetsapp.pin.ConfigureActivity"
+    android:description="@string/battery_dots_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

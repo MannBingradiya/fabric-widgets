@@ -8,5 +8,12 @@
     <string name="clock_ov_description">An oval clock or calendar on linen or denim.</string>
     <string name="cal_vertical_label">Vertical calendar</string>
     <string name="cal_vertical_description">Today\'s date on linen or denim.</string>
+    <string name="battery_ring_label">Battery ring</string>
+    <string name="battery_ring_description">The battery level as a ring on linen or denim.</string>
+    <string name="battery_dots_label">Battery dots</string>
+    <string name="battery_dots_description">The battery level as ten dots on linen or denim.</string>
+    <string name="battery_charging">Charging</string>
+    <string name="battery_on_battery">On battery</string>
+    <string name="battery_description">Battery %1$d%%, %2$s</string>
     <string name="widget_not_set_up">Not set up yet. Tap to choose a fabric.</string>
 </resources>

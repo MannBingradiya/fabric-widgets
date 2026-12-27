@@ -71,7 +71,7 @@ No new permissions. Room tables `favorite` (type WIDGET) and `user_preset` (read
 
 ## Known limits
 - Placeholder wording, including the definition names in the registry (prototype names).
-- The registry has clocks and calendars (W3a, #134; Explore labels both), and the Pro filter is always empty. Card previews draw each definition's own dial (W2a, #128) and do not follow the clock.
+- The registry has clocks, calendars and battery widgets (W3a #134, W3b #136; Explore labels all three), and the Pro filter is always empty. Card previews draw each definition's own dial (W2a, #128) and do not follow the clock.
 - Saving presets is locked (Pro, M1), so preset lists are empty on a device; they are tested with fakes.
 - Detail has no font choice (fonts not bundled, D11), no accent or thread colours, no size picker (the preview is a 180 dp square), and nothing is saved between visits.
 - Typography is the Material 3 default: fonts wait until they are bundled and in the ledger (D11).

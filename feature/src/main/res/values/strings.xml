@@ -12,6 +12,7 @@
     <string name="card_meta">%1$s · %2$s</string>
     <string name="category_clock">Clocks</string>
     <string name="category_calendar">Calendar</string>
+    <string name="category_battery">Battery</string>
     <string name="favourite_add">Add %1$s to favourites</string>
     <string name="favourite_remove">Remove %1$s from favourites</string>
     <string name="preset_delete">Delete</string>

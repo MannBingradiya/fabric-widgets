@@ -8,6 +8,13 @@ import com.widgets.widgetsapp.core.fabric.engine.BakeResult
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
 import com.widgets.widgetsapp.core.fabric.engine.PatchShape
+import com.widgets.widgetsapp.widgets.R
+import com.widgets.widgetsapp.widgets.battery.BatteryDots
+import com.widgets.widgetsapp.widgets.battery.BatteryInk
+import com.widgets.widgetsapp.widgets.battery.BatteryLabels
+import com.widgets.widgetsapp.widgets.battery.BatteryPainter
+import com.widgets.widgetsapp.widgets.battery.BatteryRing
+import com.widgets.widgetsapp.widgets.battery.SystemBatteryReader
 import com.widgets.widgetsapp.widgets.calendar.CalendarInk
 import com.widgets.widgetsapp.widgets.calendar.CalendarOval
 import com.widgets.widgetsapp.widgets.calendar.CalendarPainter
@@ -29,6 +36,7 @@ import com.widgets.widgetsapp.widgets.clock.OvalPainter
 import com.widgets.widgetsapp.widgets.clock.WaveBaker
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
+import com.widgets.widgetsapp.widgets.render.PatchPixels
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.LocalTime
@@ -51,7 +59,8 @@ data class PreviewFrame(
 /**
  * The live preview of a clock definition as one bitmap (Detail screen and cards in `:feature`).
  * It bakes the cloth like the widget does, then draws the definition's face at [LocalTime] (an
- * analog dial and hands, a digital time, date and wave, the oval clock, or a calendar), in the
+ * analog dial and hands, a digital time, date and wave, the oval clock, a calendar, or a battery
+ * face at the current level), in the
  * provider's shape and cell ratio and in the colours guarded against the baked pixels, so the
  * preview matches the widget.
  */
@@ -82,6 +91,8 @@ class PreviewRenderer(
                 ClockOval.DEFINITION_ID -> oval(spec, baked, time)
                 CalendarVertical.DEFINITION_ID, CalendarOval.DEFINITION_ID ->
                     calendar(definitionId, spec, baked)
+                BatteryRing.DEFINITION_ID, BatteryDots.DEFINITION_ID ->
+                    battery(definitionId, spec, baked)
                 else -> analog(definitionId, choice, frame.densityDpi, spec, baked, time)
             }
         }
@@ -149,6 +160,29 @@ class PreviewRenderer(
         } else {
             CalendarPainter.drawVertical(canvas, VerticalCalendarLayout.of(spec), fonts, today, ink)
         }
+        Timber.d("preview %s %dx%dpx", definitionId, out.width, out.height)
+        return out
+    }
+
+    /** The battery faces (`bat-bat0` ring, `bat-bat1` dots) at the phone's current level. */
+    private fun battery(definitionId: String, spec: FabricSpec, baked: BakeResult): Bitmap {
+        val patch = PatchPixels.of(spec)
+        val c = baked.colors
+        val ink = BatteryInk(c.ink, c.secondaryInk, c.accent)
+        val state = SystemBatteryReader.read(context)
+        val sans = ClockFonts.sans(context)
+        val face = if (definitionId == BatteryDots.DEFINITION_ID) {
+            val labels = BatteryLabels(
+                context.getString(R.string.battery_charging),
+                context.getString(R.string.battery_on_battery)
+            )
+            BatteryPainter.dots(patch, sans, state, ink, labels, spec.density)
+        } else {
+            BatteryPainter.ring(patch, sans, state, ink)
+        }
+        val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(out).apply { density = Bitmap.DENSITY_NONE }
+            .drawBitmap(face, patch.left.toFloat(), patch.top.toFloat(), null)
         Timber.d("preview %s %dx%dpx", definitionId, out.width, out.height)
         return out
     }

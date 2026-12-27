@@ -46,6 +46,39 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/calendar_vertical_info" />
         </receiver>
+        <receiver
+            android:name=".battery.BatteryRingProvider"
+            android:exported="true"
+            android:label="@string/battery_ring_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/battery_ring_info" />
+        </receiver>
+        <receiver
+            android:name=".battery.BatteryDotsProvider"
+            android:exported="true"
+            android:label="@string/battery_dots_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/battery_dots_info" />
+        </receiver>
+        <!-- Battery redraws on plug and low-battery events (protected system broadcasts). -->
+        <receiver
+            android:name=".battery.BatteryUpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+                <action android:name="android.intent.action.BATTERY_LOW" />
+                <action android:name="android.intent.action.BATTERY_OKAY" />
+            </intent-filter>
+        </receiver>
         <!-- Pin success callback (explicit PendingIntent from PinRequester only). -->
         <receiver
             android:name=".pin.PinCallbackReceiver"
