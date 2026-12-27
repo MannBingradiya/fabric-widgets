@@ -45,6 +45,7 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`, in the shape the provider passes.
 - `lifecycle/WidgetLifecycle.kt`, `lifecycle/WidgetLifecycleWorker.kt`: remove and restore.
 - `pin/PinRequester.kt`, `pin/PinCallbackReceiver.kt`, `pin/PinClaimer.kt`, `pin/QuickPick.kt`: the pin flow.
+- `pin/SetUpFlow.kt` (#140): set-up's decisions without the activity. `start` claims the pending placement (`Done`), else returns `QuickPick`; a claimed app shortcut that needs its app returns `PickApp(null)`. `fabricChosen` saves the fabric (`Done`) or, for an app shortcut, returns `PickApp(choice)`; `appChosen` saves the fabric and app together, or only the app for a widget already set up. `ConfigureActivity` only shows the step it gets.
 - `registry/WidgetDefinition.kt`, `registry/WidgetDefinitionRegistry.kt`: the bundled catalogue (03 §3, §4) read from `assets/registry/definitions.json`: `get(id)`, `all()`, `byCategory(c)`, `byWave(w)`, `categories()`. Entries: `clock-an0` "Analog · Minimal Linen" and `clock-an1` "Analog · Classic Woven" (prototype names as placeholders; category `clock`, family `analog_clock`, tier FREE, wave `v0.9`, size 2x2, update policy `system_driven`, no capabilities). `defaultAccent` is left out until the accent table (03 §5) has its source. A broken or duplicate entry throws: the file is bundled, and `WidgetDefinitionRegistryTest` reads it, so the tests fail first.
 - `di/WidgetsModule.kt`: one `FabricRenderer` per process (bundled tiles), the Glance `WidgetRefresher`, the registry (singleton, read on first use), and `WidgetEntryPoint`.
 - `ui/GlanceRefresher.kt`: redraws one widget after its row changes, through its provider's Glance widget.
@@ -91,7 +92,7 @@ Adding a definition (03 §4): an entry in `definitions.json` + family config mod
 3. `ConfigureActivity`, when the launcher starts it, or when an unset widget is tapped:
    - It sets `RESULT_CANCELED` first, then claims. Claiming is idempotent, so whichever of callback and activity runs second finds the instance already made.
    - With no fresh pending row, it shows the quick-pick: the five free presets, following the dark theme. A tap saves (`createFromChoice`, with the provider's default definition), redraws and returns `RESULT_OK`.
-   - An app shortcut also gets the app picker: after the quick-pick (saved together through `saveChoice(…, app)`), or for a claimed widget when `AppShortcutSetup.needsApp` says so (`saveApp`).
+   - An app shortcut also gets the app picker: after the quick-pick (saved together through `saveChoice(…, app)`), or for a claimed widget when `AppShortcutSetup.needsApp` says so (`saveApp`). The decisions live in `SetUpFlow`.
    - It is edge-to-edge, with system back only.
 
 ## Device check (P1b, realme RMX3997, realme UI 7.0, Android 16)
@@ -139,6 +140,10 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - **Swipe check (#81):** after a swipe from recents (`remove task`), the system started the app again for a widget update 14 s later; WorkManager ran Glance's `SessionWorker` (`onStartJob`) with no `prevent start … SystemJobService`. Removing a widget while the app was closed delivered `APPWIDGET_DELETED`, and `WidgetLifecycleWorker` deleted the row and 6 cached bakes in 0.2 s (`SUCCESS`). Default battery settings (no exemption). The P1b blocking did not repeat.
 - The debug screen pinned a different stitch than the user intended twice (Blanket instead of Running). Re-check (#99): 4 of 4 pins matched the last previewed stitch, and in both cases a chip was changed again before the tap (Running was never previewed for Ivory before its pin). So a mis-tap, not a bug; the `pin requested` log line now names the pinned preset, appearance and stitch.
 
+## Device check (W3c follow-up, #140, realme RMX3997, Android 16)
+- W3c could not check adding a widget from the launcher's own widget list. A live log recording (log buffer raised to 16M for the check, then set back to 256K) showed that all four widgets added during it (110, 111 app shortcuts, 112 battery dots, 113 analog clock) came from the in-app Add to home screen button (`CONFIRM_PIN_APPWIDGET`, then `pin claim … ready`). `ConfigureActivity` never started.
+- So there is no evidence of a bug in the widget-list path, and it is still not checked on a device. `SetUpFlowTest` covers its decisions in code (user decision).
+
 ## Lifecycle (01 §5 Cleanup, DATABASE_DESIGN §3.5)
 - `GlanceAppWidgetReceiver` calls `goAsync()` itself, and its docs say an override must not call it again. So the receiver queues a one-time `WidgetLifecycleWorker` (WorkManager) and then calls `super`. This replaces DATABASE_DESIGN's "goAsync and a coroutine"; a worker also survives the process being killed. Glance does the same on some OEMs.
 - **Delete:**
@@ -152,7 +157,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   3. Update every widget of every provider.
 
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 118 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 123 tests):
 - `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.
 - `ClockFaceTest`: tick count, minute, hour and quarter ticks, hand sizes (prototype dial 0).
 - `AnalogDialTest`: Minimal is dial 0, Classic matches prototype dial 1, definitions pick their dial.
@@ -160,6 +165,7 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - `WidgetProvidersTest`: definitions and receivers map to their provider, the system lookup reads the launcher record, the refresher skips a widget without a provider.
 - `DigitalFaceTest` (native graphics): faces per definition, layout units (square and wide), 12/24-hour time and the date, the wave colour, opacity, crest and rounded corners, the painter's text and wave.
 - `PreviewRendererTest` also: digital text for both faces, the wave on Ocean only; the oval preview is a 360 × 180 pill with text.
+- `SetUpFlowTest`: a pinned clock is claimed; a clock and an app shortcut added from the launcher's widget list get the quick-pick (and the app step, nothing saved before it); a pinned shortcut with an app is done unless a tap asks for the picker; one without an app gets it.
 - `AppShortcutTest` (native graphics): the options validator and round trip; launcher apps sorted without this app, resolve, a renamed activity, a missing app; the painter's sizes, a plain and an adaptive icon (clipped corner), the placeholder and the dimmed missing glyph, the label; the face descriptions and the pick-app intent; when set-up asks for the app, and saving it. `PinFlowTest` keeps the app through pin and quick-pick; `PreviewRendererTest` draws the square shortcut preview.
 - `BatteryTest` (native graphics): reading level, scale and status; the sticky broadcast; arc sweep and lit dots; the ring's arc from 12 clockwise and the bolt only while charging; eight lit dots at 78%; the worker queued once and cancelled without widgets, kept while one is left. `BatteryWorker.doWork` is not unit-tested (no work-testing library); it calls `BatteryWork.redraw`, which is.
 - `CalendarFacesTest` (native graphics): patch pixels and em, both layouts' units, date patterns, the painters centre their column and row with the accent weekday.

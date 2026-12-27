@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
@@ -14,11 +15,10 @@ import com.widgets.widgetsapp.core.data.settings.SettingsRepository
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
 import com.widgets.widgetsapp.ui.configure.AppPickerScreen
 import com.widgets.widgetsapp.ui.configure.QuickPickScreen
-import com.widgets.widgetsapp.widgets.pin.PinClaimer
 import com.widgets.widgetsapp.widgets.pin.QuickPick
+import com.widgets.widgetsapp.widgets.pin.SetUpFlow
+import com.widgets.widgetsapp.widgets.pin.SetUpStep
 import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
-import com.widgets.widgetsapp.widgets.shortcut.AppShortcutSetup
-import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -27,20 +27,18 @@ import timber.log.Timber
 /**
  * Pin flow steps 4 to 7 (01 §5). Started by the launcher (or by tapping a widget that is not set
  * up). Claims the pending placement; without one, shows the quick-pick. An app shortcut also gets
- * the app picker (after the quick-pick, on a tap that asks for it, or when reconfigured). Starts with
+ * the app picker (after the quick-pick, on a tap that asks for it, or when reconfigured). The
+ * decisions are in [SetUpFlow]; this activity only shows its steps. Starts with
  * `RESULT_CANCELED`, so leaving with back cancels the placement. Edge-to-edge with system back
  * only (S8): no orientation lock, no back override.
  */
 @AndroidEntryPoint
 class ConfigureActivity : ComponentActivity() {
     @Inject
-    lateinit var claimer: PinClaimer
+    lateinit var flow: SetUpFlow
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
-
-    @Inject
-    lateinit var appSetup: AppShortcutSetup
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,51 +56,35 @@ class ConfigureActivity : ComponentActivity() {
         }
         val pickApp = intent.getBooleanExtra(AppShortcut.EXTRA_PICK_APP, false)
         lifecycleScope.launch {
-            when {
-                !claimer.claim(this@ConfigureActivity, appWidgetId) -> showQuickPick(appWidgetId)
-                appSetup.needsApp(this@ConfigureActivity, appWidgetId, pickApp) ->
-                    showAppPicker { app ->
-                        appSetup.saveApp(this@ConfigureActivity, appWidgetId, app.app)
-                        done(appWidgetId)
-                    }
-                else -> done(appWidgetId)
-            }
+            show(appWidgetId, flow.start(this@ConfigureActivity, appWidgetId, pickApp))
         }
     }
 
-    private fun showQuickPick(appWidgetId: Int) {
-        setContent {
-            val settings by settingsRepository.settings.collectAsState(AppSettings())
-            SettingsTheme(settings) {
+    /** Shows [step]; each pick asks [flow] for the next one. */
+    private fun show(appWidgetId: Int, step: SetUpStep) {
+        when (step) {
+            SetUpStep.Done -> done(appWidgetId)
+            SetUpStep.QuickPick -> themed {
                 QuickPickScreen(QuickPick.OPTIONS) { option ->
-                    if (appSetup.isAppShortcut(this@ConfigureActivity, appWidgetId)) {
-                        showAppPicker { app ->
-                            claimer.saveChoice(
-                                this@ConfigureActivity,
-                                appWidgetId,
-                                option.choice,
-                                app.app
-                            )
-                            done(appWidgetId)
-                        }
-                    } else {
-                        lifecycleScope.launch {
-                            claimer.saveChoice(this@ConfigureActivity, appWidgetId, option.choice)
-                            done(appWidgetId)
-                        }
-                    }
+                    next(appWidgetId) { flow.fabricChosen(this, appWidgetId, option.choice) }
+                }
+            }
+            is SetUpStep.PickApp -> themed {
+                AppPickerScreen { app ->
+                    next(appWidgetId) { flow.appChosen(this, appWidgetId, step, app.app) }
                 }
             }
         }
     }
 
-    /** The app step of an app shortcut (W3c): a tap saves through [onPick]. */
-    private fun showAppPicker(onPick: suspend (LauncherApp) -> Unit) {
+    private fun next(appWidgetId: Int, block: suspend ConfigureActivity.() -> SetUpStep) {
+        lifecycleScope.launch { show(appWidgetId, block()) }
+    }
+
+    private fun themed(content: @Composable () -> Unit) {
         setContent {
             val settings by settingsRepository.settings.collectAsState(AppSettings())
-            SettingsTheme(settings) {
-                AppPickerScreen { app -> lifecycleScope.launch { onPick(app) } }
-            }
+            SettingsTheme(settings) { content() }
         }
     }
 
