@@ -126,6 +126,30 @@ class WidgetRepositoryTest {
     }
 
     @Test
+    fun reconcileKeepsTheOrphanTimeSoDailyRunsCanPurge() = runBlocking {
+        repo.createFromChoice(1, "clock", "2x2", "a", "{}", "{}")
+        repo.createFromChoice(2, "clock", "2x2", "b", "{}", "{}")
+        repo.reconcile(setOf(2)) // 1 orphaned at 1_000
+        now += DAY
+        repo.reconcile(setOf(2)) // a day later: 1 must keep its first time
+        assertEquals(listOf(2), repo.activeIds())
+        assertTrue(repo.purgeOrphansOlderThan(2 * DAY).isEmpty())
+        now += DAY
+        repo.purgeOrphansOlderThan(2 * DAY - 1)
+        assertNull(db.widgetDao().instanceWithConfig(1))
+        assertNotNull(db.widgetDao().instanceWithConfig(2))
+    }
+
+    @Test
+    fun purgeExpiredPendingKeepsFreshRows() = runBlocking {
+        repo.savePending(pending(createdAt = now, expiresAt = now + 120_000))
+        repo.savePending(pending(definition = "late", createdAt = now, expiresAt = now + 600_000))
+        now += 300_000
+        assertEquals(1, repo.purgeExpiredPending())
+        assertEquals("late", db.pendingDao().freshForProvider("clock", now)?.definitionId)
+    }
+
+    @Test
     fun purgeOrphansDeletesOnlyOldOrphans() = runBlocking {
         val id = repo.createFromChoice(1, "clock", "2x2", "a", "{}", "{}")
         db.widgetDao().insertFile(
@@ -137,5 +161,9 @@ class WidgetRepositoryTest {
         assertEquals(listOf("c.bin"), repo.purgeOrphans(before = now + 1))
         assertNull(db.widgetDao().instanceWithConfig(1))
         assertNotNull(db.widgetDao().instanceWithConfig(2))
+    }
+
+    private companion object {
+        const val DAY = 86_400_000L
     }
 }

@@ -43,7 +43,7 @@ Module `:widgets`, package `com.widgets.widgetsapp.widgets`.
 - `render/MainSize.kt`: the one launcher size that gets a full bake (#96).
 - `render/SettledBake.kt`: waits for the widget size to settle before a bake (#102).
 - `fabric/FabricChoice.kt`: the stored fabric JSON (`widget_config.fabricJson`) and its `FabricSpec`, in the shape the provider passes.
-- `lifecycle/WidgetLifecycle.kt`, `lifecycle/WidgetLifecycleWorker.kt`: remove and restore.
+- `lifecycle/WidgetLifecycle.kt`, `lifecycle/WidgetLifecycleWorker.kt`: remove and restore. `WidgetLifecycle.maintain` and `lifecycle/MaintenanceWork.kt` (`MaintenanceWork`, `MaintenanceWorker`): the daily maintenance pass (K1, #148).
 - `pin/PinRequester.kt`, `pin/PinCallbackReceiver.kt`, `pin/PinClaimer.kt`, `pin/QuickPick.kt`: the pin flow.
 - `pin/SetUpFlow.kt` (#140): set-up's decisions without the activity. `start` claims the pending placement (`Done`), else returns `QuickPick`; a claimed app shortcut that needs its app returns `PickApp(null)`. `fabricChosen` saves the fabric (`Done`) or, for an app shortcut, returns `PickApp(choice)`; `appChosen` saves the fabric and app together, or only the app for a widget already set up. `ConfigureActivity` only shows the step it gets.
 - `registry/WidgetDefinition.kt`, `registry/WidgetDefinitionRegistry.kt`: the bundled catalogue (03 §3, §4) read from `assets/registry/definitions.json`: `get(id)`, `all()`, `byCategory(c)`, `byWave(w)`, `categories()`. Entries: `clock-an0` "Analog · Minimal Linen" and `clock-an1` "Analog · Classic Woven" (prototype names as placeholders; category `clock`, family `analog_clock`, tier FREE, wave `v0.9`, size 2x2, update policy `system_driven`, no capabilities). `defaultAccent` is left out until the accent table (03 §5) has its source. A broken or duplicate entry throws: the file is bundled, and `WidgetDefinitionRegistryTest` reads it, so the tests fail first.
@@ -155,6 +155,14 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
   1. `onRestored(old, new)`.
   2. `reconcile(liveIds)`, using the ids the launcher has for every provider in `WidgetProviders`.
   3. Update every widget of every provider.
+- **Daily maintenance (K1, #148):** `MaintenanceWorker` is unique periodic work `daily-maintenance`: every 24 h, KEEP, and only when the battery is not low. `FabricApp.onCreate` schedules it on every start; a queued one is kept. `WidgetLifecycle.maintain(liveIds)` does:
+  1. `purgeExpiredPending()`.
+  2. `reconcile(liveIds)`. It is skipped, with a `w` log, when the launcher lists none of our widgets while ACTIVE rows exist: a real removal already deletes the row, so that is most likely a launcher glitch.
+  3. `purgeOrphansOlderThan(ORPHAN_GRACE_MILLIS)` (7 days), then the returned files are deleted with the same inside-app-folders check as removal.
+  4. One `i` log with counts only (`MaintenanceResult`).
+  - Cached bakes of purged orphans are not evicted; the cache is in memory and the LRU drops them.
+  - The weather purge (older than 7 days) joins with the weather work. The defaults (7-day grace, the zero guard) were chosen by Claude after the user said "continue" and can be changed.
+  - Realme check (#148): after the debug install the job was queued (`daily-maintenance`, battery not low, 24 h). WorkManager's record showed one finished period (`period_count` 1): the first run happened when the process started after the install. A forced `cmd jobscheduler run` was declined ("being executed before schedule"): WorkManager does not run periodic work early. The database then matched the launcher: 4 widgets, 4 ACTIVE rows, 0 orphaned, 0 pending. Nothing was stale, so the orphan, 7-day delete and zero-guard paths were not exercised on the device; the unit tests cover them.
 
 ## Face golden tests (T1)
 - `WidgetGoldenTest` renders every shipped definition (10, read from the registry) through `PreviewRenderer`: the widget's cloth bake and face painters, in the provider's shape and cell ratio. Each is rendered in Linen (Ivory) and Denim (Indigo), Light and Dark, at a 120 dp preview (240 px on the long side, density 2). That makes 40 references.
@@ -172,7 +180,8 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - Removal and restore: every definition's row follows the restore remap, and deleting removes it.
 
 ## Tests
-`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 132 tests):
+`./gradlew :widgets:testDebugUnitTest` (Robolectric 4.18.1, SDK 36; 138 tests):
+- `MaintenanceTest`: a lost widget is orphaned, kept through the grace period, then deleted with its file inside the app folders (a file outside is kept); expired pending rows go and fresh ones stay; a widget seen again is revived and kept; an empty launcher list with active rows skips reconcile; an empty database reconciles; the work runs through `WidgetEntryPoint`; the daily request is 24 h with battery-not-low and is queued once. `MaintenanceWorker.doWork` is not unit-tested (no work-testing library); it calls `MaintenanceWork.run`, which is.
 - `WidgetGoldenTest` (native graphics, T1 #142): see "Face golden tests (T1)" below.
 - `WidgetMatrixTest` (native graphics, T1 #146): see "Regression matrix (T1)" below.
 - `PreviewRendererTest` (native graphics): hand angles for a given time, preview size, accent cap on the centre with the cached cloth left untouched, hands turned to 15:00, System follows the frame's night flag, the injected constructor.

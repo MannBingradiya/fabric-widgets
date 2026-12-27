@@ -24,8 +24,9 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
   - `saveConfig(appWidgetId, fabricJson, configJson)`: false when the widget has no row.
   - `onDeleted(ids)`: deletes rows (config and file rows cascade); returns file paths for the caller to delete.
   - `onRestored(old, new)`: remaps ids; safe when an old id equals another widget's new id.
-  - `reconcile(liveIds)`: missing widgets become `ORPHANED`; live ones that were orphaned become `ACTIVE` again.
-  - `purgeOrphans(before)`: deletes rows orphaned since before that time; returns file paths.
+  - `reconcile(liveIds)`: missing ACTIVE widgets become `ORPHANED`; live ones that were orphaned become `ACTIVE` again. Rows already `ORPHANED` keep their time (#148): before that fix every daily run reset it, so `purgeOrphans` could never see an old orphan.
+  - `purgeOrphans(before)`: deletes rows orphaned since before that time; returns file paths. `purgeOrphansOlderThan(ageMillis)` uses the repository's clock.
+  - `activeIds()`, `purgeExpiredPending()`: for the daily worker.
 - `ConfigMigrator.upgrade(raw, storedVersion)`: config JSON to `WidgetConfig` at the current version; unknown keys ignored; `textureIntensity` 0–1, `weaveScale` 0.4–1.4, `zoom` 0.5–2.4 clamped.
 - `LibraryRepository` for favourites and presets (`:feature` screens); DAOs directly for other simple reads (`observeInstanceWithConfig`, weather cache). `PresetDao.byId(id)` reads one preset (a query only; the schema is unchanged).
 
@@ -33,8 +34,8 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
 1. **Pin with a saved choice:** `savePending` → `requestPinAppWidget` → `createFromPending` from the callback or `ConfigureActivity` → render.
 2. **Quick-pick:** `createFromPending` returns null → user chooses → `createFromChoice`.
 3. **Remove:** `onDeleted` → delete returned files, evict cached bitmaps → cancel the family worker when `countForProvider` is 0.
-4. **Restore:** `onRestored`, then `reconcile` at app start.
-5. **Daily maintenance:** `PendingDao.purgeExpired(now)`, `WeatherDao.purgeOlderThan(now - 7 days)`, `reconcile`, then `purgeOrphans(one day ago)`.
+4. **Restore:** `onRestored`, then `reconcile` (in `WidgetLifecycleWorker`).
+5. **Daily maintenance (`MaintenanceWorker` in `:widgets`, #148):** `purgeExpiredPending()`, `reconcile` (skipped when the launcher lists none of our widgets while ACTIVE rows exist), then `purgeOrphansOlderThan(7 days)` (user default; DATABASE_DESIGN proposed one day). `WeatherDao.purgeOlderThan(now - 7 days)` joins with the weather work.
 
 ## Data and permissions
 No permissions. All times are UTC epoch milliseconds. Config JSON carries `schemaVersion`. The `fabric` object is untyped here (the typed spec lives in `core-fabric`, which `core-data` does not depend on); the clamp key names are a [Proposal] until E1.
@@ -42,7 +43,7 @@ No permissions. All times are UTC epoch milliseconds. Config JSON carries `schem
 ## Tests
 Robolectric 4.18.1 on the JVM, Android SDK 36, in-memory database:
 - `DaoTest`: unique `appWidgetId`, cascade delete of config and files, remap keeps config, expired pending ignored, newest pending wins, purge, favourites unique, presets (incl. `byId`), weather cache. `RoomLibraryRepositoryTest`: favourite toggle and order, presets list, read, delete.
-- `WidgetRepositoryTest`: claim consumes the row and is idempotent, no fresh row returns null, quick-pick and save, delete returns paths, restore with overlapping ids, reconcile orphan and revive, purge orphans.
+- `WidgetRepositoryTest`: claim consumes the row and is idempotent, no fresh row returns null, quick-pick and save, delete returns paths, restore with overlapping ids, reconcile orphan and revive, the orphan time kept across daily reconciles, purge expired pending, purge orphans.
 - `ConfigMigratorTest`: unknown keys, missing optional fields, clamping, newer version, missing migration step.
 - `DatabaseModuleTest`: Hilt providers.
 - `DataStoreSettingsRepositoryTest`, `SettingsModuleTest`: app settings (#122).

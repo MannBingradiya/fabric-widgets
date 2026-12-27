@@ -27,6 +27,7 @@ fun interface TimeSource {
  * Transactional widget storage (DATABASE_DESIGN §3.5). Every multi-step write runs in one
  * immediate transaction (Room 2.8 `useWriterConnection`).
  */
+@Suppress("TooManyFunctions") // DATABASE_DESIGN §3.5 keeps every widget write in this one class.
 class WidgetRepository @Inject constructor(
     private val db: FabricDatabase,
     private val widgetDao: WidgetDao,
@@ -157,12 +158,15 @@ class WidgetRepository @Inject constructor(
     }
 
     /**
-     * App start and daily worker: rows for widgets the launcher no longer has become ORPHANED;
-     * ORPHANED rows that are live again become ACTIVE (a launcher glitch, 01 §5).
+     * After a restore and in the daily worker: ACTIVE rows for widgets the launcher no longer has
+     * become ORPHANED; ORPHANED rows that are live again become ACTIVE (a launcher glitch, 01 §5).
+     * Rows already ORPHANED keep their time (#148), so [purgeOrphans] can see how long they have
+     * been orphaned.
      */
     suspend fun reconcile(liveIds: Set<Int>) = transaction {
         val all = widgetDao.allAppWidgetIds()
-        val stale = all.filterNot { it in liveIds }
+        val stale = widgetDao.idsWithStatusBefore(WidgetStatus.ACTIVE, Long.MAX_VALUE)
+            .filterNot { it in liveIds }
         val live = all.filter { it in liveIds }
         val now = time.now()
         if (stale.isNotEmpty()) widgetDao.setStatus(stale, WidgetStatus.ORPHANED, now)
@@ -173,6 +177,21 @@ class WidgetRepository @Inject constructor(
         if (revived.isNotEmpty()) widgetDao.setStatus(revived, WidgetStatus.ACTIVE, now)
         Timber.i("reconcile: %d orphaned, %d revived", stale.size, revived.size)
     }
+
+    /** Daily worker: ids of ACTIVE rows (the worker skips reconcile when the launcher has none). */
+    suspend fun activeIds(): List<Int> =
+        widgetDao.idsWithStatusBefore(WidgetStatus.ACTIVE, Long.MAX_VALUE)
+
+    /** Daily worker: deletes expired pending placements. Returns how many. */
+    suspend fun purgeExpiredPending(): Int {
+        val purged = pendingDao.purgeExpired(time.now())
+        Timber.d("expired pending purged: %d", purged)
+        return purged
+    }
+
+    /** Daily worker: [purgeOrphans] for rows ORPHANED longer than [ageMillis]. */
+    suspend fun purgeOrphansOlderThan(ageMillis: Long): List<String> =
+        purgeOrphans(before = time.now() - ageMillis)
 
     /**
      * Later pass (DATABASE_DESIGN §3.5): deletes rows still ORPHANED since before [before].
