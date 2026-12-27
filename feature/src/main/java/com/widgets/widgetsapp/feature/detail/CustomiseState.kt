@@ -100,5 +100,28 @@ data class CustomiseState(
     companion object {
         val APPEARANCES = listOf("LIGHT", "DARK", FabricChoice.SYSTEM)
         private const val HUNDRED = 100f
+
+        /**
+         * The state for a stored choice (a saved preset). Unknown values give defaults and numbers
+         * are clamped to the knob ranges, like a stored config on read.
+         */
+        fun from(choice: FabricChoice): CustomiseState {
+            val preset = FabricPresets.byKey(choice.preset)
+                ?: checkNotNull(FabricPresets.byKey(FabricChoice.DEFAULT_PRESET))
+            val raw = mapOf(
+                FabricKnob.SHADE to choice.shade.toFloat(),
+                FabricKnob.TEXTURE to choice.textureIntensity,
+                FabricKnob.WEAVE to choice.weaveScale,
+                FabricKnob.ZOOM to choice.zoom
+            )
+            return CustomiseState(
+                material = preset.material,
+                presetKey = preset.key,
+                appearance = choice.appearance.takeIf { it in APPEARANCES } ?: FabricChoice.SYSTEM,
+                knobs = raw.mapValues { (knob, value) -> value.coerceIn(knob.range) },
+                stitch = StitchStyle.entries.firstOrNull { it.name == choice.stitch }
+                    ?: StitchStyle.RUNNING
+            )
+        }
     }
 }

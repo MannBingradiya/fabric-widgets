@@ -1,6 +1,5 @@
 package com.widgets.widgetsapp.feature.shell
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -9,42 +8,52 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.widgets.widgetsapp.feature.explore.ExploreScreen
-import com.widgets.widgetsapp.feature.favourites.FavouritesScreen
+import androidx.navigation.navArgument
+import com.widgets.widgetsapp.feature.detail.DetailViewModel
 import com.widgets.widgetsapp.feature.licences.LicencesScreen
-import com.widgets.widgetsapp.feature.settings.SettingsRoute
 import timber.log.Timber
 
 /**
  * App shell (04 §1): bottom navigation for the four tabs, edge-to-edge through the [Scaffold]
- * insets, system back (with the predictive animation on API 36) through Navigation. [home] is the
- * Home tab's content; until U1b it is the v0.5 debug screen supplied by the app module.
+ * insets, system back (with the predictive animation on API 36) through Navigation. Detail opens
+ * over the tab it came from, and that tab stays selected.
  */
 @Composable
 fun AppShell(
-    home: @Composable (PaddingValues) -> Unit,
     navController: NavHostController = rememberNavController(),
-    settings: @Composable (PaddingValues, onLicences: () -> Unit) -> Unit = { padding, onLicences ->
-        SettingsRoute(onLicences, Modifier.padding(padding))
-    }
+    screens: ShellScreens = remember { ShellScreens() }
 ) {
     val entry by navController.currentBackStackEntryAsState()
     val current = entry?.destination?.route
+    val tabRoute = if (current == Routes.DETAIL) {
+        navController.previousBackStackEntry?.destination?.route
+    } else {
+        current
+    }
+    val nav = remember(navController) {
+        ShellNav(
+            openDetail = { navController.navigate(Routes.detail(it)) },
+            openPreset = { navController.navigate(Routes.detail(Routes.PRESET_DEFINITION, it)) },
+            openSettings = { navController.openTab(TopLevel.SETTINGS) }
+        )
+    }
     Scaffold(
         bottomBar = {
             NavigationBar {
                 TopLevel.entries.forEach { tab ->
                     NavigationBarItem(
-                        selected = current == tab.route,
+                        selected = tabRoute == tab.route,
                         onClick = { navController.openTab(tab) },
                         icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = { Text(stringResource(tab.label)) }
@@ -54,14 +63,26 @@ fun AppShell(
         }
     ) { padding ->
         NavHost(navController, startDestination = TopLevel.HOME.route) {
-            composable(TopLevel.HOME.route) { home(padding) }
-            composable(TopLevel.EXPLORE.route) { ExploreScreen(Modifier.padding(padding)) }
-            composable(TopLevel.FAVOURITES.route) { FavouritesScreen(Modifier.padding(padding)) }
+            composable(TopLevel.HOME.route) { screens.home(padding, nav) }
+            composable(TopLevel.EXPLORE.route) { screens.explore(padding, nav) }
+            composable(TopLevel.FAVOURITES.route) { screens.favourites(padding, nav) }
             composable(TopLevel.SETTINGS.route) {
-                settings(padding) { navController.navigate(Routes.LICENCES) }
+                screens.settings(padding) { navController.navigate(Routes.LICENCES) }
             }
             composable(Routes.LICENCES) {
                 LicencesScreen(onBack = { navController.popBackStack() }, Modifier.padding(padding))
+            }
+            composable(
+                Routes.DETAIL,
+                arguments = listOf(
+                    navArgument(DetailViewModel.ARG_DEFINITION) { type = NavType.StringType },
+                    navArgument(DetailViewModel.ARG_PRESET) {
+                        type = NavType.LongType
+                        defaultValue = DetailViewModel.NO_PRESET
+                    }
+                )
+            ) {
+                screens.detail(padding) { navController.popBackStack() }
             }
         }
     }

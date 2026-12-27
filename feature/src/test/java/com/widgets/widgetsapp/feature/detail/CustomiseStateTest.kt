@@ -96,4 +96,25 @@ class CustomiseStateTest {
         assertEquals("90%", knobText(FabricKnob.TEXTURE, 0.9f))
         assertEquals("1.15×", knobText(FabricKnob.ZOOM, 1.15f))
     }
+
+    @Test
+    fun fromChoiceRoundTripsAndClamps() {
+        val picked = CustomiseState().withMaterial(Material.DENIM).withAppearance("LIGHT")
+            .withStitch(StitchStyle.BLANKET).step(FabricKnob.ZOOM, up = true)
+        assertEquals(picked, CustomiseState.from(picked.toChoice()))
+        val odd = CustomiseState.from(
+            FabricChoice(
+                preset = "nope",
+                appearance = "PURPLE",
+                shade = 99,
+                stitch = "ZIGZAG",
+                zoom = 9f
+            )
+        )
+        assertEquals(FabricChoice.DEFAULT_PRESET, odd.presetKey)
+        assertEquals(FabricChoice.SYSTEM, odd.appearance)
+        assertEquals(30f, odd.value(FabricKnob.SHADE), 0f)
+        assertEquals(2.4f, odd.value(FabricKnob.ZOOM), 0f)
+        assertEquals(StitchStyle.RUNNING, odd.stitch)
+    }
 }

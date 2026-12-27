@@ -1,0 +1,18 @@
+[
+  {
+    "id": "clock-an0",
+    "name": "Analog clock",
+    "category": "clock",
+    "family": "analog_clock",
+    "providerKey": "ClockAnalogProvider",
+    "supportedSizes": ["2x2"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "system_time",
+    "capabilities": [],
+    "updatePolicy": "system_driven",
+    "tier": "FREE",
+    "wave": "v0.9"
+  }
+]

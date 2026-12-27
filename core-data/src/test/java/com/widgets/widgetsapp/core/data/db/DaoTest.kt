@@ -130,8 +130,10 @@ class DaoTest {
             UserPresetEntity(name = "Mine", material = "LINEN", fabricJson = "{}", createdAt = 1)
         )
         assertEquals("Mine", presets.observeAll().first().single().name)
+        assertEquals("Mine", presets.byId(id)?.name)
         presets.delete(id)
         assertTrue(presets.observeAll().first().isEmpty())
+        assertNull(presets.byId(id))
     }
 
     @Test

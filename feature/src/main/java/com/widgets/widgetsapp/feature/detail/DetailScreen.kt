@@ -1,8 +1,9 @@
 package com.widgets.widgetsapp.feature.detail
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -16,39 +17,47 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.core.fabric.engine.StitchStyle
 import com.widgets.widgetsapp.feature.R
-import com.widgets.widgetsapp.widgets.preview.PreviewFrame
+import com.widgets.widgetsapp.feature.common.EmptyState
+import com.widgets.widgetsapp.feature.common.FavouriteButton
+import com.widgets.widgetsapp.feature.common.previewFrame
 
 /** Side of the preview square in dp (a 2x2 widget is about 146 dp). */
 const val PREVIEW_DP = 180f
 
-/** Detail tab: connects [DetailScreen] to [DetailViewModel]. */
+/** Detail route: connects [DetailScreen] to [DetailViewModel]; [onBack] leaves the screen. */
 @Composable
-fun DetailRoute(modifier: Modifier = Modifier, viewModel: DetailViewModel = hiltViewModel()) {
-    val density = LocalDensity.current.density
-    val dpi = LocalResources.current.displayMetrics.densityDpi
-    // The widget's SYSTEM appearance follows the phone, not the app theme, so the preview does too.
-    val night = isSystemInDarkTheme()
-    LaunchedEffect(density, dpi, night) {
-        viewModel.setFrame(PreviewFrame(PREVIEW_DP, density, dpi, night))
+fun DetailRoute(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DetailViewModel = hiltViewModel()
+) {
+    val definition = viewModel.definition
+    if (definition == null) {
+        NotAvailable(onBack, modifier)
+        return
     }
+    val frame = previewFrame(PREVIEW_DP)
+    LaunchedEffect(frame) { viewModel.setFrame(frame) }
     val state by viewModel.state.collectAsState()
     val preview by viewModel.preview.collectAsState()
     val baking by viewModel.baking.collectAsState()
     val notice by viewModel.notice.collectAsState()
+    val favourite by viewModel.favourite.collectAsState()
     DetailScreen(
+        title = definition.name,
         state = state,
         preview = preview,
         baking = baking,
         notice = notice,
+        favourite = favourite,
         actions = DetailActions(
             material = viewModel::setMaterial,
             preset = viewModel::setPreset,
@@ -57,10 +66,24 @@ fun DetailRoute(modifier: Modifier = Modifier, viewModel: DetailViewModel = hilt
             step = viewModel::step,
             reset = viewModel::reset,
             savePreset = viewModel::savePreset,
-            addToHome = viewModel::addToHome
+            addToHome = viewModel::addToHome,
+            back = onBack,
+            favourite = viewModel::toggleFavourite
         ),
         modifier = modifier
     )
+}
+
+/** An id the registry does not know (an old link): say so and offer the way back. */
+@Composable
+private fun NotAvailable(onBack: () -> Unit, modifier: Modifier) {
+    Column(modifier.padding(16.dp)) {
+        TextButton(onBack) { Text(stringResource(R.string.back)) }
+        EmptyState(
+            stringResource(R.string.detail_missing_title),
+            stringResource(R.string.detail_missing_body)
+        )
+    }
 }
 
 /** User actions on the Detail screen. */
@@ -72,21 +95,30 @@ data class DetailActions(
     val step: (FabricKnob, Boolean) -> Unit,
     val reset: () -> Unit,
     val savePreset: () -> Unit,
-    val addToHome: () -> Unit
+    val addToHome: () -> Unit,
+    val back: () -> Unit,
+    val favourite: () -> Unit
 )
 
 /** Detail/Customise (04 §2), laid out after the prototype's Customize tab. Stateless. */
 @Composable
 fun DetailScreen(
+    title: String,
     state: CustomiseState,
     preview: Bitmap?,
     baking: Boolean,
     notice: DetailNotice?,
+    favourite: Boolean,
     actions: DetailActions,
     modifier: Modifier = Modifier
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text(stringResource(R.string.detail_title), style = MaterialTheme.typography.headlineSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(actions.back) { Text(stringResource(R.string.back)) }
+            Spacer(Modifier.weight(1f))
+            FavouriteButton(title, favourite, actions.favourite)
+        }
+        Text(title, style = MaterialTheme.typography.headlineSmall)
         PreviewCard(preview, baking, PREVIEW_DP)
         LookSection(state, actions)
         KnobSection(state, actions)

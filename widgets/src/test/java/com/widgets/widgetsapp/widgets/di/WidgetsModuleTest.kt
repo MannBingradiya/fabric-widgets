@@ -27,6 +27,11 @@ class WidgetsModuleTest {
     }
 
     @Test
+    fun registryIsReadFromTheBundledAsset() {
+        assertNotNull(WidgetsModule.registry(app).get("clock-an0"))
+    }
+
+    @Test
     fun entryPointNeedsTheHiltApplicationUnlessOverridden() {
         WidgetEntryPoint.override = null
         assertThrows(IllegalStateException::class.java) { WidgetEntryPoint.get(app) }

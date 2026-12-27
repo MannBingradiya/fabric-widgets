@@ -102,6 +102,9 @@ interface PresetDao {
     @Query("SELECT * FROM user_preset ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<UserPresetEntity>>
 
+    @Query("SELECT * FROM user_preset WHERE id = :id")
+    suspend fun byId(id: Long): UserPresetEntity?
+
     @Query("DELETE FROM user_preset WHERE id = :id")
     suspend fun delete(id: Long)
 }

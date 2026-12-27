@@ -1,7 +1,7 @@
 # core-data: on-device database
 
 ## Purpose
-Stores widget instances, their configs, pending placements, instance files, user presets, favourites and weather snapshots in Room (DATABASE_DESIGN §2–4, 01 §8). Built in v0.5 D1 (#66). App settings (material, appearance, unit, default city) live in a Preferences DataStore since U1a (#122); see `docs/features/feature.md`.
+Stores widget instances, their configs, pending placements, instance files, user presets, favourites and weather snapshots in Room (DATABASE_DESIGN §2–4, 01 §8). Built in v0.5 D1 (#66). App settings (material, appearance, unit, default city) live in a Preferences DataStore since U1a (#122); the user's library (favourites, saved presets) is read through `LibraryRepository` since U1c (#126); see `docs/features/feature.md`.
 
 ## Module and key files
 Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
@@ -11,6 +11,7 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
 - `db/DatabaseModule.kt`: Hilt bindings (database, DAOs, `TimeSource`, config `Json`).
 - `repo/WidgetRepository.kt`: transactional writes; `TimeSource`.
 - `settings/`: app settings in DataStore (`AppSettings`, `SettingsRepository`, `DataStoreSettingsRepository`, `SettingsModule`; U1a, #122).
+- `library/`: `LibraryRepository` (favourite widget ids and `SavedPreset`s, newest first; set or clear a favourite, read and delete a preset), `RoomLibraryRepository` over `FavoriteDao` and `PresetDao`, `LibraryModule` (Hilt; U1c, #126). Preset names are never logged.
 - `config/WidgetConfig.kt`, `config/ConfigMigrator.kt`: stored config model, read-time upgrade, fabric range clamp (`FabricRanges`).
 - `schemas/com.widgets.widgetsapp.core.data.db.FabricDatabase/1.json`: exported schema v1, committed.
 
@@ -26,7 +27,7 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
   - `reconcile(liveIds)`: missing widgets become `ORPHANED`; live ones that were orphaned become `ACTIVE` again.
   - `purgeOrphans(before)`: deletes rows orphaned since before that time; returns file paths.
 - `ConfigMigrator.upgrade(raw, storedVersion)`: config JSON to `WidgetConfig` at the current version; unknown keys ignored; `textureIntensity` 0–1, `weaveScale` 0.4–1.4, `zoom` 0.5–2.4 clamped.
-- DAOs directly for simple reads (`observeInstanceWithConfig`, favourites, presets, weather cache).
+- `LibraryRepository` for favourites and presets (`:feature` screens); DAOs directly for other simple reads (`observeInstanceWithConfig`, weather cache). `PresetDao.byId(id)` reads one preset (a query only; the schema is unchanged).
 
 ## Workflows
 1. **Pin with a saved choice:** `savePending` → `requestPinAppWidget` → `createFromPending` from the callback or `ConfigureActivity` → render.
@@ -40,7 +41,7 @@ No permissions. All times are UTC epoch milliseconds. Config JSON carries `schem
 
 ## Tests
 Robolectric 4.18.1 on the JVM, Android SDK 36, in-memory database:
-- `DaoTest`: unique `appWidgetId`, cascade delete of config and files, remap keeps config, expired pending ignored, newest pending wins, purge, favourites unique, presets, weather cache.
+- `DaoTest`: unique `appWidgetId`, cascade delete of config and files, remap keeps config, expired pending ignored, newest pending wins, purge, favourites unique, presets (incl. `byId`), weather cache. `RoomLibraryRepositoryTest`: favourite toggle and order, presets list, read, delete.
 - `WidgetRepositoryTest`: claim consumes the row and is idempotent, no fresh row returns null, quick-pick and save, delete returns paths, restore with overlapping ids, reconcile orphan and revive, purge orphans.
 - `ConfigMigratorTest`: unknown keys, missing optional fields, clamping, newer version, missing migration step.
 - `DatabaseModuleTest`: Hilt providers.

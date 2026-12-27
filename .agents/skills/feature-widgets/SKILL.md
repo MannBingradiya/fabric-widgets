@@ -1,6 +1,6 @@
 ---
 name: feature-widgets
-description: How the launcher widgets in :widgets work (Glance providers, clock-an0 skeleton, baked-cloth render path, FabricChoice fabric JSON, delete/restore through WidgetLifecycleWorker, WidgetEntryPoint). Use when adding or changing a widget provider, its rendering, its stored fabric JSON or its remove/restore handling, or when a widgets test or coverage check fails.
+description: How the launcher widgets in :widgets work (Glance providers, clock-an0 skeleton, baked-cloth render path, FabricChoice fabric JSON, delete/restore through WidgetLifecycleWorker, WidgetEntryPoint, the widget definition registry). Use when adding or changing a widget provider, a registry entry, its rendering, its stored fabric JSON or its remove/restore handling, or when a widgets test or coverage check fails.
 ---
 
 # widgets (Glance)
@@ -8,15 +8,17 @@ description: How the launcher widgets in :widgets work (Glance providers, clock-
 Source of truth: `docs/features/widgets.md`. Read it before changing anything here.
 
 ## Key files
-- `widgets/src/main/java/com/widgets/widgetsapp/widgets/clock/` — `ClockAnalog.kt` (ids), `ClockAnalogProvider.kt` (receiver), `ClockFace.kt`, `ClockBaker.kt`, `ClockGeometry.kt` (dial and hands); `preview/` (Detail screen screen state and live preview)
+- `widgets/src/main/java/com/widgets/widgetsapp/widgets/clock/` — `ClockAnalog.kt` (ids), `ClockAnalogProvider.kt` (receiver), `ClockFace.kt`, `ClockBaker.kt`, `ClockGeometry.kt` (dial and hands); `preview/` (the Detail screen's live preview)
 - `widgets/src/main/java/com/widgets/widgetsapp/widgets/ui/ClockAnalogWidget.kt` — Glance UI (no logic here; excluded from coverage)
 - `render/WidgetState.kt`, `fabric/FabricChoice.kt`, `lifecycle/`, `di/WidgetsModule.kt`
+- `registry/` and `widgets/src/main/assets/registry/definitions.json` — the bundled catalogue (03 §3, §4)
 - `widgets/src/main/res/xml/clock_analog_info.xml`, `widgets/src/main/AndroidManifest.xml`
 
 ## Workflows
 - Render: `WidgetState.of(id, repository.instance(id))`, then `state.spec(dp size, density, night)`. Show `renderer.placeholder(spec)`, then `renderer.bake(spec)` off the main thread. Draw anything on the cloth with `BakeResult.colors`, never the flat resolve.
 - Clock: `ClockBaker.bake(ClockGeometry.sidePx(spec), dpi, ink, accent)` on `Dispatchers.Default`, then `setIcon` on the `AnalogClock` (`setDial`, `setHourHand`, `setMinuteHand`). Never add a second hand (01 §5).
 - Preview: `PreviewRenderer.render(choice, frame, time)` bakes like the widget, then draws the clock; keep it in step with `ClockAnalogWidget` so the preview matches.
+- New definition: add its entry to `definitions.json` (03 §3 fields; `id` is stable forever), then its provider, config model, renderer and tests. `WidgetDefinitionRegistryTest` reads the bundled file; extend it for the new entry.
 - New provider:
   1. Add a receiver with a manifest entry and an info XML.
   2. Add its component to `WidgetLifecycleWorker.liveIds`.

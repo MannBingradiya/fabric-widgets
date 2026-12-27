@@ -1,8 +1,14 @@
 package com.widgets.widgetsapp.feature.detail
 
 import android.os.Looper
+import androidx.lifecycle.SavedStateHandle
 import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.core.fabric.engine.StitchStyle
+import com.widgets.widgetsapp.feature.common.CLOCK
+import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
+import com.widgets.widgetsapp.feature.common.preset
+import com.widgets.widgetsapp.feature.common.registryOf
+import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.pin.PinResult
 import com.widgets.widgetsapp.widgets.preview.PreviewFrame
 import java.time.LocalTime
@@ -21,7 +27,16 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class DetailViewModelTest {
     private val backend = FakeDetailBackend()
-    private val viewModel = DetailViewModel(backend) { LocalTime.NOON }
+    private val library = FakeLibraryRepository()
+    private val viewModel = detail()
+
+    private fun detail(id: String = CLOCK.id, preset: Long? = null): DetailViewModel {
+        val args = mutableMapOf<String, Any>(DetailViewModel.ARG_DEFINITION to id)
+        preset?.let { args[DetailViewModel.ARG_PRESET] = it }
+        return DetailViewModel(backend, library, registryOf(CLOCK), SavedStateHandle(args)) {
+            LocalTime.NOON
+        }
+    }
     private val frame = PreviewFrame(180f, 2f, 320, night = false)
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
@@ -87,5 +102,51 @@ class DetailViewModelTest {
         assertEquals(DetailNotice.SAVE_LOCKED, viewModel.notice.value)
         viewModel.step(FabricKnob.WEAVE, up = true)
         assertNull(viewModel.notice.value)
+    }
+
+    @Test
+    fun savedPresetSeedsTheState() {
+        val choice = FabricChoice(preset = "indigo", appearance = "DARK", shade = 10, zoom = 1.3f)
+        library.presets.value = listOf(preset(7, choice = choice))
+        val seeded = detail(preset = 7)
+        seeded.setFrame(frame)
+        idle()
+        val s = seeded.state.value
+        assertEquals(Material.DENIM, s.material)
+        assertEquals("indigo", s.presetKey)
+        assertEquals("DARK", s.appearance)
+        assertEquals(1.3f, s.value(FabricKnob.ZOOM), 0f)
+        assertEquals(10, backend.previews.last().shade)
+    }
+
+    @Test
+    fun missingPresetKeepsTheDefaults() {
+        val seeded = detail(preset = 99)
+        idle()
+        assertEquals(CustomiseState(), seeded.state.value)
+    }
+
+    @Test
+    fun unknownDefinitionBakesNothing() {
+        val missing = detail(id = "gone-0")
+        missing.setFrame(frame)
+        missing.toggleFavourite()
+        idle()
+        assertNull(missing.definition)
+        assertTrue(backend.previews.isEmpty())
+        assertTrue(library.favouriteWidgets.value.isEmpty())
+    }
+
+    @Test
+    fun favouriteToggles() {
+        idle()
+        assertFalse(viewModel.favourite.value)
+        viewModel.toggleFavourite()
+        idle()
+        assertTrue(viewModel.favourite.value)
+        assertEquals(listOf(CLOCK.id), library.favouriteWidgets.value)
+        viewModel.toggleFavourite()
+        idle()
+        assertFalse(viewModel.favourite.value)
     }
 }
