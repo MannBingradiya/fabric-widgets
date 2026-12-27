@@ -21,15 +21,20 @@ data class GuardResult(
 /**
  * `ensureContrast` (02 §6 steps 2 and 3): if [color] is under the role's minimum against
  * [background], move its OKLCH lightness only (hue and chroma kept, gamut clipped) toward black
- * or white, whichever reaches the minimum with the smaller change.
+ * or white, whichever reaches the minimum with the smaller change. When lightness alone cannot
+ * reach it (#143: a tinted ink tops out just under the minimum on light dark-mode cloth), the
+ * chroma goes too and the neutral grey of the same lightness is moved instead.
  */
 object ContrastGuard {
     private const val STEPS = 24
 
     /** True if some lightness of [color] reaches [role]'s minimum on [background]. No logging. */
-    fun canReach(color: Int, background: Int, role: ContrastRole): Boolean = listOf(0.0, 1.0).any {
-        ColorMath.contrast(ColorMath.withLightness(color, it), background) >= role.minimum
-    }
+    fun canReach(color: Int, background: Int, role: ContrastRole): Boolean =
+        listOf(color, neutral(color)).any { c ->
+            listOf(0.0, 1.0).any {
+                ColorMath.contrast(ColorMath.withLightness(c, it), background) >= role.minimum
+            }
+        }
 
     fun ensure(color: Int, background: Int, role: ContrastRole): GuardResult {
         val ratio = ColorMath.contrast(color, background)
@@ -39,10 +44,8 @@ object ContrastGuard {
             return GuardResult(color, ratio, adjusted = false, reached = true)
         }
         val start = ColorMath.toOklch(color).l
-        val candidates = listOf(0.0, 1.0).mapNotNull { end ->
-            search(color, background, role.minimum, start, end)
-        }
-        val best = candidates.minByOrNull { it.second }
+        val best = closest(color, background, role.minimum, start)
+            ?: closest(neutral(color), background, role.minimum, start)
         val result = if (best != null) {
             val c = best.first
             GuardResult(c, ColorMath.contrast(c, background), adjusted = true, reached = true)
@@ -70,6 +73,15 @@ object ContrastGuard {
         }
         return result
     }
+
+    /** The smaller of the moves toward black and toward white that reach [minimum]; or null. */
+    private fun closest(color: Int, background: Int, minimum: Double, start: Double) =
+        listOf(0.0, 1.0).mapNotNull { end -> search(color, background, minimum, start, end) }
+            .minByOrNull { it.second }
+
+    /** [color] with its chroma dropped: the grey of the same OKLCH lightness. */
+    private fun neutral(color: Int): Int =
+        ColorMath.fromOklch(ColorMath.toOklch(color).copy(c = 0.0))
 
     /** Smallest lightness move from [start] toward [end] reaching [minimum]; null if none. */
     private fun search(

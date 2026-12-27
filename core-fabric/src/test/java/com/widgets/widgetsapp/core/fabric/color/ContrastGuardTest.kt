@@ -43,6 +43,20 @@ class ContrastGuardTest {
     }
 
     @Test
+    fun dropsChromaWhenLightnessAloneFallsShort() {
+        // #143: Ivory Dark ink on the vertical calendar's cloth. The tinted ink tops out at 4.97.
+        val ink = 0xEFE8D8
+        val cloth = 0x716F69
+        val tintedTop = ColorMath.withLightness(ink, 1.0)
+        assertTrue(ColorMath.contrast(tintedTop, cloth) < ContrastRole.PRIMARY_TEXT.minimum)
+        val r = ContrastGuard.ensure(ink, cloth, ContrastRole.PRIMARY_TEXT)
+        assertTrue(r.adjusted && r.reached)
+        assertTrue(r.ratio >= ContrastRole.PRIMARY_TEXT.minimum)
+        assertEquals(0.0, ColorMath.toOklch(r.color).c, 0.01)
+        assertTrue(ContrastGuard.canReach(ink, cloth, ContrastRole.PRIMARY_TEXT))
+    }
+
+    @Test
     fun canReachMatchesTheExtremes() {
         assertTrue(ContrastGuard.canReach(0x777777, 0xF1E9D8, ContrastRole.PRIMARY_TEXT))
         assertFalse(ContrastGuard.canReach(0x777777, 0x777777, ContrastRole.PRIMARY_TEXT))
