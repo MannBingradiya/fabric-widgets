@@ -115,6 +115,7 @@ realme RMX3997, Android 16, density 2, app in the foreground, shipped tiles, med
 - Match: mean absolute difference at most 1.0 per channel (0..255), and at most 0.5% of pixels with a channel off by more than 16. The tolerance covers small rendering drift between Windows and the Linux CI.
 - On failure, the expected, actual and diff (×4) images go to `core-fabric/build/reports/golden/`; CI uploads them in `build-test-reports`.
 - Re-record on purpose: `./gradlew :core-fabric:testDebugUnitTest "-Pgolden.record"` (quote the flag in PowerShell). Commit the new PNGs with the change that caused them and say why.
+- `GoldenImage` lives in `core-fabric/src/testFixtures/` (Gradle test fixtures, #142), so the `:widgets` face goldens (`WidgetGoldenTest`) use the same comparison and tolerance.
 - The same 12 bakes also check contrast on baked pixels: text colours after `forBackground` meet 5.0 / 4.7 / 3.2 against `textBackground`.
 - One-time prototype comparison (`spike/tools/s6_compare.py`, deleted with `:spike` in #87; information only; output not committed because it contains the prototype tiles). It used the 9 Light cells baked without the shadow margin, because the prototype cell has none.
   - Pixel MAE: mean 29.7 of 255 (S6 was 2.4 with the prototype tiles). Different tiles and per-instance offsets make the grain uncorrelated, so per-pixel difference mostly measures grain.
