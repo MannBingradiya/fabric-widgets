@@ -3,6 +3,8 @@ package com.widgets.widgetsapp.widgets.preview
 import android.graphics.Color
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.battery.BatteryDots
+import com.widgets.widgetsapp.widgets.battery.BatteryRing
 import com.widgets.widgetsapp.widgets.calendar.CalendarOval
 import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
@@ -163,6 +165,17 @@ class PreviewRendererTest {
             val row = (0 until b.width).map { b.getPixel(it, b.height / 2) }
             assertTrue(row.zipWithNext().count { (x, y) -> x != y } > 10)
         }
+    }
+
+    @Test
+    fun batteryPreviewsUseTheirCellRatio() = runBlocking {
+        val choice = FabricChoice(appearance = "LIGHT")
+        val ring = preview.render(BatteryRing.DEFINITION_ID, choice, frame, LocalTime.NOON)
+        val dots = preview.render(BatteryDots.DEFINITION_ID, choice, frame, LocalTime.NOON)
+        assertEquals(360 to 360, ring.width to ring.height)
+        assertEquals(360 to 90, dots.width to dots.height)
+        val row = (0 until ring.width).map { ring.getPixel(it, ring.height / 2) }
+        assertTrue(row.zipWithNext().count { (x, y) -> x != y } > 10)
     }
 
     private companion object {

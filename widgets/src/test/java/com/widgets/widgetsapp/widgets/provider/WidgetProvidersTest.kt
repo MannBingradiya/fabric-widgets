@@ -4,6 +4,10 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import com.widgets.widgetsapp.core.fabric.engine.PatchShape
+import com.widgets.widgetsapp.widgets.battery.BatteryDots
+import com.widgets.widgetsapp.widgets.battery.BatteryDotsProvider
+import com.widgets.widgetsapp.widgets.battery.BatteryRing
+import com.widgets.widgetsapp.widgets.battery.BatteryRingProvider
 import com.widgets.widgetsapp.widgets.calendar.CalendarOval
 import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
 import com.widgets.widgetsapp.widgets.calendar.CalendarVerticalProvider
@@ -13,6 +17,8 @@ import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.clock.ClockOvalProvider
+import com.widgets.widgetsapp.widgets.ui.BatteryDotsWidget
+import com.widgets.widgetsapp.widgets.ui.BatteryRingWidget
 import com.widgets.widgetsapp.widgets.ui.CalendarVerticalWidget
 import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
 import com.widgets.widgetsapp.widgets.ui.ClockDigitalWidget
@@ -53,6 +59,18 @@ class WidgetProvidersTest {
         )
         assertTrue(WidgetProviders.CALENDAR_VERTICAL.widget() is CalendarVerticalWidget)
         assertTrue(CalendarVerticalProvider().glanceAppWidget is CalendarVerticalWidget)
+        assertEquals(
+            WidgetProviders.BATTERY_RING,
+            WidgetProviders.forDefinition(BatteryRing.DEFINITION_ID)
+        )
+        assertEquals(
+            WidgetProviders.BATTERY_DOTS,
+            WidgetProviders.forDefinition(BatteryDots.DEFINITION_ID)
+        )
+        assertTrue(BatteryRingProvider().glanceAppWidget is BatteryRingWidget)
+        assertTrue(BatteryDotsProvider().glanceAppWidget is BatteryDotsWidget)
+        assertTrue(WidgetProviders.BATTERY_DOTS.widget() is BatteryDotsWidget)
+        assertTrue(WidgetProviders.BATTERY_RING.widget() is BatteryRingWidget)
         assertNull(WidgetProviders.forDefinition("gone-0"))
         assertEquals(PatchShape.PILL, WidgetProviders.OVAL.shape)
         assertEquals(PatchShape.ROUNDED_RECT, WidgetProviders.ANALOG.shape)

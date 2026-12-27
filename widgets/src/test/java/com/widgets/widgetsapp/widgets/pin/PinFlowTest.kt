@@ -9,6 +9,7 @@ import com.widgets.widgetsapp.core.data.db.PendingPlacementEntity
 import com.widgets.widgetsapp.core.data.repo.WidgetRepository
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.battery.BatteryDots
 import com.widgets.widgetsapp.widgets.calendar.CalendarOval
 import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
@@ -49,6 +50,7 @@ class PinFlowTest {
             in digitalIds -> WidgetProviders.DIGITAL
             41, 42 -> WidgetProviders.OVAL
             51 -> WidgetProviders.CALENDAR_VERTICAL
+            61 -> WidgetProviders.BATTERY_DOTS
             in unknownIds -> null
             else -> WidgetProviders.ANALOG
         }
@@ -237,5 +239,13 @@ class PinFlowTest {
         val oval = repo.instance(42)?.instance
         assertEquals(CalendarOval.DEFINITION_ID, oval?.definitionId)
         assertEquals(ClockOval.PROVIDER_KEY, oval?.providerKey)
+    }
+
+    @Test
+    fun batteryDotsArePinnedToTheirProvider() = runBlocking {
+        pinSupported(true)
+        requester.request(BatteryDots.DEFINITION_ID, FabricChoice())
+        assertTrue(claimer.claim(app, 61))
+        assertEquals(BatteryDots.SIZE_CLASS, repo.instance(61)?.instance?.sizeClass)
     }
 }

@@ -147,6 +147,7 @@ private fun Filters(content: ExploreContent, actions: ExploreActions) {
 private fun categoryLabel(category: String): String = when (category) {
     "clock" -> stringResource(R.string.category_clock)
     "calendar" -> stringResource(R.string.category_calendar)
+    "battery" -> stringResource(R.string.category_battery)
     else -> category.replaceFirstChar { it.uppercase() }
 }
 

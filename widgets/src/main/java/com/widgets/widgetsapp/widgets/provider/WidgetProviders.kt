@@ -5,6 +5,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import com.widgets.widgetsapp.core.fabric.engine.PatchShape
+import com.widgets.widgetsapp.widgets.battery.BatteryDots
+import com.widgets.widgetsapp.widgets.battery.BatteryDotsProvider
+import com.widgets.widgetsapp.widgets.battery.BatteryRing
+import com.widgets.widgetsapp.widgets.battery.BatteryRingProvider
 import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
 import com.widgets.widgetsapp.widgets.calendar.CalendarVerticalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
@@ -13,6 +17,8 @@ import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockDigitalProvider
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.clock.ClockOvalProvider
+import com.widgets.widgetsapp.widgets.ui.BatteryDotsWidget
+import com.widgets.widgetsapp.widgets.ui.BatteryRingWidget
 import com.widgets.widgetsapp.widgets.ui.CalendarVerticalWidget
 import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
 import com.widgets.widgetsapp.widgets.ui.ClockDigitalWidget
@@ -65,7 +71,21 @@ object WidgetProviders {
         CalendarVerticalProvider::class.java
     ) { CalendarVerticalWidget() }
 
-    val ALL = listOf(ANALOG, DIGITAL, OVAL, CALENDAR_VERTICAL)
+    val BATTERY_RING = ProviderSpec(
+        BatteryRing.PROVIDER_KEY,
+        BatteryRing.SIZE_CLASS,
+        listOf(BatteryRing.DEFINITION_ID),
+        BatteryRingProvider::class.java
+    ) { BatteryRingWidget() }
+
+    val BATTERY_DOTS = ProviderSpec(
+        BatteryDots.PROVIDER_KEY,
+        BatteryDots.SIZE_CLASS,
+        listOf(BatteryDots.DEFINITION_ID),
+        BatteryDotsProvider::class.java
+    ) { BatteryDotsWidget() }
+
+    val ALL = listOf(ANALOG, DIGITAL, OVAL, CALENDAR_VERTICAL, BATTERY_RING, BATTERY_DOTS)
 
     /** The provider that shows [definitionId], or null when no provider renders it. */
     fun forDefinition(definitionId: String): ProviderSpec? =

@@ -110,5 +110,37 @@
     "updatePolicy": "system_driven",
     "tier": "FREE",
     "wave": "v0.9"
+  },
+  {
+    "id": "bat-bat0",
+    "name": "Battery · Ring",
+    "category": "battery",
+    "family": "battery",
+    "providerKey": "BatteryRingProvider",
+    "supportedSizes": ["2x2"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "battery",
+    "capabilities": [],
+    "updatePolicy": "power_events",
+    "tier": "FREE",
+    "wave": "v0.9"
+  },
+  {
+    "id": "bat-bat1",
+    "name": "Battery · Dots",
+    "category": "battery",
+    "family": "battery",
+    "providerKey": "BatteryDotsProvider",
+    "supportedSizes": ["4x1"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "battery",
+    "capabilities": [],
+    "updatePolicy": "power_events",
+    "tier": "FREE",
+    "wave": "v0.9"
   }
 ]

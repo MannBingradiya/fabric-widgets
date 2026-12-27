@@ -1,5 +1,7 @@
 package com.widgets.widgetsapp.widgets.registry
 
+import com.widgets.widgetsapp.widgets.battery.BatteryDots
+import com.widgets.widgetsapp.widgets.battery.BatteryRing
 import com.widgets.widgetsapp.widgets.calendar.CalendarOval
 import com.widgets.widgetsapp.widgets.calendar.CalendarVertical
 import com.widgets.widgetsapp.widgets.clock.ClockAnalog
@@ -39,7 +41,8 @@ class WidgetDefinitionRegistryTest {
     fun bundledCatalogueHoldsTheClocks() {
         assertEquals(
             ClockAnalog.DEFINITION_IDS + ClockDigital.DEFINITION_IDS + ClockOval.DEFINITION_ID +
-                CalendarVertical.DEFINITION_ID + CalendarOval.DEFINITION_ID,
+                CalendarVertical.DEFINITION_ID + CalendarOval.DEFINITION_ID +
+                BatteryRing.DEFINITION_ID + BatteryDots.DEFINITION_ID,
             bundled.all().map { it.id }
         )
         ClockAnalog.DEFINITION_IDS.forEach { id ->
@@ -70,7 +73,14 @@ class WidgetDefinitionRegistryTest {
             assertEquals("calendar", it.category)
             assertEquals(emptyList<String>(), it.capabilities)
         }
-        assertEquals(listOf("clock", "calendar"), bundled.categories())
+        listOf(BatteryRing.DEFINITION_ID, BatteryDots.DEFINITION_ID).forEach { id ->
+            val battery = checkNotNull(bundled.get(id))
+            assertEquals("battery", battery.category)
+            assertEquals("power_events", battery.updatePolicy)
+            assertEquals(emptyList<String>(), battery.capabilities)
+        }
+        assertEquals(listOf("4x1"), bundled.get(BatteryDots.DEFINITION_ID)?.supportedSizes)
+        assertEquals(listOf("clock", "calendar", "battery"), bundled.categories())
     }
 
     @Test
