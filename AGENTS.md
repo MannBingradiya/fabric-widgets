@@ -41,7 +41,7 @@ Rule: use the version that is installed. The "Target" column is the spec value, 
 | Room (+ `androidx.room` plugin) | 2.8.5 | 2.8.5 | F1; `core-data`; schema dir `core-data/schemas` |
 | DataStore (`datastore-preferences`) | 1.3.0 | 1.3.0 | U1a (#122); `core-data` app settings |
 | Hilt (Dagger) | 2.61 | 2.60 [Verify] | F1; `app`, `core-data` (v0.5 D1), `widgets`, `feature` (U1a); latest stable, needs AGP 9 |
-| Robolectric | 4.18.1 | 4.18.1 (latest stable; 4.19 is beta) | v0.5 D1 (#66); `testImplementation` only: `core-data` (Room DAO and repository tests) and `core-fabric` (v0.5 E1, #70: bake pixel tests with `GraphicsMode.NATIVE`), `widgets`, `feature` (U1a, #122: Compose UI tests with `ui-test-junit4`) |
+| Robolectric | 4.18.1 | 4.18.1 (latest stable; 4.19 is beta) | v0.5 D1 (#66); `testImplementation` only: `core-data` (Room DAO and repository tests) and `core-fabric` (v0.5 E1, #70: bake pixel tests with `GraphicsMode.NATIVE`), `widgets`, `feature` (U1a, #122: Compose UI tests with `ui-test-junit4`), `app` (T1, #146: permission allowlist on the merged manifest) |
 | kotlinx-coroutines (core, android) | 1.11.0 | 1.11.0 (latest stable; 1.12.0 is RC) | v0.5 E1 (#70); `core-fabric` (`api` core, `implementation` android): off-thread bake on `Dispatchers.Default`; needs Kotlin stdlib 2.2.20 |
 | Pillow, numpy (Python, local dev tools) | Pillow 11.1.0, numpy 2.4.6 (already installed on this PC) | | v0.5 E3 (#72); `scripts/tiles/build_tiles.py` texture pipeline and its tests only; not used in CI (CI checks the committed tiles in Kotlin) |
 | WorkManager | 2.12.0 | 2.12.0 | F1; `core-data`; needs minSdk 24 |
