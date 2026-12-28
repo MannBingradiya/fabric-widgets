@@ -33,7 +33,8 @@ class SettingsViewModelTest {
     private val renderer =
         FabricRenderer(FabricEngine(), FabricRenderer.defaultCacheBytes(), Dispatchers.Unconfined)
     private val places = FakeWeatherPlaces(repository)
-    private val viewModel = SettingsViewModel(repository, renderer, places)
+    private var refreshes = 0
+    private val viewModel = SettingsViewModel(repository, renderer, places) { refreshes++ }
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -48,6 +49,7 @@ class SettingsViewModelTest {
             viewModel.settings.value
         )
         assertNull(viewModel.notice.value)
+        assertEquals(1, refreshes) // the unit change redraws the weather widgets
     }
 
     @Test
@@ -56,6 +58,7 @@ class SettingsViewModelTest {
         idle()
         assertEquals("Pune", viewModel.settings.value.defaultCity)
         assertEquals(SettingsNotice.CITY_SAVED, viewModel.notice.value)
+        assertEquals(1, refreshes)
     }
 
     @Test
@@ -83,6 +86,7 @@ class SettingsViewModelTest {
         viewModel.stopDeviceLocation()
         idle()
         assertFalse(viewModel.place.value.useDevice)
+        assertEquals(2, refreshes) // on and off both refresh the weather
     }
 
     @Test

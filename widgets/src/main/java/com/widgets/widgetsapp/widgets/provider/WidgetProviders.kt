@@ -26,6 +26,12 @@ import com.widgets.widgetsapp.widgets.ui.CalendarVerticalWidget
 import com.widgets.widgetsapp.widgets.ui.ClockAnalogWidget
 import com.widgets.widgetsapp.widgets.ui.ClockDigitalWidget
 import com.widgets.widgetsapp.widgets.ui.ClockOvalWidget
+import com.widgets.widgetsapp.widgets.ui.WeatherForecastWidget
+import com.widgets.widgetsapp.widgets.ui.WeatherNowWidget
+import com.widgets.widgetsapp.widgets.weather.WeatherForecast
+import com.widgets.widgetsapp.widgets.weather.WeatherForecastProvider
+import com.widgets.widgetsapp.widgets.weather.WeatherNow
+import com.widgets.widgetsapp.widgets.weather.WeatherNowProvider
 
 /**
  * One launcher provider (01 §4: one per family and size class): its stored key, size class, the
@@ -88,6 +94,20 @@ object WidgetProviders {
         BatteryDotsProvider::class.java
     ) { BatteryDotsWidget() }
 
+    val WEATHER_NOW = ProviderSpec(
+        WeatherNow.PROVIDER_KEY,
+        WeatherNow.SIZE_CLASS,
+        listOf(WeatherNow.DEFINITION_ID),
+        WeatherNowProvider::class.java
+    ) { WeatherNowWidget() }
+
+    val WEATHER_FORECAST = ProviderSpec(
+        WeatherForecast.PROVIDER_KEY,
+        WeatherForecast.SIZE_CLASS,
+        listOf(WeatherForecast.DEFINITION_ID),
+        WeatherForecastProvider::class.java
+    ) { WeatherForecastWidget() }
+
     val APP_SHORTCUT = ProviderSpec(
         AppShortcut.PROVIDER_KEY,
         AppShortcut.SIZE_CLASS,
@@ -102,6 +122,8 @@ object WidgetProviders {
         CALENDAR_VERTICAL,
         BATTERY_RING,
         BATTERY_DOTS,
+        WEATHER_NOW,
+        WEATHER_FORECAST,
         APP_SHORTCUT
     )
 

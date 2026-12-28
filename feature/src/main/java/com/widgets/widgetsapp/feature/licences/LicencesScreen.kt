@@ -20,10 +20,11 @@ import timber.log.Timber
 fun LicencesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         Timber.d(
-            "licences shown: %d assets, %d fonts, %d libraries",
+            "licences shown: %d assets, %d fonts, %d libraries, %d data",
             LicenceList.ASSETS.size,
             LicenceList.FONTS.size,
-            LicenceList.LIBRARIES.size
+            LicenceList.LIBRARIES.size,
+            LicenceList.DATA.size
         )
     }
     LazyColumn(modifier.padding(horizontal = 16.dp)) {
@@ -40,6 +41,8 @@ fun LicencesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         items(LicenceList.FONTS) { Entry(it) }
         item { Heading(stringResource(R.string.licences_libraries)) }
         items(LicenceList.LIBRARIES) { Entry(it) }
+        item { Heading(stringResource(R.string.licences_data)) }
+        items(LicenceList.DATA) { Entry(it) }
     }
 }
 

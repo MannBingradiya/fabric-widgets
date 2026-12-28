@@ -71,4 +71,13 @@ object LicenceList {
         ),
         LicenceEntry("Timber", "Jake Wharton", "Apache License 2.0")
     )
+
+    /** Data the app shows from others; MET Norway asks for credit (#154, WEATHER_SOURCE.md). */
+    val DATA = listOf(
+        LicenceEntry(
+            "Weather data from MET Norway (Locationforecast)",
+            "The Norwegian Meteorological Institute",
+            "CC BY 4.0 and NLOD 2.0"
+        )
+    )
 }

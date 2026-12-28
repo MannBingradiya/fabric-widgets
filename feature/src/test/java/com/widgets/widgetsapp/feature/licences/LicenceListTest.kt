@@ -32,8 +32,14 @@ class LicenceListTest {
     }
 
     @Test
+    fun metNorwayIsCredited() {
+        assertTrue(LicenceList.DATA.any { "MET Norway" in it.name && "CC BY 4.0" in it.licence })
+    }
+
+    @Test
     fun everyEntryNamesAuthorAndLicence() {
-        (LicenceList.ASSETS + LicenceList.FONTS + LicenceList.LIBRARIES).forEach {
+        val all = LicenceList.ASSETS + LicenceList.FONTS + LicenceList.LIBRARIES + LicenceList.DATA
+        all.forEach {
             assertTrue(it.name, it.author.isNotBlank() && it.licence.isNotBlank())
         }
     }

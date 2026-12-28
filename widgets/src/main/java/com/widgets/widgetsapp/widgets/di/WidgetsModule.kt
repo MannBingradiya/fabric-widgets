@@ -11,6 +11,8 @@ import com.widgets.widgetsapp.widgets.provider.ProviderLookup
 import com.widgets.widgetsapp.widgets.provider.SystemProviderLookup
 import com.widgets.widgetsapp.widgets.registry.WidgetDefinitionRegistry
 import com.widgets.widgetsapp.widgets.ui.GlanceRefresher
+import com.widgets.widgetsapp.widgets.weather.WeatherRefresher
+import com.widgets.widgetsapp.widgets.weather.WeatherWork
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.EntryPoint
@@ -37,6 +39,11 @@ object WidgetsModule {
 
     @Provides
     fun providers(): ProviderLookup = SystemProviderLookup
+
+    /** Queues one weather refresh when weather widgets exist (#154). */
+    @Provides
+    fun weatherRefresher(@ApplicationContext context: Context): WeatherRefresher =
+        WeatherRefresher { WeatherWork.refreshIfPlaced(context) }
 
     /** The bundled catalogue (03 §4), read once on first use. */
     @Provides

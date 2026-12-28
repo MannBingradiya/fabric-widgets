@@ -17,6 +17,9 @@ import kotlinx.serialization.json.jsonPrimitive
  * Reads Locationforecast 2.0 `compact` (#150). `compact` has no daily high and low, so they come
  * from the instant temperatures grouped by local day in [zone]. A day's symbol is the one for the
  * entry nearest local noon. Returns null when the body has no usable timeseries.
+ *
+ * With [now] (#154: a cached body is read again hours later), "current" is the last entry at or
+ * before [now], and the days start at [now]'s local date; without it, the first entry and day.
  */
 object MetNoParser {
     const val DAYS = 3
@@ -24,13 +27,22 @@ object MetNoParser {
 
     private class Entry(val time: ZonedDateTime, val temperature: Double, val symbol: String?)
 
-    fun parse(body: String, zone: ZoneId): WeatherReport? {
+    fun parse(body: String, zone: ZoneId, now: Instant? = null): WeatherReport? {
         val series = runCatching {
             Json.parseToJsonElement(body).jsonObject["properties"]?.jsonObject
                 ?.get("timeseries")?.jsonArray
         }.getOrNull() ?: return null
-        val entries = series.mapNotNull { entry(it.jsonObject, zone) }
-        val first = entries.firstOrNull()
+        val all = series.mapNotNull { entry(it.jsonObject, zone) }
+        val today = now?.atZone(zone)?.toLocalDate()
+        val entries = if (today ==
+            null
+        ) {
+            all
+        } else {
+            all.filter { !it.time.toLocalDate().isBefore(today) }
+        }
+        val first = now?.let { n -> entries.lastOrNull { !it.time.toInstant().isAfter(n) } }
+            ?: entries.firstOrNull()
         val days = entries.groupBy { it.time.toLocalDate() }.entries.take(DAYS).map { (date, day) ->
             val noon = day.filter { it.symbol != null }.minByOrNull {
                 abs(it.time.toLocalTime().toSecondOfDay() - NOON.toSecondOfDay())

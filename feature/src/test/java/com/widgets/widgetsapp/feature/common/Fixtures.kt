@@ -34,6 +34,9 @@ val CLOCK = definition("clock-an0", name = "Analog clock")
 
 val SHORTCUT = definition("app_shortcut", name = "App Shortcut", category = "app")
 
+val WEATHER = definition("wx-wx0", name = "Current Weather", category = "weather")
+    .copy(dataSource = "weather", updatePolicy = "weather_worker")
+
 fun registryOf(vararg definitions: WidgetDefinition) =
     WidgetDefinitionRegistry(definitions.toList())
 

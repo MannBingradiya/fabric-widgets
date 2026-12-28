@@ -106,6 +106,20 @@ class WeatherRepositoryTest {
     }
 
     @Test
+    fun theCacheIsReadWithoutARequest() = runBlocking {
+        assertNull(repo.cached(place))
+        repo.weather(place)
+        val fresh = checkNotNull(repo.cached(place))
+        assertFalse(fresh.stale)
+        assertEquals(21.5, fresh.report.temperatureC, 0.0)
+        now += WeatherRepository.DEFAULT_REFRESH_MILLIS
+        assertTrue(checkNotNull(repo.cached(place)).stale) // past Expires
+        assertEquals(1, sent.size) // cached() never fetches
+        db.weatherDao().upsert(WeatherSnapshotEntity("18.9,72.8", "broken", now, 60))
+        assertNull(repo.cached(place))
+    }
+
+    @Test
     fun purgeDropsSnapshotsOlderThanSevenDays() = runBlocking {
         repo.weather(place)
         db.weatherDao().upsert(WeatherSnapshotEntity("0.0,0.0", "{}", now - 1, 60))

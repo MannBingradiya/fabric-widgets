@@ -8,12 +8,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.core.data.settings.AppearanceMode
 import com.widgets.widgetsapp.core.data.settings.ThemeMaterial
@@ -126,6 +128,10 @@ class AppShellTest {
         assertEquals(listOf(ThemeMaterial.DENIM, AppearanceMode.DARK, "clear"), picked)
         rule.onNodeWithText("Licences").performScrollTo().performClick()
         rule.onNodeWithText("Rough Linen texture (Poly Haven)").assertExists()
+        val metNorway = "Weather data from MET Norway (Locationforecast)"
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText(metNorway))
+        rule.onNodeWithText(metNorway).assertExists()
+        rule.onNode(hasScrollAction()).performScrollToNode(hasText("Back"))
         rule.onNodeWithText("Back").performClick()
         rule.onNodeWithText("Clear cached fabric images").assertExists()
     }

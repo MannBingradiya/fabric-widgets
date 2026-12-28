@@ -43,6 +43,11 @@ import com.widgets.widgetsapp.widgets.shortcut.AppShortcutPainter
 import com.widgets.widgetsapp.widgets.shortcut.ShortcutInk
 import com.widgets.widgetsapp.widgets.shortcut.ShortcutTile
 import com.widgets.widgetsapp.widgets.shortcut.SystemInstalledApps
+import com.widgets.widgetsapp.widgets.ui.weatherBitmap
+import com.widgets.widgetsapp.widgets.weather.WeatherFeed
+import com.widgets.widgetsapp.widgets.weather.WeatherForecast
+import com.widgets.widgetsapp.widgets.weather.WeatherNow
+import com.widgets.widgetsapp.widgets.weather.WeatherSample
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.LocalTime
@@ -66,9 +71,9 @@ data class PreviewFrame(
  * The live preview of a clock definition as one bitmap (Detail screen and cards in `:feature`).
  * It bakes the cloth like the widget does, then draws the definition's face at [LocalTime] (an
  * analog dial and hands, a digital time, date and wave, the oval clock, a calendar, a battery
- * face at the current level, or an app shortcut tile), in the provider's shape and cell ratio and
- * in the colours guarded against the baked pixels, so the preview matches the widget. [today] is
- * the date the faces show (golden tests fix it).
+ * face at the current level, a weather face with sample weather, or an app shortcut tile), in
+ * the provider's shape and cell ratio and in the colours guarded against the baked pixels, so the
+ * preview matches the widget. [today] is the date the faces show (golden tests fix it).
  */
 class PreviewRenderer(
     private val renderer: FabricRenderer,
@@ -102,6 +107,8 @@ class PreviewRenderer(
                 BatteryRing.DEFINITION_ID, BatteryDots.DEFINITION_ID ->
                     battery(definitionId, spec, baked)
                 AppShortcut.DEFINITION_ID -> shortcut(spec, baked, app)
+                WeatherNow.DEFINITION_ID, WeatherForecast.DEFINITION_ID ->
+                    weather(definitionId, spec, baked)
                 else -> analog(definitionId, choice, frame.densityDpi, spec, baked, time)
             }
         }
@@ -189,6 +196,19 @@ class PreviewRenderer(
         } else {
             BatteryPainter.ring(patch, sans, state, ink)
         }
+        val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        Canvas(out).apply { density = Bitmap.DENSITY_NONE }
+            .drawBitmap(face, patch.left.toFloat(), patch.top.toFloat(), null)
+        Timber.d("preview %s %dx%dpx", definitionId, out.width, out.height)
+        return out
+    }
+
+    /** The weather faces with the prototype's sample weather ([WeatherSample]), never real data. */
+    private fun weather(definitionId: String, spec: FabricSpec, baked: BakeResult): Bitmap {
+        val patch = PatchPixels.of(spec)
+        val locale = context.resources.configuration.locales[0]
+        val view = WeatherSample.view(today(), WeatherFeed.labels(context), locale)
+        val face = weatherBitmap(context, definitionId, patch, baked.colors, view, spec.density)
         val out = baked.bitmap.copy(Bitmap.Config.ARGB_8888, true)
         Canvas(out).apply { density = Bitmap.DENSITY_NONE }
             .drawBitmap(face, patch.left.toFloat(), patch.top.toFloat(), null)

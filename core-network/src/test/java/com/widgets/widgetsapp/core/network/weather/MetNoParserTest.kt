@@ -33,6 +33,22 @@ class MetNoParserTest {
     }
 
     @Test
+    fun withNowCurrentIsTheLatestPastEntryAndPastDaysGo() {
+        // START 2026-03-17T18:00Z; 30 h later is 2026-03-19T00:00Z, so the 17th and 18th go.
+        val now = MetNoFixture.START.plusSeconds(30L * 3600 + 1800)
+        val r = checkNotNull(MetNoParser.parse(MetNoFixture.body(), utc, now))
+        assertEquals(20.0 + 30 % 12, r.temperatureC, 0.0)
+        assertEquals(java.time.LocalDate.of(2026, 3, 19), r.days.first().date)
+        // Before the first entry: the first entry stays current.
+        val early = MetNoFixture.START.minusSeconds(3600)
+        assertEquals(
+            20.0,
+            checkNotNull(MetNoParser.parse(MetNoFixture.body(), utc, early)).temperatureC,
+            0.0
+        )
+    }
+
+    @Test
     fun theZoneMovesTheDayBoundary() {
         val kolkata = ZoneId.of("Asia/Kolkata") // UTC+5:30: 18:00Z is 23:30 local
         val r = checkNotNull(MetNoParser.parse(MetNoFixture.body(), kolkata))

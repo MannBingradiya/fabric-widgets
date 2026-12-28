@@ -38,7 +38,7 @@ class SettingsRouteTest {
         repository,
         FabricRenderer(FabricEngine(), FabricRenderer.defaultCacheBytes(), Dispatchers.Unconfined),
         places
-    )
+    ) {}
 
     private fun show() = rule.setContent {
         SettingsTheme(AppSettings()) {

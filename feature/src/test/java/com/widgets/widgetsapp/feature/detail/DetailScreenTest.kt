@@ -13,6 +13,7 @@ import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.feature.common.CLOCK
 import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
 import com.widgets.widgetsapp.feature.common.SHORTCUT
+import com.widgets.widgetsapp.feature.common.WEATHER
 import com.widgets.widgetsapp.feature.common.registryOf
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
 import org.junit.Assert.assertEquals
@@ -36,7 +37,7 @@ class DetailScreenTest {
     private fun viewModel(id: String = CLOCK.id) = DetailViewModel(
         backend,
         library,
-        registryOf(CLOCK, SHORTCUT),
+        registryOf(CLOCK, SHORTCUT, WEATHER),
         SavedStateHandle(mapOf(DetailViewModel.ARG_DEFINITION to id))
     ) { java.time.LocalTime.NOON }
 
@@ -90,6 +91,18 @@ class DetailScreenTest {
         rule.onNodeWithContentDescription("Remove Analog clock from favourites").assertExists()
         rule.onNodeWithText("Back").performClick()
         assertEquals(1, backs)
+    }
+
+    @Test
+    fun weatherShowsTheMetCredit() {
+        show(viewModel(WEATHER.id))
+        rule.onNodeWithText("Data from MET Norway").assertExists()
+    }
+
+    @Test
+    fun clocksShowNoWeatherCredit() {
+        show()
+        rule.onNodeWithText("Data from MET Norway").assertDoesNotExist()
     }
 
     @Test

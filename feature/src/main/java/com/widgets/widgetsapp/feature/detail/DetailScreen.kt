@@ -37,6 +37,9 @@ import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 /** Side of the preview square in dp (a 2x2 widget is about 146 dp). */
 const val PREVIEW_DP = 180f
 
+/** Registry `dataSource` of the weather definitions: their Detail shows the MET credit. */
+const val WEATHER_DATA = "weather"
+
 /** Detail route: connects [DetailScreen] to [DetailViewModel]; [onBack] leaves the screen. */
 @Composable
 fun DetailRoute(
@@ -65,6 +68,7 @@ fun DetailRoute(
         notice = notice,
         favourite = favourite,
         app = if (viewModel.needsApp) AppRow(app?.label) else null,
+        credit = definition.dataSource == WEATHER_DATA,
         actions = DetailActions(
             material = viewModel::setMaterial,
             preset = viewModel::setPreset,
@@ -123,7 +127,8 @@ fun DetailScreen(
     favourite: Boolean,
     actions: DetailActions,
     modifier: Modifier = Modifier,
-    app: AppRow? = null
+    app: AppRow? = null,
+    credit: Boolean = false
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -133,6 +138,14 @@ fun DetailScreen(
         }
         Text(title, style = MaterialTheme.typography.headlineSmall)
         PreviewCard(preview, baking, PREVIEW_DP)
+        if (credit) {
+            // MET Norway's terms ask for credit where its data is shown (#154, user decision).
+            Text(
+                stringResource(R.string.detail_weather_credit),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         app?.let { AppSection(it, actions.app) }
         LookSection(state, actions)
         KnobSection(state, actions)

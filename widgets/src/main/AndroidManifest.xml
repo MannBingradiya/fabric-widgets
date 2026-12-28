@@ -77,6 +77,28 @@
                 android:resource="@xml/battery_dots_info" />
         </receiver>
         <receiver
+            android:name=".weather.WeatherNowProvider"
+            android:exported="true"
+            android:label="@string/weather_now_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_now_info" />
+        </receiver>
+        <receiver
+            android:name=".weather.WeatherForecastProvider"
+            android:exported="true"
+            android:label="@string/weather_forecast_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_forecast_info" />
+        </receiver>
+        <receiver
             android:name=".shortcut.AppShortcutProvider"
             android:exported="true"
             android:label="@string/app_shortcut_label">

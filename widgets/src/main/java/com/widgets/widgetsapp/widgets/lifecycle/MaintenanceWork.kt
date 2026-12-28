@@ -9,13 +9,14 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
+import com.widgets.widgetsapp.widgets.weather.WeatherEntryPoint
 import java.util.concurrent.TimeUnit
 import timber.log.Timber
 
 /**
  * The daily maintenance worker (K1, #148; DATABASE_DESIGN §3.5): expired pending rows, reconcile,
  * and rows orphaned longer than the grace period. Scheduled at app start; a queued one is kept.
- * The weather purge joins it with the weather work.
+ * It also drops weather snapshots older than 7 days (#154).
  */
 object MaintenanceWork {
     const val UNIQUE_NAME = "daily-maintenance"
@@ -41,7 +42,9 @@ object MaintenanceWork {
             deps.renderer(),
             listOf(context.filesDir, context.cacheDir)
         )
-        return lifecycle.maintain(WidgetLifecycleWorker.liveIds(context))
+        val result = lifecycle.maintain(WidgetLifecycleWorker.liveIds(context))
+        WeatherEntryPoint.get(context).weather().purgeOld()
+        return result
     }
 }
 
