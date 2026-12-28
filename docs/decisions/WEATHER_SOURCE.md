@@ -32,6 +32,6 @@ The app calls **MET Norway Locationforecast 2.0 `compact`** (`https://api.met.no
 ## Work
 1. Client and cache (#150): `MetNoClient`, `MetNoParser`, `RoundedLocation` in `core-network`; `WeatherRepository` in `core-data`.
 2. Location: coarse location (asked only when chosen, with a rationale) or a typed city through the platform geocoder; the permission tests moved here from T1.
-3. The `wx-wx0` and `wx-wx2` faces, the weather worker with backoff, the weather purge in daily maintenance, the credit, and a realme check.
+3. The `wx-wx0` and `wx-wx2` faces, the weather worker with backoff, the weather purge in daily maintenance, the credit, and a realme check (#154). User decisions: the prototype's default sizes only (2x2, 4x2), the credit in the app only (under the weather preview on Detail and in Licences; the faces stay as in the prototype), and an hourly refresh on a network with backoff.
 
 Sources: docs.api.met.no (HowTO, FAQ, Terms of Service, License, locationforecast data model and reference); open-meteo.com terms and pricing.

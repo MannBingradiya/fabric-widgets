@@ -8,13 +8,17 @@ import com.widgets.widgetsapp.core.data.db.FabricDatabase
 import com.widgets.widgetsapp.core.data.db.FileKind
 import com.widgets.widgetsapp.core.data.db.InstanceFileEntity
 import com.widgets.widgetsapp.core.data.db.PendingPlacementEntity
+import com.widgets.widgetsapp.core.data.db.WeatherSnapshotEntity
 import com.widgets.widgetsapp.core.data.db.WidgetStatus
+import com.widgets.widgetsapp.core.data.repo.WeatherRepository
 import com.widgets.widgetsapp.core.data.repo.WidgetRepository
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.widgets.di.WidgetEntryPoint
 import com.widgets.widgetsapp.widgets.pin.PinClaimer
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
+import com.widgets.widgetsapp.widgets.weather.FakeWeatherDeps
+import com.widgets.widgetsapp.widgets.weather.WeatherEntryPoint
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -47,6 +51,7 @@ class MaintenanceTest {
     @After
     fun close() {
         WidgetEntryPoint.override = null
+        WeatherEntryPoint.override = null
         db.close()
     }
 
@@ -135,10 +140,16 @@ class MaintenanceTest {
             override fun pinClaimer() =
                 PinClaimer(repo, { _, _ -> }) { _, _ -> WidgetProviders.ANALOG }
         }
+        WeatherEntryPoint.override = FakeWeatherDeps(db, now = now)
+        val old = WeatherSnapshotEntity("0.0,0.0", "{}", now, 60)
+        db.weatherDao().upsert(old)
+        now += WeatherRepository.MAX_AGE_MILLIS + 1
+        (WeatherEntryPoint.override as FakeWeatherDeps).now = now
         repo.createFromChoice(1, "p", "2x2", "clock-an0", "{}", "{}")
         // The test launcher has no widgets: the glitch guard keeps the row active.
         assertFalse(MaintenanceWork.run(app).reconciled)
         assertEquals(WidgetStatus.ACTIVE, repo.instance(1)?.instance?.status)
+        assertNull(db.weatherDao().get("0.0,0.0")) // weather older than 7 days is purged (#154)
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.widgets.widgetsapp.core.data.weather.CityResult
 import com.widgets.widgetsapp.core.data.weather.WeatherPlaceRepository
 import com.widgets.widgetsapp.core.data.weather.WeatherPlaceState
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.widgets.weather.WeatherRefresher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
@@ -40,7 +41,8 @@ enum class SettingsNotice {
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val renderer: FabricRenderer,
-    private val places: WeatherPlaceRepository
+    private val places: WeatherPlaceRepository,
+    private val weather: WeatherRefresher
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> =
         repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
@@ -56,7 +58,10 @@ class SettingsViewModel @Inject constructor(
     fun setAppearance(appearance: AppearanceMode) =
         save("appearance") { repository.setAppearance(appearance) }
 
-    fun setUnit(unit: TemperatureUnit) = save("unit") { repository.setUnit(unit) }
+    fun setUnit(unit: TemperatureUnit) = save("unit") {
+        repository.setUnit(unit)
+        weather.refresh() // the widgets redraw in the new unit
+    }
 
     /** Saves the city and looks up its place (04 §3: the default weather location). */
     fun setDefaultCity(city: String) = save("city") {
@@ -65,12 +70,19 @@ class SettingsViewModel @Inject constructor(
             CityResult.UNAVAILABLE -> SettingsNotice.CITY_LOOKUP_FAILED
             CityResult.SAVED, CityResult.CLEARED -> SettingsNotice.CITY_SAVED
         }
+        weather.refresh()
     }
 
     /** "Use my location" with the permission granted: store a fresh coarse fix if one comes. */
-    fun useDeviceLocation() = save("location on") { places.setUseDevice(true) }
+    fun useDeviceLocation() = save("location on") {
+        places.setUseDevice(true)
+        weather.refresh()
+    }
 
-    fun stopDeviceLocation() = save("location off") { places.setUseDevice(false) }
+    fun stopDeviceLocation() = save("location off") {
+        places.setUseDevice(false)
+        weather.refresh()
+    }
 
     /** The system dialog is about to show. */
     fun permissionAsked() = save("location asked") { places.markAsked() }

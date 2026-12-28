@@ -144,6 +144,38 @@
     "wave": "v0.9"
   },
   {
+    "id": "wx-wx0",
+    "name": "Current Weather",
+    "category": "weather",
+    "family": "weather",
+    "providerKey": "WeatherNowProvider",
+    "supportedSizes": ["2x2"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "weather",
+    "capabilities": [],
+    "updatePolicy": "weather_worker",
+    "tier": "FREE",
+    "wave": "v0.9"
+  },
+  {
+    "id": "wx-wx2",
+    "name": "Three-day Forecast",
+    "category": "weather",
+    "family": "weather",
+    "providerKey": "WeatherForecastProvider",
+    "supportedSizes": ["4x2"],
+    "materials": ["linen", "denim"],
+    "appearances": ["light", "dark"],
+    "configSchemaVersion": 1,
+    "dataSource": "weather",
+    "capabilities": [],
+    "updatePolicy": "weather_worker",
+    "tier": "FREE",
+    "wave": "v0.9"
+  },
+  {
     "id": "app_shortcut",
     "name": "App Shortcut",
     "category": "app",

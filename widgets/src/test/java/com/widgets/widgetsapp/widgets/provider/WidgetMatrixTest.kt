@@ -200,8 +200,8 @@ class WidgetMatrixTest {
 
     @Test
     fun theMatrixCoversEveryProviderAndDefinition() {
-        assertEquals(7, WidgetProviders.ALL.size)
-        assertEquals(10, definitions().size)
+        assertEquals(9, WidgetProviders.ALL.size)
+        assertEquals(12, definitions().size)
     }
 
     private fun definitions(): List<Pair<ProviderSpec, String>> =

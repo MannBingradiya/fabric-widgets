@@ -7,6 +7,7 @@ import com.widgets.widgetsapp.core.network.weather.MetNoClient
 import com.widgets.widgetsapp.core.network.weather.MetNoParser
 import com.widgets.widgetsapp.core.network.weather.RoundedLocation
 import com.widgets.widgetsapp.core.network.weather.WeatherReport
+import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -62,6 +63,16 @@ class WeatherRepository(
         }
     }
 
+    /**
+     * The stored report without a request (#154: the widgets render from the cache; the weather
+     * worker fetches). [WeatherResult.stale] is true once the stored `Expires` has passed.
+     */
+    suspend fun cached(location: RoundedLocation): WeatherResult? = withContext(io) {
+        val row = dao.get(location.key) ?: return@withContext null
+        val stored = decode(row.json) ?: return@withContext null
+        result(stored, row.fetchedAt, stale = time.now() >= stored.expiresAt)
+    }
+
     /** Daily maintenance (DATABASE_DESIGN §3.5): drops snapshots fetched more than 7 days ago. */
     suspend fun purgeOld(): Int {
         val purged = dao.purgeOlderThan(time.now() - MAX_AGE_MILLIS)
@@ -75,7 +86,7 @@ class WeatherRepository(
         now: Long
     ): WeatherResult? {
         val stored = Stored(f.body, expiry(f.expiresAt, now), f.lastModified)
-        val report = MetNoParser.parse(f.body, zone()) ?: return null
+        val report = MetNoParser.parse(f.body, zone(), Instant.ofEpochMilli(now)) ?: return null
         save(location, stored, now)
         Timber.i("weather fetched: %d days", report.days.size)
         return WeatherResult(report, now, stale = false)
@@ -107,7 +118,8 @@ class WeatherRepository(
     }
 
     private fun result(stored: Stored, fetchedAt: Long, stale: Boolean): WeatherResult? =
-        MetNoParser.parse(stored.body, zone())?.let { WeatherResult(it, fetchedAt, stale) }
+        MetNoParser.parse(stored.body, zone(), Instant.ofEpochMilli(time.now()))
+            ?.let { WeatherResult(it, fetchedAt, stale) }
 
     private suspend fun save(location: RoundedLocation, stored: Stored, now: Long) = dao.upsert(
         WeatherSnapshotEntity(

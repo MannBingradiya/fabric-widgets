@@ -31,8 +31,8 @@ import org.robolectric.annotation.GraphicsMode
  * T1 golden tests (#142): every shipped definition's preview (the widget's cloth bake and face
  * painters) in Linen (Ivory) and Denim (Indigo), Light and Dark, at a 120 dp preview (240 px on
  * the long side) in each provider's cell ratio. Inputs are fixed: 10:09 on [DATE], the battery at
- * 64% on battery, the app shortcut as its placeholder. References are our own renders in
- * src/test/resources/golden/: a regression check. Re-record on purpose with
+ * 64% on battery, the app shortcut as its placeholder, the weather faces with the sample weather.
+ * References are our own renders in src/test/resources/golden/: a regression check. Re-record on purpose with
  * `gradlew :widgets:testDebugUnitTest -Pgolden.record`; on failure expected, actual and diff images
  * go to build/reports/golden/. `TextClock` faces on the device are not covered: Robolectric does
  * not render them, so these lock in the preview painters that match them.
@@ -71,8 +71,8 @@ class WidgetGoldenTest {
 
     @Test
     fun everyShippedDefinitionIsCovered() {
-        assertEquals(10, ids.size)
-        assertEquals(40, cases.size)
+        assertEquals(12, ids.size)
+        assertEquals(48, cases.size)
         assertEquals(cases.size, cases.map { it.file }.toSet().size)
     }
 

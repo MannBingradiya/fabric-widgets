@@ -9,6 +9,8 @@ import com.widgets.widgetsapp.widgets.clock.ClockDigital
 import com.widgets.widgetsapp.widgets.clock.ClockOval
 import com.widgets.widgetsapp.widgets.provider.WidgetProviders
 import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.weather.WeatherForecast
+import com.widgets.widgetsapp.widgets.weather.WeatherNow
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -43,7 +45,9 @@ class WidgetDefinitionRegistryTest {
         assertEquals(
             ClockAnalog.DEFINITION_IDS + ClockDigital.DEFINITION_IDS + ClockOval.DEFINITION_ID +
                 CalendarVertical.DEFINITION_ID + CalendarOval.DEFINITION_ID +
-                BatteryRing.DEFINITION_ID + BatteryDots.DEFINITION_ID + AppShortcut.DEFINITION_ID,
+                BatteryRing.DEFINITION_ID + BatteryDots.DEFINITION_ID +
+                WeatherNow.DEFINITION_ID + WeatherForecast.DEFINITION_ID +
+                AppShortcut.DEFINITION_ID,
             bundled.all().map { it.id }
         )
         ClockAnalog.DEFINITION_IDS.forEach { id ->
@@ -85,7 +89,15 @@ class WidgetDefinitionRegistryTest {
         assertEquals("app", shortcut.category)
         assertEquals("user_action", shortcut.updatePolicy)
         assertEquals(listOf("1x1"), shortcut.supportedSizes)
-        assertEquals(listOf("clock", "calendar", "battery", "app"), bundled.categories())
+        listOf(WeatherNow.DEFINITION_ID, WeatherForecast.DEFINITION_ID).forEach { id ->
+            val weather = checkNotNull(bundled.get(id))
+            assertEquals("weather", weather.category)
+            assertEquals("weather_worker", weather.updatePolicy)
+            assertEquals(emptyList<String>(), weather.capabilities) // city weather needs none
+        }
+        assertEquals(listOf("2x2"), bundled.get(WeatherNow.DEFINITION_ID)?.supportedSizes)
+        assertEquals(listOf("4x2"), bundled.get(WeatherForecast.DEFINITION_ID)?.supportedSizes)
+        assertEquals(listOf("clock", "calendar", "battery", "weather", "app"), bundled.categories())
     }
 
     @Test

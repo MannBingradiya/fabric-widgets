@@ -84,6 +84,8 @@
     <string name="licences_assets">Textures</string>
     <string name="licences_fonts">Fonts</string>
     <string name="licences_libraries">Libraries</string>
+    <string name="licences_data">Data</string>
+    <string name="detail_weather_credit">Data from MET Norway</string>
     <string name="back">Back</string>
     <string name="detail_missing_title">Widget not available</string>
     <string name="detail_missing_body">This widget is not in this version of the app.</string>
