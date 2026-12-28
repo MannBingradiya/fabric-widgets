@@ -151,6 +151,17 @@ Logcat was recorded to files and the database was copied (`run-as`) before and a
 - W3c could not check adding a widget from the launcher's own widget list. A live log recording (log buffer raised to 16M for the check, then set back to 256K) showed that all four widgets added during it (110, 111 app shortcuts, 112 battery dots, 113 analog clock) came from the in-app Add to home screen button (`CONFIRM_PIN_APPWIDGET`, then `pin claim … ready`). `ConfigureActivity` never started.
 - So there is no evidence of a bug in the widget-list path, and it is still not checked on a device. `SetUpFlowTest` covers its decisions in code (user decision).
 
+## Device check (weather, #154, realme RMX3997, Android 16)
+A partial check: the build had no `metno.contact`, so no request reached MET Norway. The user chose to record what was confirmed and leave the rest for a later round.
+- Confirmed from the log, the WorkManager database and the widget service:
+  - Four `wx-wx0` widgets placed from Detail (Ivory and Indigo, Light and System appearance, a blanket stitch). Each placement was accepted and claimed by `WeatherNowProvider`.
+  - `weather-refresh` queued as periodic work: every hour, connected network only, exponential backoff from 10 minutes. It ran once.
+  - A one-time refresh ran when a widget was added, when the unit changed, when "Use my location" was turned on and when the app opened. Each run redrew the placed widgets.
+  - With "Use my location" off and no city place, the run found no place (`place=false`) and the widgets drew the message face.
+  - With it on, the device place was found and used (`place=true`). The request was skipped for the missing contact, the run counted as failed (`fresh=false`) and is retried.
+- Not checked yet: the `wx-wx2` forecast on the phone (it was not placed), the face text as seen on the home screen, the credit on Detail and the Data section in Licences on the phone, removing the last widget, and a real fetch with a contact.
+- Found: the realme's own geocoder fails even with Location on (see `core-data.md`, Known limits).
+
 ## Lifecycle (01 §5 Cleanup, DATABASE_DESIGN §3.5)
 - `GlanceAppWidgetReceiver` calls `goAsync()` itself, and its docs say an override must not call it again. So the receiver queues a one-time `WidgetLifecycleWorker` (WorkManager) and then calls `super`. This replaces DATABASE_DESIGN's "goAsync and a coroutine"; a worker also survives the process being killed. Glance does the same on some OEMs.
 - **Delete:**
