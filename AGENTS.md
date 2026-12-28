@@ -18,7 +18,7 @@ Summary: no hallucination; never resolve a conflict silently; plan before you ch
 
 ## Project context
 - Repos: `fabric-widgets` (this Android repo; GitHub `MannBingradiya/fabric-widgets`, private). `fabric-backend` (GitHub `MannBingradiya/fabric-backend`, private; Firebase: Cloud Functions 2nd gen in TypeScript, Firestore; `docs/decisions/D5_BACKEND_FIREBASE.md`) is built in its own repo and chat, and connected to the app later through `core-network`. No backend code in this repo.
-- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); `:app`, `core-data`, `core-fabric` and `widgets` have code. The debug-only F4 `:spike` sandbox was deleted after W1 (#87); its results are in `docs/spikes/SPIKE_LOG.md`.
+- 7 Gradle modules (per 01 §4): `app`, `core-fabric`, `core-data`, `core-network`, `core-design`, `feature`, `widgets`. All exist (F1); all have code (`core-network` since #150: the MET Norway weather client). The debug-only F4 `:spike` sandbox was deleted after W1 (#87); its results are in `docs/spikes/SPIKE_LOG.md`.
 - Clean Architecture + MVVM, local-first. The UI goes through ViewModels and repositories only.
 - Two runtimes: the Compose app, and launcher widgets (Glance + AndroidRemoteViews). They share definitions, configs and the Fabric Engine, not UI code.
 - Dev style: issue-based, small PRs; Claude Code writes boilerplate; humans review Fabric Engine maths and billing line by line.
@@ -122,6 +122,6 @@ Whenever requirements or features change, update `docs/features/<name>.md`, its 
 - `backend-api-review` — review `fabric-backend` diffs that touch the HTTP API (handlers, request/response types, error shape, rate limiting, App Check).
 - `functions-code-review` — review other `fabric-backend` TypeScript changes (Firestore transactions, scheduled jobs, migrations, config).
 - `new-widget` — the checklist for adding a widget definition end to end.
-- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`, `feature-logging`, `feature-core-data`, `feature-core-fabric`, `feature-widgets`, `feature-feature` (app screens and `core-design` tokens).
+- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`, `feature-logging`, `feature-core-data`, `feature-core-fabric`, `feature-core-network`, `feature-widgets`, `feature-feature` (app screens and `core-design` tokens).
 
 Add any other new skill only after the same instruction has been given three times. Feature skills are exempt from this rule.

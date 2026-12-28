@@ -27,7 +27,7 @@ Rules (01 §4):
 | `app` | Application, MainActivity, navigation, Hilt wiring, ConfigureActivity, pin flow |
 | `core-fabric` | FabricSpec, resolver, contrast guard, tile store, renderer, stitch engine, bitmap cache |
 | `core-data` | Room, DataStore, repositories, EntitlementPolicy |
-| `core-network` | Retrofit client, DTOs |
+| `core-network` | MET Norway weather client on `HttpURLConnection` (no Retrofit; #150, `docs/decisions/WEATHER_SOURCE.md`), parser, `RoundedLocation` |
 | `core-design` | Tokens (Linen/Denim × Light/Dark), typography, Compose components |
 | `feature` | Packages: home, catalog, detail, favourites, settings, paywall |
 | `widgets` | Definitions and renderers, packages by family |
