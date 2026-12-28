@@ -24,7 +24,8 @@ The app calls **MET Norway Locationforecast 2.0 `compact`** (`https://api.met.no
 ## Effects
 - **v0.5 exit 5** was "weather endpoint in staging". With this decision it becomes "weather in the app from MET Norway, checked on the realme". No backend deploy is needed for it.
 - **Firebase** stays the backend for billing verification (M2, v0.9). Its functions need Blaze then, whatever the weather route.
-- `ACCESS_COARSE_LOCATION` (foreground only) and `INTERNET` were already approved; `INTERNET` is now declared in `core-network`.
+- `ACCESS_COARSE_LOCATION` (foreground only) and `INTERNET` were already approved; `INTERNET` is declared in `core-network`, `ACCESS_COARSE_LOCATION` in `core-data` (#152).
+- **Privacy and Data safety:** the approximate place (1 decimal, about 11 km), from the typed city or from coarse location, is sent to MET Norway to get the forecast. The Play Data safety form and the privacy policy must say so (approximate location, shared with a third party for app functionality, not stored by us off the phone).
 - `core-network` uses the platform `HttpURLConnection`, not Retrofit (Retrofit is not installed and would need approval).
 - DATABASE_DESIGN's weather cache table is used unchanged: `Expires` and `Last-Modified` are stored inside its JSON.
 

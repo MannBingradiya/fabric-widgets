@@ -28,6 +28,14 @@ class RoundedLocation private constructor(private val latTenths: Int, private va
         private const val MAX_LAT = 90.0
         private const val MAX_LON = 180.0
 
+        /** Reads a stored [key]; null when it is not one. */
+        fun parse(key: String?): RoundedLocation? {
+            val parts = key?.split(',')?.mapNotNull(String::toDoubleOrNull)
+            return parts?.takeIf { it.size == 2 }?.let { (lat, lon) ->
+                runCatching { of(lat, lon) }.getOrNull()
+            }
+        }
+
         fun of(lat: Double, lon: Double): RoundedLocation {
             require(lat in -MAX_LAT..MAX_LAT && lon in -MAX_LON..MAX_LON) { "out of range" }
             return RoundedLocation((lat * TENTHS).roundToInt(), (lon * TENTHS).roundToInt())

@@ -5,7 +5,7 @@ Talks to services outside the phone. Today: weather from MET Norway Locationfore
 
 ## Key files
 - `core-network/src/main/java/com/widgets/widgetsapp/core/network/weather/`
-  - `RoundedLocation.kt`: a place rounded to 1 decimal (about 11 km). The only form a place leaves the phone or is stored in. `key` is the query text and the cache key; `toString` hides it.
+  - `RoundedLocation.kt`: a place rounded to 1 decimal (about 11 km). The only form a place leaves the phone or is stored in. `key` is the query text and the cache key; `toString` hides it; `parse(key)` reads a stored key back (null when invalid, #152).
   - `MetNoClient.kt`: `fetch(location, lastModified)` returns `FetchResult.Fresh` (body, `Expires`, `Last-Modified`), `NotModified` or `Failed(code, reason)`. Sends `User-Agent: FabricWidgets/1.0 <contact>` and `If-Modified-Since`. `fromBuild()` uses `BuildConfig.METNO_CONTACT`.
   - `MetNoParser.kt`: `parse(body, zone)` gives a `WeatherReport`: the first entry's temperature and symbol, and 3 local days with high, low (from the hourly temperatures; `compact` has no daily values) and the symbol nearest local noon. Missing symbols fall back to the 6- or 12-hour period, then `unknown`. Null when there is no usable timeseries.
   - `WeatherReport.kt`: `WeatherReport`, `DayForecast` (Celsius; units are converted at display).

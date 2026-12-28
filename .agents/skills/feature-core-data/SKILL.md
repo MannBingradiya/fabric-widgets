@@ -11,6 +11,7 @@ Source of truth: `docs/features/core-data.md`. Read it before changing anything 
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/db/` — `Entities.kt`, `Daos.kt`, `FabricDatabase.kt`, `DatabaseModule.kt`
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/repo/WidgetRepository.kt`
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/repo/WeatherRepository.kt` — MET Norway weather with MET's cache rules (#150); see `feature-core-network`
+- `core-data/src/main/java/com/widgets/widgetsapp/core/data/weather/` — `WeatherPlaces` (city or coarse device place, rounded, in DataStore), `PlaceLookup` (platform geocoder and location), `WeatherModule` (#152)
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/config/` — `WidgetConfig.kt`, `ConfigMigrator.kt`
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/library/` — `LibraryRepository` (favourites, saved presets) for the app screens
 - `core-data/schemas/.../FabricDatabase/1.json` — committed schema v1

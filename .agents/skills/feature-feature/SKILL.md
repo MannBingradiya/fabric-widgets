@@ -19,6 +19,7 @@ Source of truth: `docs/features/feature.md`. Read it before changing anything he
 - New tab or route: add it to `TopLevel` or `Routes`, add a `composable` in `AppShell` and a slot in `ShellScreens` (tests replace the slots), pass the Scaffold padding to the screen.
 - New definition on Home or Explore: add it to the registry (`widgets` skill); cards and filters follow. `DetailBackend.preview(definitionId, ...)` and `pin(definitionId, ...)` take the definition, so its preview and pin work once `:widgets` renders it.
 - Detail opens over the current tab with `ShellNav.openDetail(id)` or `openPreset(id)`; it reads its arguments from `SavedStateHandle` (`DetailViewModel.ARG_DEFINITION`, `ARG_PRESET`).
+- Weather location (#152): `WeatherPlaceRepository` in `core-data`; the Settings route owns the permission launcher and rechecks on resume (`LifecycleResumeEffect`). Never log the city or a place.
 - New setting: add a field to `AppSettings`, a key and setter in `DataStoreSettingsRepository` (unknown values fall back to the default), a ViewModel action and a control; test the round trip.
 - New texture, font or library: add the ledger row and a `LicenceList` entry in the same PR.
 - New fabric control: add a `FabricKnob` with a step and the stored range (never a slider), a label, and a `CustomiseState` test at both limits.

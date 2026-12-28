@@ -26,6 +26,15 @@ class RoundedLocationTest {
         assertNotEquals(RoundedLocation.of(18.91, 72.82), "18.9,72.8")
     }
 
+    @Test
+    fun aStoredKeyReadsBack() {
+        assertEquals(RoundedLocation.of(18.9, 72.8), RoundedLocation.parse("18.9,72.8"))
+        assertEquals(null, RoundedLocation.parse(null))
+        assertEquals(null, RoundedLocation.parse("18.9"))
+        assertEquals(null, RoundedLocation.parse("a,b"))
+        assertEquals(null, RoundedLocation.parse("95.0,1.0"))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun outOfRangeIsRejected() {
         RoundedLocation.of(91.0, 0.0)
