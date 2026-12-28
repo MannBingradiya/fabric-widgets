@@ -28,6 +28,7 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
   - `purgeOrphans(before)`: deletes rows orphaned since before that time; returns file paths. `purgeOrphansOlderThan(ageMillis)` uses the repository's clock.
   - `activeIds()`, `purgeExpiredPending()`: for the daily worker.
 - `ConfigMigrator.upgrade(raw, storedVersion)`: config JSON to `WidgetConfig` at the current version; unknown keys ignored; `textureIntensity` 0–1, `weaveScale` 0.4–1.4, `zoom` 0.5–2.4 clamped.
+- `WeatherRepository` (#150): `weather(RoundedLocation)` returns `WeatherResult(report, fetchedAt, stale)` from MET Norway through `core-network`. Cache rules: no request before the stored `Expires` (at least 30 minutes, 3 hours when missing), then `If-Modified-Since`; `304` renews the stored data; a failure or an unreadable body serves the stored data as stale; nothing stored gives null. `Expires` and `Last-Modified` live inside `weather_snapshot.json`, so the schema is unchanged. `purgeOld()` drops snapshots fetched more than 7 days ago. Never logs a location.
 - `LibraryRepository` for favourites and presets (`:feature` screens); DAOs directly for other simple reads (`observeInstanceWithConfig`, weather cache). `PresetDao.byId(id)` reads one preset (a query only; the schema is unchanged).
 
 ## Workflows
