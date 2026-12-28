@@ -173,6 +173,9 @@ private fun WeatherSection(
     if (notice == SettingsNotice.CITY_NOT_FOUND) {
         Muted(stringResource(R.string.settings_city_not_found))
     }
+    if (notice == SettingsNotice.CITY_LOOKUP_FAILED) {
+        Muted(stringResource(R.string.settings_city_lookup_failed))
+    }
 }
 
 @Composable

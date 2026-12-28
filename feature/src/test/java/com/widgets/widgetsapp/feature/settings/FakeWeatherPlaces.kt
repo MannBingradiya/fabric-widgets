@@ -11,7 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class FakeWeatherPlaces(
     private val settings: SettingsRepository,
     var known: Set<String> = setOf("Pune"),
-    var fixAvailable: Boolean = true
+    var fixAvailable: Boolean = true,
+    var lookupFails: Boolean = false
 ) : WeatherPlaceRepository {
     override val state = MutableStateFlow(WeatherPlaceState())
 
@@ -24,6 +25,7 @@ class FakeWeatherPlaces(
         state.value = state.value.copy(cityFound = found)
         return when {
             text.isEmpty() -> CityResult.CLEARED
+            lookupFails -> CityResult.UNAVAILABLE
             found -> CityResult.SAVED
             else -> CityResult.NOT_FOUND
         }

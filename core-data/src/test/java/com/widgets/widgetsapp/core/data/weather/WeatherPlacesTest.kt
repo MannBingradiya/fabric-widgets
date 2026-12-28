@@ -49,6 +49,15 @@ class WeatherPlacesTest {
     }
 
     @Test
+    fun aFailedLookupKeepsTheTextAndDropsTheOldPlace(): Unit = runBlocking {
+        places.saveCity("Pune")
+        val failing = WeatherPlaces(store, settings, { throw GeocoderUnavailable("down") }, { fix })
+        assertEquals(CityResult.UNAVAILABLE, failing.saveCity("Mumbai"))
+        assertEquals("Mumbai", settings.settings.first().defaultCity)
+        assertNull(failing.current())
+    }
+
+    @Test
     fun theDevicePlaceWinsWhileTheSwitchIsOn(): Unit = runBlocking {
         places.saveCity("Pune")
         assertTrue(places.setUseDevice(true))

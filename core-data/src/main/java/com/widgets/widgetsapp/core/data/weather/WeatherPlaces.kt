@@ -26,7 +26,14 @@ data class WeatherPlaceState(
 )
 
 /** Result of saving the Settings city. */
-enum class CityResult { SAVED, CLEARED, NOT_FOUND }
+enum class CityResult {
+    SAVED,
+    CLEARED,
+    NOT_FOUND,
+
+    /** The geocoder failed (for example the realme's with location off); try again later. */
+    UNAVAILABLE
+}
 
 /** The weather place, as the app screens and workers use it (#152). */
 interface WeatherPlaceRepository {
@@ -90,10 +97,17 @@ class WeatherPlaces @Inject constructor(
             edit { it.remove(CITY_PLACE) }
             return CityResult.CLEARED
         }
-        val found = geocoder.find(text)?.let { RoundedLocation.of(it.lat, it.lon) }
-        edit { p -> if (found != null) p[CITY_PLACE] = found.key else p.remove(CITY_PLACE) }
-        Timber.i("weather city saved, found=%b", found != null)
-        return if (found != null) CityResult.SAVED else CityResult.NOT_FOUND
+        val (result, place) = try {
+            val found = geocoder.find(text)?.let { RoundedLocation.of(it.lat, it.lon) }
+            (if (found != null) CityResult.SAVED else CityResult.NOT_FOUND) to found
+        } catch (e: GeocoderUnavailable) {
+            Timber.w(e, "weather city lookup failed")
+            CityResult.UNAVAILABLE to null
+        }
+        // No place: the old one belongs to the old text, so it goes too.
+        edit { p -> if (place != null) p[CITY_PLACE] = place.key else p.remove(CITY_PLACE) }
+        Timber.i("weather city saved: %s", result)
+        return result
     }
 
     /** Turns "Use my location" on (with a fresh fix) or off (the stored fix is dropped). */

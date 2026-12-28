@@ -60,6 +60,7 @@
     <string name="settings_location">Location</string>
     <string name="settings_location_status">Not used. Weather uses the default city.</string>
     <string name="settings_city_not_found">City not found. Check the spelling.</string>
+    <string name="settings_city_lookup_failed">City lookup not available right now. City saved; try again later.</string>
     <string name="settings_location_use">Use my location</string>
     <string name="settings_location_on">Using your approximate location (about 11 km).</string>
     <string name="settings_location_waiting">Location not available yet. Weather uses the default city.</string>

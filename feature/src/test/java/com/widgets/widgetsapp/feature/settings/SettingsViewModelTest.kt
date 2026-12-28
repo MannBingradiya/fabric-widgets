@@ -66,6 +66,11 @@ class SettingsViewModelTest {
         viewModel.setDefaultCity(" ")
         idle()
         assertEquals(SettingsNotice.CITY_SAVED, viewModel.notice.value) // cleared
+        places.lookupFails = true
+        viewModel.setDefaultCity("Pune")
+        idle()
+        assertEquals(SettingsNotice.CITY_LOOKUP_FAILED, viewModel.notice.value)
+        assertEquals("Pune", viewModel.settings.value.defaultCity)
     }
 
     @Test

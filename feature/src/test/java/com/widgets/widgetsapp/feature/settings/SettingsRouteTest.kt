@@ -113,6 +113,10 @@ class SettingsRouteTest {
         rule.onNodeWithText("Default city").performTextInput("x")
         rule.onNodeWithText("Save city").performScrollTo().performClick()
         rule.onNodeWithText("City not found. Check the spelling.").assertExists()
+        places.lookupFails = true
+        rule.onNodeWithText("Save city").performScrollTo().performClick()
+        rule.onNodeWithText("City lookup not available right now. City saved; try again later.")
+            .assertExists()
         rule.onNodeWithText("Clear cached fabric images").performScrollTo().performClick()
         rule.onNodeWithText("Cached fabric images cleared").assertExists()
     }

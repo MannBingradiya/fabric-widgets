@@ -3,12 +3,18 @@ package com.widgets.widgetsapp.core.data.weather
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Address
 import android.location.Geocoder
 import android.location.LocationManager
 import android.os.Build
+import androidx.annotation.RequiresApi
 import java.io.IOException
 import java.util.Locale
+import java.util.Optional
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -21,8 +27,12 @@ data class LatLon(val lat: Double, val lon: Double) {
     override fun toString(): String = "LatLon(hidden)"
 }
 
-/** City text to coordinates (04 §3: manual city). Null when not found or no geocoder. */
+/** The lookup service failed (none on the device, an error, a timeout): not a "no match". */
+class GeocoderUnavailable(message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/** City text to coordinates (04 §3: manual city). Null when there is no match. */
 fun interface CityGeocoder {
+    /** @throws GeocoderUnavailable when the lookup itself fails. */
     suspend fun find(city: String): LatLon?
 }
 
@@ -45,45 +55,52 @@ class PlatformCityGeocoder(
     private val make: () -> Geocoder = { Geocoder(context, Locale.getDefault()) }
 ) : CityGeocoder {
     override suspend fun find(city: String): LatLon? {
-        if (!Geocoder.isPresent()) {
-            Timber.w("no geocoder on this device: city not resolved")
-            return null
-        }
-        val geocoder = make()
-        val address = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            withTimeoutOrNull(TIMEOUT_MILLIS) {
-                suspendCancellableCoroutine { cont ->
-                    geocoder.getFromLocationName(
-                        city,
-                        1,
-                        object : Geocoder.GeocodeListener {
-                            override fun onGeocode(
-                                addresses: MutableList<android.location.Address>
-                            ) {
-                                cont.resume(addresses.firstOrNull())
-                            }
-
-                            override fun onError(errorMessage: String?) {
-                                Timber.w("geocoder error")
-                                cont.resume(null)
-                            }
-                        }
-                    )
-                }
+        val address = try {
+            lookup(city)
+        } catch (
+            @Suppress("TooGenericExceptionCaught") e: Exception
+        ) {
+            // realme (#152): the system geocoder can throw a NullPointerException from its side.
+            throw if (e is CancellationException || e is GeocoderUnavailable) {
+                e
+            } else {
+                GeocoderUnavailable("geocoder failed", e)
             }
-        } else {
-            withContext(Dispatchers.IO) { legacyFind(geocoder, city) }
         }
         return address?.let { LatLon(it.latitude, it.longitude) }
     }
 
-    @Suppress("DEPRECATION") // The only geocoder call below API 33.
-    private fun legacyFind(geocoder: Geocoder, city: String) = try {
-        geocoder.getFromLocationName(city, 1)?.firstOrNull()
-    } catch (e: IOException) {
-        Timber.w(e, "geocoder failed")
-        null
+    private suspend fun lookup(city: String): Address? {
+        if (!Geocoder.isPresent()) throw GeocoderUnavailable("no geocoder on this device")
+        val geocoder = make()
+        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            withTimeoutOrNull(TIMEOUT_MILLIS) {
+                suspendCancellableCoroutine { cont ->
+                    geocoder.getFromLocationName(city, 1, listener(cont))
+                }
+            } ?: throw GeocoderUnavailable("geocoder timed out")
+        } else {
+            withContext(Dispatchers.IO) { legacyFind(geocoder, city) }
+        }
+        return result.orElse(null)
     }
+
+    /** Wraps the API 33 listener; [Optional] carries "no match" through the null timeout. */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun listener(cont: CancellableContinuation<Optional<Address>>) =
+        object : Geocoder.GeocodeListener {
+            override fun onGeocode(addresses: MutableList<Address>) {
+                cont.resume(Optional.ofNullable(addresses.firstOrNull()))
+            }
+
+            override fun onError(errorMessage: String?) {
+                cont.resumeWithException(GeocoderUnavailable("geocoder error"))
+            }
+        }
+
+    @Suppress("DEPRECATION") // The only geocoder call below API 33.
+    private fun legacyFind(geocoder: Geocoder, city: String): Optional<Address> =
+        Optional.ofNullable(geocoder.getFromLocationName(city, 1)?.firstOrNull())
 
     private companion object {
         const val TIMEOUT_MILLIS = 15_000L

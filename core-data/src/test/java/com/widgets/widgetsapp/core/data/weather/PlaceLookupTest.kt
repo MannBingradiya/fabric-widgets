@@ -16,6 +16,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,14 +54,29 @@ class PlaceLookupTest {
         ShadowGeocoder.setIsPresent(true)
         val empty = Geocoder(app).also { shadowOf(it).setFromLocation(emptyList()) }
         assertNull(PlatformCityGeocoder(app) { empty }.find("Nowhere"))
-        val failing = Geocoder(app).also { shadowOf(it).setErrorMessage("service down") }
-        assertNull(PlatformCityGeocoder(app) { failing }.find("Pune"))
     }
 
     @Test
-    fun noGeocoderMeansNotFound(): Unit = runBlocking {
+    fun aFailingServiceIsUnavailableNotNotFound() {
+        ShadowGeocoder.setIsPresent(true)
+        val failing = Geocoder(app).also { shadowOf(it).setErrorMessage("service down") }
+        assertUnavailable(PlatformCityGeocoder(app) { failing })
+        // realme (#152): the system geocoder threw a NullPointerException from its side.
+        assertUnavailable(PlatformCityGeocoder(app) { throw NullPointerException("system") })
+        assertUnavailable(PlatformCityGeocoder(app) { throw java.io.IOException("io") })
         ShadowGeocoder.setIsPresent(false)
-        assertNull(PlatformCityGeocoder(app).find("Pune"))
+        assertUnavailable(PlatformCityGeocoder(app))
+    }
+
+    @Test(expected = kotlinx.coroutines.CancellationException::class)
+    fun cancellationIsNotSwallowed(): Unit = runBlocking {
+        ShadowGeocoder.setIsPresent(true)
+        PlatformCityGeocoder(app) { throw kotlinx.coroutines.CancellationException("left") }
+            .find("Pune")
+    }
+
+    private fun assertUnavailable(geocoder: PlatformCityGeocoder) {
+        assertThrows(GeocoderUnavailable::class.java) { runBlocking { geocoder.find("Pune") } }
     }
 
     @Test

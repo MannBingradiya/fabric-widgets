@@ -26,6 +26,9 @@ import timber.log.Timber
 enum class SettingsNotice {
     CITY_SAVED,
     CITY_NOT_FOUND,
+
+    /** The city lookup failed; the text is kept, the place is set on a later save. */
+    CITY_LOOKUP_FAILED,
     CACHE_CLEARED,
 
     /** The permission was denied: weather keeps using the default city. */
@@ -59,6 +62,7 @@ class SettingsViewModel @Inject constructor(
     fun setDefaultCity(city: String) = save("city") {
         _notice.value = when (places.saveCity(city)) {
             CityResult.NOT_FOUND -> SettingsNotice.CITY_NOT_FOUND
+            CityResult.UNAVAILABLE -> SettingsNotice.CITY_LOOKUP_FAILED
             CityResult.SAVED, CityResult.CLEARED -> SettingsNotice.CITY_SAVED
         }
     }
