@@ -7,6 +7,9 @@ import com.widgets.widgetsapp.core.data.settings.AppearanceMode
 import com.widgets.widgetsapp.core.data.settings.SettingsRepository
 import com.widgets.widgetsapp.core.data.settings.TemperatureUnit
 import com.widgets.widgetsapp.core.data.settings.ThemeMaterial
+import com.widgets.widgetsapp.core.data.weather.CityResult
+import com.widgets.widgetsapp.core.data.weather.WeatherPlaceRepository
+import com.widgets.widgetsapp.core.data.weather.WeatherPlaceState
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
@@ -20,16 +23,27 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /** One-off results shown under the controls. */
-enum class SettingsNotice { CITY_SAVED, CACHE_CLEARED }
+enum class SettingsNotice {
+    CITY_SAVED,
+    CITY_NOT_FOUND,
+    CACHE_CLEARED,
 
-/** Settings (04 §2): theme, units, default city, cache clear. */
+    /** The permission was denied: weather keeps using the default city. */
+    LOCATION_DENIED
+}
+
+/** Settings (04 §2): theme, units, default city, weather location, cache clear. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
-    private val renderer: FabricRenderer
+    private val renderer: FabricRenderer,
+    private val places: WeatherPlaceRepository
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> =
         repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
+    val place: StateFlow<WeatherPlaceState> =
+        places.state.stateIn(viewModelScope, SharingStarted.Eagerly, WeatherPlaceState())
 
     private val _notice = MutableStateFlow<SettingsNotice?>(null)
     val notice: StateFlow<SettingsNotice?> = _notice.asStateFlow()
@@ -41,9 +55,30 @@ class SettingsViewModel @Inject constructor(
 
     fun setUnit(unit: TemperatureUnit) = save("unit") { repository.setUnit(unit) }
 
+    /** Saves the city and looks up its place (04 §3: the default weather location). */
     fun setDefaultCity(city: String) = save("city") {
-        repository.setDefaultCity(city)
-        _notice.value = SettingsNotice.CITY_SAVED
+        _notice.value = when (places.saveCity(city)) {
+            CityResult.NOT_FOUND -> SettingsNotice.CITY_NOT_FOUND
+            CityResult.SAVED, CityResult.CLEARED -> SettingsNotice.CITY_SAVED
+        }
+    }
+
+    /** "Use my location" with the permission granted: store a fresh coarse fix if one comes. */
+    fun useDeviceLocation() = save("location on") { places.setUseDevice(true) }
+
+    fun stopDeviceLocation() = save("location off") { places.setUseDevice(false) }
+
+    /** The system dialog is about to show. */
+    fun permissionAsked() = save("location asked") { places.markAsked() }
+
+    fun permissionResult(granted: Boolean) {
+        Timber.i("location permission granted=%b", granted)
+        if (granted) useDeviceLocation() else _notice.value = SettingsNotice.LOCATION_DENIED
+    }
+
+    /** Back on screen (for example from system settings): a withdrawn permission turns it off. */
+    fun recheck(granted: Boolean) {
+        if (!granted && place.value.useDevice) stopDeviceLocation()
     }
 
     /** Drops the cached fabric bakes; widgets bake again on their next update. */

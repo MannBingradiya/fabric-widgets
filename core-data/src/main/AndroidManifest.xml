@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- "Use my location" for weather (#152): coarse, foreground only, asked after a rationale.
+         Approved in AGENTS.md; checked by PermissionAllowlistTest. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+</manifest>

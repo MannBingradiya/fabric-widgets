@@ -1,5 +1,8 @@
 package com.widgets.widgetsapp.feature.settings
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,10 +29,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.core.data.settings.AppearanceMode
 import com.widgets.widgetsapp.core.data.settings.TemperatureUnit
 import com.widgets.widgetsapp.core.data.settings.ThemeMaterial
+import com.widgets.widgetsapp.core.data.weather.WeatherPlaceState
 import com.widgets.widgetsapp.feature.R
 import timber.log.Timber
 
@@ -41,6 +47,32 @@ fun SettingsRoute(
 ) {
     val settings by viewModel.settings.collectAsState()
     val notice by viewModel.notice.collectAsState()
+    val place by viewModel.place.collectAsState()
+    val context = LocalContext.current
+    var access by remember { mutableStateOf(locationAccess(context, place.asked)) }
+    var rationale by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        access = locationAccess(context, asked = true)
+        viewModel.permissionResult(granted)
+    }
+    // 04 §3: returning from system settings rechecks the permission.
+    LifecycleResumeEffect(place.asked) {
+        access = locationAccess(context, place.asked)
+        viewModel.recheck(access == LocationAccess.GRANTED)
+        onPauseOrDispose { }
+    }
+    if (rationale) {
+        LocationRationale(
+            onContinue = {
+                rationale = false
+                viewModel.permissionAsked()
+                launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            },
+            onCancel = { rationale = false }
+        )
+    }
     SettingsScreen(
         settings = settings,
         notice = notice,
@@ -50,9 +82,20 @@ fun SettingsRoute(
             unit = viewModel::setUnit,
             city = viewModel::setDefaultCity,
             clearCache = viewModel::clearCache,
-            licences = onLicences
+            licences = onLicences,
+            location = { on ->
+                when {
+                    !on -> viewModel.stopDeviceLocation()
+                    access == LocationAccess.GRANTED -> viewModel.useDeviceLocation()
+                    access == LocationAccess.BLOCKED -> openAppSettings(context)
+                    else -> rationale = true
+                }
+            },
+            openSettings = { openAppSettings(context) }
         ),
-        modifier = modifier
+        modifier = modifier,
+        place = place,
+        access = access
     )
 }
 
@@ -63,7 +106,10 @@ data class SettingsActions(
     val unit: (TemperatureUnit) -> Unit,
     val city: (String) -> Unit,
     val clearCache: () -> Unit,
-    val licences: () -> Unit
+    val licences: () -> Unit,
+    /** "Use my location" switched on or off. */
+    val location: (Boolean) -> Unit = {},
+    val openSettings: () -> Unit = {}
 )
 
 /** Settings (04 §2), laid out after the prototype's Settings sheet. Stateless. */
@@ -72,7 +118,9 @@ fun SettingsScreen(
     settings: AppSettings,
     notice: SettingsNotice?,
     actions: SettingsActions,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    place: WeatherPlaceState = WeatherPlaceState(),
+    access: LocationAccess = LocationAccess.ASK
 ) {
     LaunchedEffect(Unit) { Timber.d("settings shown") }
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -83,6 +131,7 @@ fun SettingsScreen(
 
         ThemeSection(settings, actions)
         WeatherSection(settings, notice, actions)
+        LocationSection(place, access, notice, actions)
 
         Section(stringResource(R.string.settings_data))
         OutlinedButton(onClick = actions.clearCache) {
@@ -121,8 +170,9 @@ private fun WeatherSection(
     Choices(TemperatureUnit.entries, settings.unit, ::unitLabel, actions.unit)
     CityField(settings.defaultCity, actions.city)
     if (notice == SettingsNotice.CITY_SAVED) Muted(stringResource(R.string.settings_city_saved))
-    Label(stringResource(R.string.settings_location))
-    Muted(stringResource(R.string.settings_location_status))
+    if (notice == SettingsNotice.CITY_NOT_FOUND) {
+        Muted(stringResource(R.string.settings_city_not_found))
+    }
 }
 
 @Composable

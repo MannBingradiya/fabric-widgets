@@ -49,7 +49,8 @@ room {
 }
 
 dependencies {
-    implementation(project(":core-network"))
+    // api (#152): weather types reach feature and widgets through core-data.
+    api(project(":core-network"))
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.datastore.preferences)
     ksp(libs.androidx.room.compiler)

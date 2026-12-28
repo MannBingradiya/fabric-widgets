@@ -1,6 +1,9 @@
 package com.widgets.widgetsapp.feature.settings
 
+import android.Manifest
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,10 +17,13 @@ import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -27,10 +33,66 @@ class SettingsRouteTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val repository = FakeSettingsRepository()
+    private val places = FakeWeatherPlaces(repository)
     private val viewModel = SettingsViewModel(
         repository,
-        FabricRenderer(FabricEngine(), FabricRenderer.defaultCacheBytes(), Dispatchers.Unconfined)
+        FabricRenderer(FabricEngine(), FabricRenderer.defaultCacheBytes(), Dispatchers.Unconfined),
+        places
     )
+
+    private fun show() = rule.setContent {
+        SettingsTheme(AppSettings()) {
+            SettingsRoute(onLicences = {}, viewModel = viewModel)
+        }
+    }
+
+    private fun location() = rule.onNode(isToggleable()).performScrollTo()
+
+    @Test
+    fun theSwitchShowsTheRationaleFirst() {
+        show()
+        location().performClick()
+        rule.onNodeWithText("Weather where you are").assertExists()
+        rule.onNodeWithText("Not now").performClick()
+        rule.onNodeWithText("Weather where you are").assertDoesNotExist()
+        location().performClick()
+        rule.onNodeWithText("Continue").performClick()
+        rule.waitForIdle()
+        assertTrue(places.state.value.asked)
+    }
+
+    @Test
+    fun aGrantedPermissionSwitchesStraightOnAndOff() {
+        shadowOf(RuntimeEnvironment.getApplication())
+            .grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION)
+        show()
+        location().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Using your approximate location (about 11 km).").assertExists()
+        places.fixAvailable = false
+        location().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Not used. Weather uses the default city.").assertExists()
+        location().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Location not available yet. Weather uses the default city.")
+            .assertExists()
+    }
+
+    @Test
+    fun aBlockedPermissionOffersSystemSettings() {
+        places.state.value = places.state.value.copy(asked = true)
+        show()
+        rule.onNodeWithText(
+            "Location is blocked for this app. Allow it in system settings to use it."
+        ).performScrollTo().assertExists()
+        rule.onNodeWithText("Open settings").performScrollTo().performClick()
+        val started = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, started.action)
+        location().performClick() // blocked: the switch also goes to settings
+        val again = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, again.action)
+    }
 
     @Test
     fun routeSavesChoicesAndShowsNotices() {
@@ -48,6 +110,9 @@ class SettingsRouteTest {
         assertEquals(TemperatureUnit.FAHRENHEIT, repository.settings.value.unit)
         assertEquals("Pune", repository.settings.value.defaultCity)
         rule.onNodeWithText("City saved").assertExists()
+        rule.onNodeWithText("Default city").performTextInput("x")
+        rule.onNodeWithText("Save city").performScrollTo().performClick()
+        rule.onNodeWithText("City not found. Check the spelling.").assertExists()
         rule.onNodeWithText("Clear cached fabric images").performScrollTo().performClick()
         rule.onNodeWithText("Cached fabric images cleared").assertExists()
     }

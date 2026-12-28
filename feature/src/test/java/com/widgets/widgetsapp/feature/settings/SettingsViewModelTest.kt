@@ -14,8 +14,10 @@ import com.widgets.widgetsapp.core.fabric.engine.FabricSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,7 +32,8 @@ class SettingsViewModelTest {
     private val repository = FakeSettingsRepository()
     private val renderer =
         FabricRenderer(FabricEngine(), FabricRenderer.defaultCacheBytes(), Dispatchers.Unconfined)
-    private val viewModel = SettingsViewModel(repository, renderer)
+    private val places = FakeWeatherPlaces(repository)
+    private val viewModel = SettingsViewModel(repository, renderer, places)
 
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -53,6 +56,51 @@ class SettingsViewModelTest {
         idle()
         assertEquals("Pune", viewModel.settings.value.defaultCity)
         assertEquals(SettingsNotice.CITY_SAVED, viewModel.notice.value)
+    }
+
+    @Test
+    fun anUnknownCityShowsNotFound() {
+        viewModel.setDefaultCity("Nowhere")
+        idle()
+        assertEquals(SettingsNotice.CITY_NOT_FOUND, viewModel.notice.value)
+        viewModel.setDefaultCity(" ")
+        idle()
+        assertEquals(SettingsNotice.CITY_SAVED, viewModel.notice.value) // cleared
+    }
+
+    @Test
+    fun aGrantedPermissionTurnsDeviceLocationOn() {
+        viewModel.permissionAsked()
+        viewModel.permissionResult(granted = true)
+        idle()
+        assertTrue(viewModel.place.value.asked)
+        assertTrue(viewModel.place.value.useDevice && viewModel.place.value.deviceFound)
+        viewModel.stopDeviceLocation()
+        idle()
+        assertFalse(viewModel.place.value.useDevice)
+    }
+
+    @Test
+    fun aDeniedPermissionKeepsTheCity() {
+        viewModel.permissionResult(granted = false)
+        idle()
+        assertFalse(viewModel.place.value.useDevice)
+        assertEquals(SettingsNotice.LOCATION_DENIED, viewModel.notice.value)
+    }
+
+    @Test
+    fun recheckTurnsOffAWithdrawnPermission() {
+        viewModel.useDeviceLocation()
+        idle()
+        viewModel.recheck(granted = true)
+        idle()
+        assertTrue(viewModel.place.value.useDevice)
+        viewModel.recheck(granted = false)
+        idle()
+        assertFalse(viewModel.place.value.useDevice)
+        viewModel.recheck(granted = false) // already off: nothing to do
+        idle()
+        assertFalse(viewModel.place.value.useDevice)
     }
 
     @Test
