@@ -59,14 +59,15 @@ class FakeSettings(city: String = "Surat", unit: TemperatureUnit = TemperatureUn
 
 /**
  * A [WeatherEntryPoint] on a real [WeatherRepository] over [db]; [answer] is MET's reply (an
- * [IOException] means offline). [now] is read on every call.
+ * [IOException] means offline). [now] is read on every call; an empty [contact] turns requests off.
  */
 class FakeWeatherDeps(
     db: FabricDatabase,
     val places: FakePlaces = FakePlaces(),
     val settingsRepo: FakeSettings = FakeSettings(),
     var now: Long = 1_000_000L,
-    var answer: () -> HttpResult = { HttpResult(200, emptyMap(), BODY) }
+    var answer: () -> HttpResult = { HttpResult(200, emptyMap(), BODY) },
+    contact: String = "weather@example.com"
 ) : WeatherEntryPoint {
     var requests = 0
     private val repo = WeatherRepository(
@@ -74,7 +75,7 @@ class FakeWeatherDeps(
         MetNoClient({ _, _ ->
             requests++
             answer()
-        }, "weather@example.com"),
+        }, contact),
         { now },
         { ZoneOffset.UTC },
         Dispatchers.Unconfined

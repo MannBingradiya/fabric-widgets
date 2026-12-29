@@ -111,6 +111,7 @@ object WeatherWork {
         val deps = WeatherEntryPoint.get(context)
         val place = deps.places().current()
         val fresh = place == null || deps.weather().weather(place)?.stale == false
+        if (place != null) WeatherFailures.record(context, place, fresh)
         redraw(context)
         Timber.i("weather run: place=%b fresh=%b", place != null, fresh)
         return fresh

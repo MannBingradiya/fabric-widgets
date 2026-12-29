@@ -37,6 +37,9 @@ class WeatherRepository(
     @Inject
     constructor(dao: WeatherDao, time: TimeSource) : this(dao, MetNoClient.fromBuild(), time)
 
+    /** False when the build has no `metno.contact`: no request is ever sent (#157). */
+    val enabled: Boolean get() = client.enabled
+
     @Serializable
     private data class Stored(
         val body: String,

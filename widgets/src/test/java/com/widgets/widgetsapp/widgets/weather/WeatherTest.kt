@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.graphics.PointF
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.room.Room
 import androidx.work.Configuration
 import androidx.work.WorkInfo
@@ -12,6 +14,7 @@ import com.widgets.widgetsapp.core.data.db.FabricDatabase
 import com.widgets.widgetsapp.core.data.repo.WeatherResult
 import com.widgets.widgetsapp.core.data.settings.TemperatureUnit
 import com.widgets.widgetsapp.core.fabric.color.ColorResolver
+import com.widgets.widgetsapp.core.network.weather.RoundedLocation
 import com.widgets.widgetsapp.widgets.clock.ClockFonts
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.render.PatchPixels
@@ -27,6 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -34,6 +38,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowNetworkCapabilities
 
 /** #154: symbols, views, icons, faces, the feed and the refresh work. */
 @RunWith(RobolectricTestRunner::class)
@@ -47,6 +52,14 @@ class WeatherTest {
     private val labels = WeatherLabels("no place", "unavailable") { it.name }
     private val ink = WeatherInk(0xFF222222.toInt(), 0xFF666666.toInt(), 0xFF4F6D8A.toInt())
     private val today = LocalDate.EPOCH
+
+    @Before
+    fun online() {
+        val manager = app.getSystemService(ConnectivityManager::class.java)
+        val caps = ShadowNetworkCapabilities.newInstance()
+        shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        shadowOf(manager).setNetworkCapabilities(manager.activeNetwork, caps)
+    }
 
     @After
     fun tearDown() {
@@ -154,12 +167,7 @@ class WeatherTest {
     fun theFeedLabelsTheCityOrTheDeviceAndAsksForAPlace() = runBlocking {
         val deps = FakeWeatherDeps(db)
         WeatherEntryPoint.override = deps
-        assertEquals(
-            WeatherView.Message(
-                app.getString(com.widgets.widgetsapp.widgets.R.string.weather_unavailable)
-            ),
-            WeatherFeed.load(app)
-        )
+        assertEquals(WeatherView.Message("Getting weather…"), WeatherFeed.load(app))
         assertTrue(WeatherWork.run(app)) // fetches and stores
         assertEquals(1, deps.requests)
         val city = WeatherFeed.load(app) as WeatherView.Ready
@@ -169,6 +177,32 @@ class WeatherTest {
         assertEquals("My location", (WeatherFeed.load(app) as WeatherView.Ready).place)
         deps.places.place = null
         assertEquals(WeatherView.Message("Set a city in the app"), WeatherFeed.load(app))
+    }
+
+    @Test
+    fun waitingMessagesSayWhy() = runBlocking {
+        assertEquals(WeatherWait.NOT_SET_UP, WeatherWait.of(false, false, true))
+        assertEquals(WeatherWait.OFFLINE, WeatherWait.of(true, false, true))
+        assertEquals(WeatherWait.RETRYING, WeatherWait.of(true, true, true))
+        assertEquals(WeatherWait.LOADING, WeatherWait.of(true, true, false))
+        WeatherEntryPoint.override = FakeWeatherDeps(db, contact = "")
+        assertEquals(WeatherView.Message("Weather not set up in this build"), WeatherFeed.load(app))
+        val failing = FakeWeatherDeps(db, answer = FakeWeatherDeps::offline)
+        WeatherEntryPoint.override = failing
+        assertFalse(WeatherWork.run(app))
+        assertEquals(
+            WeatherView.Message("Weather unavailable. Retrying soon"),
+            WeatherFeed.load(app)
+        )
+        failing.places.place = RoundedLocation.of(1.0, 2.0) // another place: not failed there yet
+        assertEquals(WeatherView.Message("Getting weather…"), WeatherFeed.load(app))
+        val manager = app.getSystemService(ConnectivityManager::class.java)
+        shadowOf(manager).clearAllNetworks()
+        assertEquals(
+            WeatherView.Message("Offline. Weather loads when connected"),
+            WeatherFeed.load(app)
+        )
+        assertFalse(isOnline(app))
     }
 
     @Test

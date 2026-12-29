@@ -20,7 +20,10 @@
     <string name="weather_forecast_label">Three-day forecast</string>
     <string name="weather_forecast_description">Highs and lows for three days on linen or denim.</string>
     <string name="weather_no_place">Set a city in the app</string>
-    <string name="weather_unavailable">Weather unavailable</string>
+    <string name="weather_loading">Getting weather…</string>
+    <string name="weather_offline">Offline. Weather loads when connected</string>
+    <string name="weather_retrying">Weather unavailable. Retrying soon</string>
+    <string name="weather_not_set_up">Weather not set up in this build</string>
     <string name="weather_my_location">My location</string>
     <string name="weather_updated">Updated %1$s</string>
     <string name="weather_description">%1$s, %2$s, %3$s</string>

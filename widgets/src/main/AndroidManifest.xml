@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Weather (#157): the widgets say "offline" when there is no network. Allowed permission;
+         WorkManager already declares it. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- App shortcut (01 §6): launcher apps only; no QUERY_ALL_PACKAGES (user approved, W3c). -->
     <queries>
         <intent>
