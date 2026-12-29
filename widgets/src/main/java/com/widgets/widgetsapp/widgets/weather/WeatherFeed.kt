@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.first
 /**
  * What the weather widgets show now: the cached report for the current place (no request; the
  * worker fetches), in the Settings unit. The place label is the city text, or "My location" when
- * the device place is used; it is shown, never logged.
+ * the device place is used; it is shown, never logged. With a place but no data the message
+ * says why ([WeatherWait], #157).
  */
 object WeatherFeed {
     suspend fun load(context: Context): WeatherView {
@@ -23,19 +24,25 @@ object WeatherFeed {
             state.useDevice && state.deviceFound -> context.getString(R.string.weather_my_location)
             else -> settings.defaultCity
         }
+        val weather = deps.weather()
+        val wait = WeatherWait.of(
+            enabled = weather.enabled,
+            online = isOnline(context),
+            failedHere = place != null && WeatherFailures.failedAt(context, place)
+        )
         return WeatherViews.build(
-            place?.let { deps.weather().cached(it) },
+            place?.let { weather.cached(it) },
             label,
             settings.unit,
-            labels(context),
+            labels(context, wait),
             ZoneId.systemDefault(),
             Locale.getDefault()
         )
     }
 
-    fun labels(context: Context) = WeatherLabels(
+    fun labels(context: Context, wait: WeatherWait = WeatherWait.LOADING) = WeatherLabels(
         noPlace = context.getString(R.string.weather_no_place),
-        unavailable = context.getString(R.string.weather_unavailable),
+        waiting = context.getString(wait.text),
         condition = { context.getString(conditionText(it)) }
     )
 

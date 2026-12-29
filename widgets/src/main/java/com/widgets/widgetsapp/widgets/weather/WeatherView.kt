@@ -32,7 +32,8 @@ sealed interface WeatherView {
 /** The texts a face needs from string resources. */
 data class WeatherLabels(
     val noPlace: String,
-    val unavailable: String,
+    /** What to show with a place but no data yet ([WeatherWait]). */
+    val waiting: String,
     val condition: (Condition) -> String
 )
 
@@ -62,7 +63,7 @@ object WeatherViews {
         locale: Locale
     ): WeatherView = when {
         place == null -> WeatherView.Message(labels.noPlace)
-        result == null -> WeatherView.Message(labels.unavailable)
+        result == null -> WeatherView.Message(labels.waiting)
         else -> ready(result, place, unit, labels, zone, locale)
     }
 

@@ -78,6 +78,7 @@ object LicenceList {
             "Weather data from MET Norway (Locationforecast)",
             "The Norwegian Meteorological Institute",
             "CC BY 4.0 and NLOD 2.0"
-        )
+        ),
+        LicenceEntry("City names and places from GeoNames (geonames.org)", "GeoNames", "CC BY 4.0")
     )
 }

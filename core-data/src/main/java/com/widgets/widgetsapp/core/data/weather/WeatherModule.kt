@@ -7,13 +7,18 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 
-/** Hilt bindings for the weather place lookups (platform geocoder and location, #152). */
+/**
+ * Hilt bindings for the weather place lookups (platform geocoder and location, #152). A city is
+ * looked up on the phone's geocoder first, then in the bundled city list (#156).
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object WeatherModule {
     @Provides
-    fun cityGeocoder(@ApplicationContext context: Context): CityGeocoder =
-        PlatformCityGeocoder(context)
+    fun cityGeocoder(@ApplicationContext context: Context): CityGeocoder = FallbackCityGeocoder(
+        PlatformCityGeocoder(context),
+        BundledCityGeocoder({ context.assets.open(BundledCityGeocoder.ASSET) })
+    )
 
     @Provides
     fun places(impl: WeatherPlaces): WeatherPlaceRepository = impl

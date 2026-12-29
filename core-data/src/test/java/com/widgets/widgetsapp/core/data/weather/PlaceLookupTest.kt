@@ -81,7 +81,7 @@ class PlaceLookupTest {
 
     @Test
     fun theModuleBuildsThePlatformLookups() {
-        assertTrue(WeatherModule.cityGeocoder(app) is PlatformCityGeocoder)
+        assertTrue(WeatherModule.cityGeocoder(app) is FallbackCityGeocoder)
         assertTrue(WeatherModule.deviceLocator(app) is PlatformDeviceLocator)
         val places = WeatherPlaces(
             MemoryPrefs(),

@@ -95,3 +95,25 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+// #157: a store bundle without `metno.contact` (local.properties or -P) would never show weather,
+// so bundleRelease stops. assembleRelease (CI) is not checked: CI has no contact.
+val localPropertiesFile = rootProject.file("local.properties")
+val metnoContactSet: Provider<Boolean> = providers.gradleProperty("metno.contact")
+    .orElse(
+        providers.provider {
+            Properties().apply {
+                if (localPropertiesFile.isFile) localPropertiesFile.inputStream().use { load(it) }
+            }.getProperty("metno.contact").orEmpty()
+        }
+    )
+    .map { it.isNotBlank() }
+val checkMetnoContact = tasks.register("checkMetnoContact") {
+    val contactSet = metnoContactSet
+    doLast {
+        if (!contactSet.get()) {
+            throw GradleException("metno.contact is missing: add it to local.properties (#150)")
+        }
+    }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn(checkMetnoContact) }

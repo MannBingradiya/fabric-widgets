@@ -41,6 +41,14 @@ When a planned font is added: record the exact file, size and git blob, copy its
 |---|---|---|---|---|---|---|---|---|
 | Launcher icon | `app/src/main/res/mipmap-*/ic_launcher*.webp`, `app/src/main/res/drawable/ic_launcher_background.xml`, `ic_launcher_foreground.xml` | Android Studio new-project template | Android Studio template | Template default | n/a | `:app` | Would ship if not replaced | Placeholder: replace with the app's own icon before release |
 
+## Data
+
+| Asset | File in repo | Source | Author | Licence | Proof | Used by | In release | Status |
+|---|---|---|---|---|---|---|---|---|
+| City list (about 34,000 places with more than 15,000 people, and capitals) | `core-data/src/main/assets/cities/cities.tsv.gzip` (SHA-256 in `scripts/cities/manifest.json`) | GeoNames dump `cities15000.zip` and `admin1CodesASCII.txt` (input SHA-256 in the same manifest), processed by `scripts/cities/build_cities.py` | GeoNames | CC BY 4.0 | https://download.geonames.org/export/dump/readme.txt ("This work is licensed under a Creative Commons Attribution 4.0 License") | Weather city lookup when the phone's geocoder fails or finds nothing (#156) | Yes | Verified |
+
+MET Norway weather data is fetched at run time, not shipped; its credit is in the app (Detail and Licences, #154).
+
 ## Not covered here
 
 Third-party code libraries (AndroidX, Glance, Hilt, Room, Timber and others) need their own notices on the in-app Licences screen (v0.9, 04_SCREENS_AND_FLOWS); they are listed with versions in the `AGENTS.md` tools table.

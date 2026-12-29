@@ -107,6 +107,7 @@ class WeatherRepositoryTest {
 
     @Test
     fun theCacheIsReadWithoutARequest() = runBlocking {
+        assertTrue(repo.enabled)
         assertNull(repo.cached(place))
         repo.weather(place)
         val fresh = checkNotNull(repo.cached(place))

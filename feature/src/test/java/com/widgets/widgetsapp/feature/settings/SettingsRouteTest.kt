@@ -112,7 +112,9 @@ class SettingsRouteTest {
         rule.onNodeWithText("City saved").assertExists()
         rule.onNodeWithText("Default city").performTextInput("x")
         rule.onNodeWithText("Save city").performScrollTo().performClick()
-        rule.onNodeWithText("City not found. Check the spelling.").assertExists()
+        rule.onNodeWithText(
+            "City not found. Check the spelling, try a larger nearby city, or use your location."
+        ).assertExists()
         places.lookupFails = true
         rule.onNodeWithText("Save city").performScrollTo().performClick()
         rule.onNodeWithText("City lookup not available right now. City saved; try again later.")

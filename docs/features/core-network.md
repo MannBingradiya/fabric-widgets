@@ -15,7 +15,7 @@ Talks to services outside the phone. Today: weather from MET Norway Locationfore
 
 ## Workflows
 - Weather for a place: `WeatherRepository.weather(RoundedLocation.of(lat, lon))` in `core-data` (cache rules there), which calls `MetNoClient.fetch`.
-- Set the contact for a build that should fetch weather: add `metno.contact=<non-personal email, website or store app name>` to `local.properties`. Never commit it, never hard-code it. Without it `MetNoClient.enabled` is false and no request is made.
+- Set the contact for a build that should fetch weather: add `metno.contact=<non-personal email, website or store app name>` to `local.properties`. Never commit it, never hard-code it. Without it `MetNoClient.enabled` is false and no request is made. `:app:bundleRelease` stops without a contact (`checkMetnoContact`, #157), so a store bundle always fetches; `assembleRelease` (CI) is not checked.
 
 ## Data and permissions
 - `INTERNET` (approved). Only `RoundedLocation` goes out. No key and no secret.
