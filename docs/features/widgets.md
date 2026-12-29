@@ -160,7 +160,18 @@ A partial check: the build had no `metno.contact`, so no request reached MET Nor
   - With "Use my location" off and no city place, the run found no place (`place=false`) and the widgets drew the message face.
   - With it on, the device place was found and used (`place=true`). The request was skipped for the missing contact, the run counted as failed (`fresh=false`) and is retried.
 - Not checked yet: the `wx-wx2` forecast on the phone (it was not placed), the face text as seen on the home screen, the credit on Detail and the Data section in Licences on the phone, removing the last widget, and a real fetch with a contact.
-- Found: the realme's own geocoder fails even with Location on (see `core-data.md`, Known limits).
+- Found: the realme's own geocoder fails even with Location on (see `core-data.md`, Known limits). Fixed by the bundled city list (#156).
+
+## Device check (weather with a MET contact, #158, realme RMX3997, Android 16)
+The full check, on a debug build with `metno.contact` set (a public website contact, chosen by the user for this check).
+- From the log and the widget service:
+  - Opening the app sent one request: `weather fetch: HTTP 200`, `weather fetched: 3 days`. The next six refreshes in the same minutes read the cache without a request (MET's `Expires`).
+  - `wx-wx2` was placed from its own Detail page and claimed by `WeatherForecastProvider`; it drew with data (`Ready`). Two more `wx-wx0` placed the same way also drew with data.
+  - Saving the city again gave `SAVED` through the bundled list. The device fix was unavailable, so the stored place stayed in use.
+  - Removing the weather widgets one by one: each removal deleted its row; with one left the worker was kept; removing the last cancelled `weather-refresh`. Adding a weather widget again scheduled it again.
+  - No crash.
+- Confirmed by the user on screen: the forecast shows three weekdays with icons, highs and lows; Current Weather shows the place, temperature and condition; "Data from MET Norway" is under the weather preview on Detail; Licences has a Data section with MET Norway and GeoNames.
+- This meets v0.5 exit 5 ("weather in the app from MET Norway, checked on the realme").
 
 ## Lifecycle (01 §5 Cleanup, DATABASE_DESIGN §3.5)
 - `GlanceAppWidgetReceiver` calls `goAsync()` itself, and its docs say an override must not call it again. So the receiver queues a one-time `WidgetLifecycleWorker` (WorkManager) and then calls `super`. This replaces DATABASE_DESIGN's "goAsync and a coroutine"; a worker also survives the process being killed. Glance does the same on some OEMs.
