@@ -44,6 +44,13 @@ No new permissions and no new libraries. DataStore file `files/datastore/entitle
 - `feature`: `PaywallTest` (buy, each state through the test store, cancel and offline, release build, busy tap), `DetailViewModelTest` (Free meets the Paywall, Pro places and saves), `DetailScreenTest` (the Paywall callback, the name dialog, the default name), `AppShellTest` (the Paywall over Detail and Settings keeps the tab).
 - `app`: `BackupRulesTest` (both backup files exclude the entitlement file).
 
+## Device check (realme RMX3997, Android 16, debug build, #160)
+Log-verified unless marked:
+- While Free, "Save preset · Pro" opened the Paywall (`detail save preset: Pro needed`), and "Add to home screen" with Rose on `clock-an1` opened the Paywall without a pin request (`detail add to home clock-an1 rose: Pro needed`).
+- Unlock Pro and every test outcome changed the cached state as designed: unlocked gave PRO, failed changed nothing, pending gave PENDING, refund gave FREE (`pro revoked`); restore while owned gave UNLOCKED. The stored file read `pro_state = FREE` after a refund.
+- While Pro, Pro presets placed and were claimed (Rose on `clock-an0` id 137 and `clock-an1` id 140; Sage on `clock-an1` after the user tapped Unlock Pro), and Save preset opened the name dialog and saved a preset.
+- After the refund the placed Rose widget kept its fabric (user-confirmed).
+
 ## Known limits
 - No real store until M1b; release builds cannot unlock Pro. The price is not shown (it comes from Play).
 - The debug fake forgets ownership when the process ends, so "Restore" after a restart finds nothing.
