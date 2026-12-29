@@ -13,7 +13,7 @@ data class SavedPreset(
 
 /**
  * The user's library (04 §2 Home and Favourites): favourite widget definitions (`favorite`, type
- * WIDGET) and saved presets (`user_preset`). Saving presets is Pro and comes with billing (M1).
+ * WIDGET) and saved presets (`user_preset`). Saving presets is Pro; the caller checks (#160).
  */
 interface LibraryRepository {
     /** Favourite definition ids, newest first. */
@@ -27,4 +27,7 @@ interface LibraryRepository {
     suspend fun preset(id: Long): SavedPreset?
 
     suspend fun deletePreset(id: Long)
+
+    /** Saves a look; returns its id. [name] is user text and is never logged. */
+    suspend fun savePreset(name: String, material: String, fabricJson: String): Long
 }

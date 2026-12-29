@@ -23,6 +23,7 @@ Source of truth: `docs/features/feature.md`. Read it before changing anything he
 - New setting: add a field to `AppSettings`, a key and setter in `DataStoreSettingsRepository` (unknown values fall back to the default), a ViewModel action and a control; test the round trip.
 - New texture, font or library: add the ledger row and a `LicenceList` entry in the same PR.
 - New fabric control: add a `FabricKnob` with a step and the stored range (never a slider), a label, and a `CustomiseState` test at both limits.
+- Pro gates and the Paywall: skill `feature-billing`. Detail opens the Paywall through `onPaywall`; Settings through `onPro`.
 - Screens are stateless (`SettingsScreen(settings, notice, actions)`); the route connects the ViewModel. Test screens with `createAndroidComposeRule<ComponentActivity>()` on Robolectric, without Hilt.
 
 ## Rules

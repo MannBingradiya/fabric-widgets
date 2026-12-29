@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.core.fabric.color.Material
@@ -15,7 +16,9 @@ import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
 import com.widgets.widgetsapp.feature.common.SHORTCUT
 import com.widgets.widgetsapp.feature.common.WEATHER
 import com.widgets.widgetsapp.feature.common.registryOf
+import com.widgets.widgetsapp.feature.common.testUnlock
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -33,18 +36,53 @@ class DetailScreenTest {
     private val backend = FakeDetailBackend()
     private val library = FakeLibraryRepository()
     private var backs = 0
+    private var paywalls = 0
+    private val unlock = testUnlock()
 
     private fun viewModel(id: String = CLOCK.id) = DetailViewModel(
         backend,
         library,
         registryOf(CLOCK, SHORTCUT, WEATHER),
-        SavedStateHandle(mapOf(DetailViewModel.ARG_DEFINITION to id))
+        SavedStateHandle(mapOf(DetailViewModel.ARG_DEFINITION to id)),
+        unlock
     ) { java.time.LocalTime.NOON }
 
     private val viewModel = viewModel()
 
     private fun show(vm: DetailViewModel = viewModel) = rule.setContent {
-        SettingsTheme(AppSettings()) { DetailRoute(onBack = { backs++ }, viewModel = vm) }
+        SettingsTheme(AppSettings()) {
+            DetailRoute(onBack = { backs++ }, onPaywall = { paywalls++ }, viewModel = vm)
+        }
+    }
+
+    @Test
+    fun proSavesAPresetUnderAName() {
+        runBlocking { unlock.buy() }
+        show()
+        rule.onNodeWithText("Save preset").performScrollTo().performClick()
+        rule.onNodeWithText("Name this preset").assertExists()
+        rule.onNodeWithText("Cancel").performClick()
+        rule.onNodeWithText("Name this preset").assertDoesNotExist()
+        rule.onNodeWithText("Save preset").performScrollTo().performClick()
+        rule.onNodeWithText("Name").performTextInput("Desk")
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        assertEquals("Desk", library.presets.value.single().name)
+        rule.onNodeWithText("Preset saved. Find it on Home and in Favourites.")
+            .performScrollTo()
+            .assertExists()
+        assertEquals(0, paywalls)
+    }
+
+    @Test
+    fun aBlankNameTakesTheDefault() {
+        runBlocking { unlock.buy() }
+        show()
+        rule.onNodeWithText("Save preset").performScrollTo().performClick()
+        rule.onNodeWithText("Save").performClick()
+        rule.waitForIdle()
+        assertEquals("My Ivory", library.presets.value.single().name)
+        assertEquals("linen", presetName(CustomiseState(presetKey = "no-such-preset")))
     }
 
     @Test
@@ -72,9 +110,8 @@ class DetailScreenTest {
         assertEquals(Material.DENIM, viewModel.state.value.material)
         rule.onNodeWithText("Blanket").performScrollTo().performClick()
         rule.onNodeWithText("Save preset · Pro").performScrollTo().performClick()
-        rule.onNodeWithText(
-            "Saving presets is part of Pro, which comes in a later version."
-        ).assertExists()
+        rule.waitForIdle()
+        assertEquals(1, paywalls)
         rule.onNodeWithText("Add to home screen").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals("BLANKET", backend.pins.single().stitch)

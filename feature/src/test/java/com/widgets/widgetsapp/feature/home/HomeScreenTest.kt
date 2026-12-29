@@ -74,7 +74,7 @@ class HomeScreenTest {
         rule.onNodeWithText("Change in Settings").performClick()
         scrollTo(
             hasText(
-                "No saved presets yet. Saving presets is part of Pro, which comes in a later version."
+                "No saved presets yet. With Pro, save a look from any widget's Detail page."
             )
         )
         assertEquals(listOf<Any>(CLOCK.id, "settings"), went)

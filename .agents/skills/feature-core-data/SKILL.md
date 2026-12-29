@@ -14,6 +14,7 @@ Source of truth: `docs/features/core-data.md`. Read it before changing anything 
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/weather/` — `WeatherPlaces` (city or coarse device place, rounded, in DataStore), `PlaceLookup` (platform geocoder and location), `CityList` (bundled GeoNames list as the fallback city lookup, #156; never log the query), `WeatherModule` (#152)
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/config/` — `WidgetConfig.kt`, `ConfigMigrator.kt`
 - `core-data/src/main/java/com/widgets/widgetsapp/core/data/library/` — `LibraryRepository` (favourites, saved presets) for the app screens
+- `core-data/src/main/java/com/widgets/widgetsapp/core/data/billing/` — cached Pro state and the store interface (#160); skill `feature-billing`
 - `core-data/schemas/.../FabricDatabase/1.json` — committed schema v1
 - Tests: `core-data/src/test/...` (Robolectric, SDK 36, in-memory DB)
 

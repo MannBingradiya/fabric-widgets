@@ -32,6 +32,7 @@ import com.widgets.widgetsapp.feature.common.AppPickerDialog
 import com.widgets.widgetsapp.feature.common.EmptyState
 import com.widgets.widgetsapp.feature.common.FavouriteButton
 import com.widgets.widgetsapp.feature.common.previewFrame
+import com.widgets.widgetsapp.widgets.registry.EntitlementPolicy
 import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 
 /** Side of the preview square in dp (a 2x2 widget is about 146 dp). */
@@ -40,11 +41,15 @@ const val PREVIEW_DP = 180f
 /** Registry `dataSource` of the weather definitions: their Detail shows the MET credit. */
 const val WEATHER_DATA = "weather"
 
-/** Detail route: connects [DetailScreen] to [DetailViewModel]; [onBack] leaves the screen. */
+/**
+ * Detail route: connects [DetailScreen] to [DetailViewModel]; [onBack] leaves the screen and
+ * [onPaywall] opens the Paywall when a Pro gate asks for it (#160).
+ */
 @Composable
 fun DetailRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onPaywall: () -> Unit = {},
     viewModel: DetailViewModel = hiltViewModel()
 ) {
     val definition = viewModel.definition
@@ -60,6 +65,19 @@ fun DetailRoute(
     val notice by viewModel.notice.collectAsState()
     val favourite by viewModel.favourite.collectAsState()
     val app by viewModel.app.collectAsState()
+    val paywall by viewModel.paywall.collectAsState()
+    val naming by viewModel.naming.collectAsState()
+    val pro by viewModel.pro.collectAsState()
+    LaunchedEffect(paywall) {
+        if (paywall) {
+            viewModel.paywallShown()
+            onPaywall()
+        }
+    }
+    if (naming) {
+        val fallback = stringResource(R.string.detail_preset_default_name, presetName(state))
+        SavePresetDialog(fallback, { viewModel.confirmSave(it, fallback) }, viewModel::cancelSave)
+    }
     DetailScreen(
         title = definition.name,
         state = state,
@@ -69,6 +87,7 @@ fun DetailRoute(
         favourite = favourite,
         app = if (viewModel.needsApp) AppRow(app?.label) else null,
         credit = definition.dataSource == WEATHER_DATA,
+        pro = EntitlementPolicy.isPro(pro),
         actions = DetailActions(
             material = viewModel::setMaterial,
             preset = viewModel::setPreset,
@@ -128,7 +147,8 @@ fun DetailScreen(
     actions: DetailActions,
     modifier: Modifier = Modifier,
     app: AppRow? = null,
-    credit: Boolean = false
+    credit: Boolean = false,
+    pro: Boolean = false
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -154,7 +174,7 @@ fun DetailScreen(
             stringResource(stitchLabel(it))
         }, actions.stitch)
         OutlinedButton(actions.savePreset, Modifier.fillMaxWidth().padding(top = 16.dp)) {
-            Text(stringResource(R.string.detail_save_preset))
+            Text(stringResource(if (pro) R.string.detail_save else R.string.detail_save_preset))
         }
         Button(actions.addToHome, Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(stringResource(R.string.detail_add))
@@ -252,6 +272,6 @@ private fun noticeText(notice: DetailNotice) = when (notice) {
     DetailNotice.PIN_REQUESTED -> R.string.detail_pin_requested
     DetailNotice.PIN_UNSUPPORTED -> R.string.detail_pin_unsupported
     DetailNotice.PIN_REFUSED -> R.string.detail_pin_refused
-    DetailNotice.SAVE_LOCKED -> R.string.detail_save_locked
+    DetailNotice.PRESET_SAVED -> R.string.detail_preset_saved
     DetailNotice.APP_NEEDED -> R.string.detail_app_needed
 }
