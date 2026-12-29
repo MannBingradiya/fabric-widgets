@@ -105,6 +105,7 @@ Docker is not used by this repo. Never use it for Android builds. The Firebase b
 | Asset licences (fonts, textures, wallpapers, icons) | `docs/licences/LICENCE_LEDGER.md` |
 | CI, code quality, coverage | `docs/features/ci.md` |
 | App screens, settings, design tokens | `docs/features/feature.md` |
+| Pro unlock, Paywall, Pro gates | `docs/features/billing.md` |
 | Application logging | `docs/logging.md` |
 | Current progress | `docs/project_status.md` |
 | Built features and modules (how they are used, workflows) | `docs/features/<name>.md`, then skill `feature-<name>` |
@@ -122,6 +123,6 @@ Whenever requirements or features change, update `docs/features/<name>.md`, its 
 - `backend-api-review` — review `fabric-backend` diffs that touch the HTTP API (handlers, request/response types, error shape, rate limiting, App Check).
 - `functions-code-review` — review other `fabric-backend` TypeScript changes (Firestore transactions, scheduled jobs, migrations, config).
 - `new-widget` — the checklist for adding a widget definition end to end.
-- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`, `feature-logging`, `feature-core-data`, `feature-core-fabric`, `feature-core-network`, `feature-widgets`, `feature-feature` (app screens and `core-design` tokens).
+- `feature-<name>` — one per built feature or module, generated from `docs/features/<name>.md`. Built: `feature-ci`, `feature-logging`, `feature-core-data`, `feature-core-fabric`, `feature-core-network`, `feature-widgets`, `feature-feature` (app screens and `core-design` tokens), `feature-billing` (Pro unlock).
 
 Add any other new skill only after the same instruction has been given three times. Feature skills are exempt from this rule.

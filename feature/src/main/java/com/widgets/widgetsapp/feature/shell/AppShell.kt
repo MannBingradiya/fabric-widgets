@@ -1,5 +1,6 @@
 package com.widgets.widgetsapp.feature.shell
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -8,11 +9,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -36,11 +41,9 @@ fun AppShell(
 ) {
     val entry by navController.currentBackStackEntryAsState()
     val current = entry?.destination?.route
-    val tabRoute = if (current == Routes.DETAIL) {
-        navController.previousBackStackEntry?.destination?.route
-    } else {
-        current
-    }
+    // Detail, the Paywall and Licences open over a tab; that tab stays selected beneath them.
+    var tabRoute by rememberSaveable { mutableStateOf(TopLevel.HOME.route) }
+    if (TopLevel.entries.any { it.route == current }) tabRoute = checkNotNull(current)
     val nav = remember(navController) {
         ShellNav(
             openDetail = { navController.navigate(Routes.detail(it)) },
@@ -67,24 +70,44 @@ fun AppShell(
             composable(TopLevel.EXPLORE.route) { screens.explore(padding, nav) }
             composable(TopLevel.FAVOURITES.route) { screens.favourites(padding, nav) }
             composable(TopLevel.SETTINGS.route) {
-                screens.settings(padding) { navController.navigate(Routes.LICENCES) }
-            }
-            composable(Routes.LICENCES) {
-                LicencesScreen(onBack = { navController.popBackStack() }, Modifier.padding(padding))
-            }
-            composable(
-                Routes.DETAIL,
-                arguments = listOf(
-                    navArgument(DetailViewModel.ARG_DEFINITION) { type = NavType.StringType },
-                    navArgument(DetailViewModel.ARG_PRESET) {
-                        type = NavType.LongType
-                        defaultValue = DetailViewModel.NO_PRESET
-                    }
+                screens.settings(
+                    padding,
+                    { navController.navigate(Routes.LICENCES) },
+                    { navController.navigate(Routes.PAYWALL) }
                 )
-            ) {
-                screens.detail(padding) { navController.popBackStack() }
             }
+            overlays(navController, screens, padding)
         }
+    }
+}
+
+/** Screens that open over a tab: the Paywall, Licences and Detail. */
+private fun NavGraphBuilder.overlays(
+    navController: NavHostController,
+    screens: ShellScreens,
+    padding: PaddingValues
+) {
+    composable(Routes.PAYWALL) {
+        screens.paywall(padding) { navController.popBackStack() }
+    }
+    composable(Routes.LICENCES) {
+        LicencesScreen(onBack = { navController.popBackStack() }, Modifier.padding(padding))
+    }
+    composable(
+        Routes.DETAIL,
+        arguments = listOf(
+            navArgument(DetailViewModel.ARG_DEFINITION) { type = NavType.StringType },
+            navArgument(DetailViewModel.ARG_PRESET) {
+                type = NavType.LongType
+                defaultValue = DetailViewModel.NO_PRESET
+            }
+        )
+    ) {
+        screens.detail(
+            padding,
+            { navController.popBackStack() },
+            { navController.navigate(Routes.PAYWALL) }
+        )
     }
 }
 

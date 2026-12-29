@@ -37,7 +37,8 @@ private fun range(key: String): ClosedFloatingPointRange<Float> {
 
 /**
  * What the Detail/Customise screen has picked for `clock-an0` (04 §2). Changing the material picks
- * that material's first preset. Pro presets stay selectable until billing (M1).
+ * that material's first preset. Pro presets stay selectable for the preview; placing one is gated
+ * (#160).
  */
 data class CustomiseState(
     val material: Material = Material.LINEN,

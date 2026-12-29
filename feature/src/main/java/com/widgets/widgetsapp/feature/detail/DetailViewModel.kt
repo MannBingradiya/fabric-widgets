@@ -4,15 +4,19 @@ import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.widgets.widgetsapp.core.data.billing.ProState
+import com.widgets.widgetsapp.core.data.billing.ProUnlock
 import com.widgets.widgetsapp.core.data.library.LibraryRepository
 import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.core.fabric.engine.StitchStyle
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.pin.PinResult
 import com.widgets.widgetsapp.widgets.preview.PreviewFrame
+import com.widgets.widgetsapp.widgets.registry.EntitlementPolicy
 import com.widgets.widgetsapp.widgets.registry.WidgetDefinition
 import com.widgets.widgetsapp.widgets.registry.WidgetDefinitionRegistry
 import com.widgets.widgetsapp.widgets.shortcut.AppShortcut
+import com.widgets.widgetsapp.widgets.shortcut.AppShortcutOptions
 import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalTime
@@ -33,7 +37,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /** One-off results shown under the buttons. */
-enum class DetailNotice { PIN_REQUESTED, PIN_UNSUPPORTED, PIN_REFUSED, SAVE_LOCKED, APP_NEEDED }
+enum class DetailNotice { PIN_REQUESTED, PIN_UNSUPPORTED, PIN_REFUSED, PRESET_SAVED, APP_NEEDED }
 
 /**
  * Detail/Customise (04 §2) for the definition in the route ([ARG_DEFINITION]), seeded from a saved
@@ -41,6 +45,9 @@ enum class DetailNotice { PIN_REQUESTED, PIN_UNSUPPORTED, PIN_REFUSED, SAVE_LOCK
  * then nothing bakes. The preview bakes again on every change; a newer change cancels a bake in
  * progress, so only one runs. While nothing changes it redraws every [REFRESH_MS] so the hands
  * follow the clock.
+ *
+ * Pro (#160): a Pro preset can be tried in the preview, but placing it, or saving a preset, opens
+ * the Paywall for a Free user ([EntitlementPolicy]).
  */
 @Suppress("TooManyFunctions") // One function per screen control, as in the prototype.
 @HiltViewModel
@@ -49,6 +56,7 @@ class DetailViewModel(
     private val library: LibraryRepository,
     registry: WidgetDefinitionRegistry,
     savedState: SavedStateHandle,
+    unlock: ProUnlock,
     private val clock: () -> LocalTime
 ) : ViewModel() {
     @Inject
@@ -56,8 +64,9 @@ class DetailViewModel(
         backend: DetailBackend,
         library: LibraryRepository,
         registry: WidgetDefinitionRegistry,
-        savedState: SavedStateHandle
-    ) : this(backend, library, registry, savedState, LocalTime::now)
+        savedState: SavedStateHandle,
+        unlock: ProUnlock
+    ) : this(backend, library, registry, savedState, unlock, LocalTime::now)
 
     val definition: WidgetDefinition? = savedState.get<String>(ARG_DEFINITION)?.let(registry::get)
 
@@ -86,6 +95,19 @@ class DetailViewModel(
 
     private val _notice = MutableStateFlow<DetailNotice?>(null)
     val notice: StateFlow<DetailNotice?> = _notice.asStateFlow()
+
+    val pro: StateFlow<ProState> = unlock.state
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ProState.FREE)
+
+    private val _paywall = MutableStateFlow(false)
+
+    /** True once a Pro gate asks for the Paywall; the screen opens it and calls [paywallShown]. */
+    val paywall: StateFlow<Boolean> = _paywall.asStateFlow()
+
+    private val _naming = MutableStateFlow(false)
+
+    /** True while the "name this preset" dialog is open. */
+    val naming: StateFlow<Boolean> = _naming.asStateFlow()
 
     init {
         val presetId = savedState.get<Long>(ARG_PRESET) ?: NO_PRESET
@@ -159,21 +181,42 @@ class DetailViewModel(
         viewModelScope.launch { library.setFavourite(id, next) }
     }
 
-    /** Save preset is Pro (03 §6); until the paywall (M1) it only explains that. */
+    fun paywallShown() {
+        _paywall.value = false
+    }
+
+    /** Save preset is Pro (03 §6): Pro asks for a name, Free opens the Paywall. */
     fun savePreset() {
-        Timber.d("detail save preset: locked (Pro)")
-        _notice.value = DetailNotice.SAVE_LOCKED
+        _notice.value = null
+        if (EntitlementPolicy.canSavePreset(pro.value)) {
+            Timber.d("detail save preset: naming")
+            _naming.value = true
+        } else {
+            Timber.d("detail save preset: Pro needed")
+            _paywall.value = true
+        }
+    }
+
+    fun cancelSave() {
+        _naming.value = false
+    }
+
+    /** Saves the current look under [name] (blank takes a default); the name is not logged. */
+    fun confirmSave(name: String, fallback: String) {
+        _naming.value = false
+        val s = _state.value
+        val label = name.trim().ifEmpty { fallback }
+        viewModelScope.launch {
+            library.savePreset(label, s.material.name, s.toChoice().encode())
+            _notice.value = DetailNotice.PRESET_SAVED
+        }
     }
 
     fun addToHome() {
         val id = definition?.id ?: return
         val choice = _state.value.toChoice()
         val app = _app.value?.app
-        if (needsApp && app == null) {
-            Timber.d("detail add to home %s: no app chosen", id)
-            _notice.value = DetailNotice.APP_NEEDED
-            return
-        }
+        if (blocked(id, choice.preset, app)) return
         Timber.i("detail add to home %s %s", id, choice.preset)
         viewModelScope.launch {
             _notice.value = when (backend.pin(id, choice, app)) {
@@ -182,6 +225,21 @@ class DetailViewModel(
                 PinResult.REFUSED -> DetailNotice.PIN_REFUSED
             }
         }
+    }
+
+    /** True when placing must wait: no app chosen yet, or a Pro look for a Free user. */
+    private fun blocked(id: String, preset: String, app: AppShortcutOptions?): Boolean = when {
+        needsApp && app == null -> {
+            Timber.d("detail add to home %s: no app chosen", id)
+            _notice.value = DetailNotice.APP_NEEDED
+            true
+        }
+        !EntitlementPolicy.canPlace(pro.value, preset, checkNotNull(definition).tier) -> {
+            Timber.i("detail add to home %s %s: Pro needed", id, preset)
+            _paywall.value = true
+            true
+        }
+        else -> false
     }
 
     private fun change(format: String, arg: Any, block: (CustomiseState) -> CustomiseState) {

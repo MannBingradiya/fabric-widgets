@@ -25,4 +25,10 @@ class FakeLibraryRepository : LibraryRepository {
     override suspend fun deletePreset(id: Long) {
         presets.update { list -> list.filterNot { it.id == id } }
     }
+
+    override suspend fun savePreset(name: String, material: String, fabricJson: String): Long {
+        val id = (presets.value.maxOfOrNull { it.id } ?: 0L) + 1
+        presets.update { listOf(SavedPreset(id, name, material, fabricJson, id)) + it }
+        return id
+    }
 }

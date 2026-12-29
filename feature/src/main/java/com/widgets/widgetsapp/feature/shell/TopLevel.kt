@@ -18,6 +18,7 @@ enum class TopLevel(val route: String, @StringRes val label: Int, @DrawableRes v
 /** Routes outside the tabs. */
 object Routes {
     const val LICENCES = "licences"
+    const val PAYWALL = "paywall"
 
     /** Detail/Customise for one definition, optionally seeded from a saved preset. */
     const val DETAIL = "detail/{$ARG_DEFINITION}?$ARG_PRESET={$ARG_PRESET}"

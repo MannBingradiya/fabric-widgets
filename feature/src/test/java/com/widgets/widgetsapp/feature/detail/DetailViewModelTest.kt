@@ -2,6 +2,7 @@ package com.widgets.widgetsapp.feature.detail
 
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
+import com.widgets.widgetsapp.core.data.billing.ProState
 import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.core.fabric.engine.StitchStyle
 import com.widgets.widgetsapp.feature.common.CLOCK
@@ -9,12 +10,14 @@ import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
 import com.widgets.widgetsapp.feature.common.SHORTCUT
 import com.widgets.widgetsapp.feature.common.preset
 import com.widgets.widgetsapp.feature.common.registryOf
+import com.widgets.widgetsapp.feature.common.testUnlock
 import com.widgets.widgetsapp.widgets.fabric.FabricChoice
 import com.widgets.widgetsapp.widgets.pin.PinResult
 import com.widgets.widgetsapp.widgets.preview.PreviewFrame
 import com.widgets.widgetsapp.widgets.shortcut.AppShortcutOptions
 import com.widgets.widgetsapp.widgets.shortcut.LauncherApp
 import java.time.LocalTime
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -31,6 +34,7 @@ import org.robolectric.annotation.Config
 class DetailViewModelTest {
     private val backend = FakeDetailBackend()
     private val library = FakeLibraryRepository()
+    private val unlock = testUnlock()
     private val viewModel = detail()
 
     private fun detail(id: String = CLOCK.id, preset: Long? = null): DetailViewModel {
@@ -40,7 +44,8 @@ class DetailViewModelTest {
             backend,
             library,
             registryOf(CLOCK, SHORTCUT),
-            SavedStateHandle(args)
+            SavedStateHandle(args),
+            unlock
         ) {
             LocalTime.NOON
         }
@@ -107,9 +112,44 @@ class DetailViewModelTest {
     }
 
     @Test
-    fun savePresetIsLockedAndAChangeClearsTheNotice() {
+    fun freeUsersMeetThePaywallForProPresetsAndSaving() {
         viewModel.savePreset()
-        assertEquals(DetailNotice.SAVE_LOCKED, viewModel.notice.value)
+        assertTrue(viewModel.paywall.value)
+        viewModel.paywallShown()
+        assertFalse(viewModel.paywall.value)
+        viewModel.setPreset("ivory") // free: placing goes ahead
+        viewModel.addToHome()
+        idle()
+        assertFalse(viewModel.paywall.value)
+        assertEquals(DetailNotice.PIN_REQUESTED, viewModel.notice.value)
+        viewModel.setPreset("pearl") // Pro: try in the preview, the Paywall on placing
+        assertEquals("pearl", viewModel.state.value.presetKey)
+        viewModel.addToHome()
+        assertTrue(viewModel.paywall.value)
+        assertEquals(1, backend.pins.size)
+    }
+
+    @Test
+    fun proPlacesAnyPresetAndSavesWithAName() {
+        runBlocking { unlock.buy() }
+        idle()
+        assertEquals(ProState.PRO, viewModel.pro.value)
+        viewModel.setPreset("pearl")
+        viewModel.addToHome()
+        idle()
+        assertEquals(1, backend.pins.size)
+        viewModel.savePreset()
+        assertTrue(viewModel.naming.value)
+        viewModel.cancelSave()
+        assertFalse(viewModel.naming.value)
+        viewModel.savePreset()
+        viewModel.confirmSave("  ", "My Pearl")
+        idle()
+        assertEquals(DetailNotice.PRESET_SAVED, viewModel.notice.value)
+        val saved = library.presets.value.single()
+        assertEquals("My Pearl", saved.name)
+        assertEquals("LINEN", saved.material)
+        assertEquals("pearl", FabricChoice.decode(saved.fabricJson).preset)
         viewModel.step(FabricKnob.WEAVE, up = true)
         assertNull(viewModel.notice.value)
     }

@@ -46,5 +46,18 @@ class RoomLibraryRepository @Inject constructor(
         Timber.d("preset id=%d deleted", id)
     }
 
+    override suspend fun savePreset(name: String, material: String, fabricJson: String): Long {
+        val id = presetDao.insert(
+            UserPresetEntity(
+                name = name,
+                material = material,
+                fabricJson = fabricJson,
+                createdAt = time.now()
+            )
+        )
+        Timber.d("preset id=%d saved", id)
+        return id
+    }
+
     private fun UserPresetEntity.toModel() = SavedPreset(id, name, material, fabricJson, createdAt)
 }

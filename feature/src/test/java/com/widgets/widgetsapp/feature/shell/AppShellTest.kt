@@ -59,15 +59,21 @@ class AppShellTest {
             TextButton({ nav.openDetail("clock-an0") }) { Text("explore body") }
         },
         favourites = { _, _ -> Text("favourites body") },
-        settings = { padding, onLicences ->
+        settings = { padding, onLicences, onPaywall ->
             SettingsScreen(
                 AppSettings(),
                 null,
-                actions.copy(licences = onLicences),
+                actions.copy(licences = onLicences, pro = onPaywall),
                 Modifier.padding(padding)
             )
         },
-        detail = { _, onBack -> TextButton(onBack) { Text("detail body") } }
+        detail = { _, onBack, onPaywall ->
+            Column {
+                TextButton(onBack) { Text("detail body") }
+                TextButton(onPaywall) { Text("detail paywall") }
+            }
+        },
+        paywall = { _, onBack -> TextButton(onBack) { Text("paywall body") } }
     )
 
     private fun show() = rule.setContent {
@@ -101,6 +107,22 @@ class AppShellTest {
         rule.onNodeWithText("open preset").performClick()
         rule.onNodeWithText("detail body").assertExists()
         rule.onNodeWithText("Home").assertIsSelected()
+    }
+
+    @Test
+    fun detailAndSettingsOpenThePaywallOverTheirTab() {
+        show()
+        rule.onNodeWithText("Explore").performClick()
+        rule.onNodeWithText("explore body").performClick()
+        rule.onNodeWithText("detail paywall").performClick()
+        rule.onNodeWithText("paywall body").assertExists()
+        rule.onNodeWithText("Explore").assertIsSelected()
+        rule.onNodeWithText("paywall body").performClick()
+        rule.onNodeWithText("detail body").assertExists()
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Fabric Widgets Pro").performScrollTo().performClick()
+        rule.onNodeWithText("paywall body").assertExists()
+        rule.onNode(hasText("Settings") and isSelectable()).assertIsSelected()
     }
 
     @Test

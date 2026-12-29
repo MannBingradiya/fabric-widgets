@@ -11,7 +11,8 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
 - `db/DatabaseModule.kt`: Hilt bindings (database, DAOs, `TimeSource`, config `Json`).
 - `repo/WidgetRepository.kt`: transactional writes; `TimeSource`.
 - `settings/`: app settings in DataStore (`AppSettings`, `SettingsRepository`, `DataStoreSettingsRepository`, `SettingsModule`; U1a, #122).
-- `library/`: `LibraryRepository` (favourite widget ids and `SavedPreset`s, newest first; set or clear a favourite, read and delete a preset), `RoomLibraryRepository` over `FavoriteDao` and `PresetDao`, `LibraryModule` (Hilt; U1c, #126). Preset names are never logged.
+- `library/`: `LibraryRepository` (favourite widget ids and `SavedPreset`s, newest first; set or clear a favourite, read, save and delete a preset; saving is Pro, #160), `RoomLibraryRepository` over `FavoriteDao` and `PresetDao`, `LibraryModule` (Hilt; U1c, #126). Preset names are never logged.
+- `billing/` (#160): `ProState`, `ProPurchases`, `EntitlementStore` (its own DataStore file `entitlement`, left out of backups), `ProUnlock`, `BillingModule`; per build type `StoreModule` in `src/debug` (fake store) and `src/release` (never unlocks). See `docs/features/billing.md`.
 - `config/WidgetConfig.kt`, `config/ConfigMigrator.kt`: stored config model, read-time upgrade, fabric range clamp (`FabricRanges`).
 - `schemas/com.widgets.widgetsapp.core.data.db.FabricDatabase/1.json`: exported schema v1, committed.
 
@@ -47,7 +48,7 @@ Module `:core-data`, package `com.widgets.widgetsapp.core.data`.
 ## Tests
 Robolectric 4.18.1 on the JVM, Android SDK 36, in-memory database:
 - `CityListTest` (#156): case, accent and punctuation folding; the largest place wins; country code, country name and state qualifiers; broken rows skipped; a bad header, empty or missing list is unavailable; the shipped asset finds Surat and São Paulo; the fallback order. `scripts/test_build_cities.py` (CI, standard library): admin1 names, sorting, broken lines, repeatable gzip with its header, the manifest.
-- `DaoTest`: unique `appWidgetId`, cascade delete of config and files, remap keeps config, expired pending ignored, newest pending wins, purge, favourites unique, presets (incl. `byId`), weather cache. `RoomLibraryRepositoryTest`: favourite toggle and order, presets list, read, delete.
+- `DaoTest`: unique `appWidgetId`, cascade delete of config and files, remap keeps config, expired pending ignored, newest pending wins, purge, favourites unique, presets (incl. `byId`), weather cache. `RoomLibraryRepositoryTest`: favourite toggle and order, presets list, read, delete, save. `ProUnlockTest`, `BillingModuleTest` (#160).
 - `WidgetRepositoryTest`: claim consumes the row and is idempotent, no fresh row returns null, quick-pick and save, delete returns paths, restore with overlapping ids, reconcile orphan and revive, the orphan time kept across daily reconciles, purge expired pending, purge orphans.
 - `ConfigMigratorTest`: unknown keys, missing optional fields, clamping, newer version, missing migration step.
 - `DatabaseModuleTest`: Hilt providers.
@@ -57,5 +58,5 @@ JaCoCo needs `isIncludeNoLocationClasses = true` on the test task to count Robol
 ## Known limits
 - realme RMX3997 (Android 16): the platform `Geocoder` fails every city lookup with a system `NullPointerException` (`OplusGeocodeRequester`), with Location off (#153) and on (#154). Since #156 the bundled city list finds the place instead. realme check (#156): saving "Surat" logged the phone geocoder failure, then `city list: match` 40 ms later and `weather city saved: SAVED`; the city place was stored and the next weather run had a place. Names in other languages (GeoNames `alternatenames`) are not in the list, and places under 15,000 people are missing.
 - Migration tests (`MigrationTestHelper`) start with the first schema change (v2).
-- DataStore preferences (DATABASE_DESIGN §3.6): only the U1a app settings are built (`settings/`, #122); other preferences come with their features.
+- DataStore preferences (DATABASE_DESIGN §3.6): the U1a app settings (`settings/`, #122) and the cached Pro state (`billing/`, #160) are built; other preferences come with their features.
 - On a Windows PC, Robolectric's first download of `android-all-instrumented` failed once; the jar was fetched from Maven Central by hand, checked against its SHA-1 and SHA-512, and placed in `~/.m2/repository/org/robolectric/`.

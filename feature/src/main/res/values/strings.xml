@@ -24,7 +24,7 @@
     <string name="home_theme_change">Change in Settings</string>
     <string name="home_featured">Featured widgets</string>
     <string name="home_presets">Saved presets</string>
-    <string name="home_presets_empty">No saved presets yet. Saving presets is part of Pro, which comes in a later version.</string>
+    <string name="home_presets_empty">No saved presets yet. With Pro, save a look from any widget\'s Detail page.</string>
 
     <string name="explore_title">Explore</string>
     <string name="explore_search">Search widgets</string>
@@ -122,5 +122,32 @@
     <string name="app_picker_loading">Loading apps…</string>
     <string name="app_picker_empty">No apps found.</string>
     <string name="app_picker_cancel">Cancel</string>
-    <string name="detail_save_locked">Saving presets is part of Pro, which comes in a later version.</string>
+    <string name="detail_save">Save preset</string>
+    <string name="settings_pro">Pro</string>
+    <string name="settings_pro_open">Fabric Widgets Pro</string>
+    <string name="paywall_title">Fabric Widgets Pro</string>
+    <string name="paywall_presets">%1$d more fabric presets on your home screen</string>
+    <string name="paywall_save">Save your own presets</string>
+    <string name="paywall_once">One-time purchase. No subscription.</string>
+    <string name="paywall_buy">Unlock Pro</string>
+    <string name="paywall_restore">Restore purchase</string>
+    <string name="paywall_free">You can try every preset in the preview. Unlock Pro to add them to your home screen.</string>
+    <string name="paywall_owned">Pro unlocked. Thank you.</string>
+    <string name="paywall_working">Talking to the store…</string>
+    <string name="paywall_pending">Payment pending. Pro unlocks when it clears.</string>
+    <string name="paywall_failed">The purchase did not go through. Nothing was charged; try again.</string>
+    <string name="paywall_cancelled">Purchase cancelled.</string>
+    <string name="paywall_offline">The store is not reachable. Check your connection and try again.</string>
+    <string name="paywall_nothing">No Pro purchase found on this account.</string>
+    <string name="paywall_unavailable">Pro is not available yet.</string>
+    <string name="paywall_test_heading">Test store (debug build only)</string>
+    <string name="paywall_test_unlock">Test: unlock</string>
+    <string name="paywall_test_pending">Test: pending payment</string>
+    <string name="paywall_test_fail">Test: failed payment</string>
+    <string name="paywall_test_refund">Test: refund</string>
+    <string name="detail_preset_saved">Preset saved. Find it on Home and in Favourites.</string>
+    <string name="detail_preset_default_name">My %1$s</string>
+    <string name="detail_preset_name_title">Name this preset</string>
+    <string name="detail_preset_name_label">Name</string>
+    <string name="detail_preset_name_save">Save</string>
 </resources>

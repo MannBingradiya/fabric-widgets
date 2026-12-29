@@ -43,6 +43,7 @@ import timber.log.Timber
 fun SettingsRoute(
     onLicences: () -> Unit,
     modifier: Modifier = Modifier,
+    onPro: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val settings by viewModel.settings.collectAsState()
@@ -83,6 +84,7 @@ fun SettingsRoute(
             city = viewModel::setDefaultCity,
             clearCache = viewModel::clearCache,
             licences = onLicences,
+            pro = onPro,
             location = { on ->
                 when {
                     !on -> viewModel.stopDeviceLocation()
@@ -109,7 +111,9 @@ data class SettingsActions(
     val licences: () -> Unit,
     /** "Use my location" switched on or off. */
     val location: (Boolean) -> Unit = {},
-    val openSettings: () -> Unit = {}
+    val openSettings: () -> Unit = {},
+    /** Opens the Paywall (#160). */
+    val pro: () -> Unit = {}
 )
 
 /** Settings (04 §2), laid out after the prototype's Settings sheet. Stateless. */
@@ -132,6 +136,9 @@ fun SettingsScreen(
         ThemeSection(settings, actions)
         WeatherSection(settings, notice, actions)
         LocationSection(place, access, notice, actions)
+
+        Section(stringResource(R.string.settings_pro))
+        TextButton(onClick = actions.pro) { Text(stringResource(R.string.settings_pro_open)) }
 
         Section(stringResource(R.string.settings_data))
         OutlinedButton(onClick = actions.clearCache) {

@@ -51,4 +51,12 @@ class RoomLibraryRepositoryTest {
         library.deletePreset(old)
         assertTrue(library.presets.first().isEmpty())
     }
+
+    @Test
+    fun savePresetStoresTheLookWithTheTime(): Unit = runBlocking {
+        now = 5
+        val json = """{"preset":"pearl"}"""
+        val id = library.savePreset("My Pearl", "LINEN", json)
+        assertEquals(SavedPreset(id, "My Pearl", "LINEN", json, 5), library.preset(id))
+    }
 }
