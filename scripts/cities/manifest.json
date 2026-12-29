@@ -1,0 +1,13 @@
+{
+  "source": "https://download.geonames.org/export/dump/",
+  "licence": "CC BY 4.0",
+  "inputs": {
+    "cities15000.zip": "e832100583c2321047f546ffdc76e83e113e83a4206ed490cd904a2082bc7af5",
+    "admin1CodesASCII.txt": "f8f097f17c62ce2d751a235be3cae5ca5d099c5794d8eab3afb0385f08f05813"
+  },
+  "output": {
+    "rows": 34319,
+    "bytes": 777211,
+    "sha256": "785e2a8fd8bfb82d69448d2261fc260eb0c711d4e444c05685ca6bf69eacc0ba"
+  }
+}

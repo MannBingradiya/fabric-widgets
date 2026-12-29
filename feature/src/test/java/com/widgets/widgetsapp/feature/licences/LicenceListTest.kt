@@ -37,6 +37,14 @@ class LicenceListTest {
     }
 
     @Test
+    fun theBundledCityListIsCreditedAndInTheLedger() {
+        assertTrue(LicenceList.DATA.any { "GeoNames" in it.name && it.licence == "CC BY 4.0" })
+        val ledger = File("../docs/licences/LICENCE_LEDGER.md").readText()
+        assertTrue(ledger.contains("`core-data/src/main/assets/cities/cities.tsv.gzip`"))
+        assertTrue(File("../core-data/src/main/assets/cities/cities.tsv.gzip").isFile)
+    }
+
+    @Test
     fun everyEntryNamesAuthorAndLicence() {
         val all = LicenceList.ASSETS + LicenceList.FONTS + LicenceList.LIBRARIES + LicenceList.DATA
         all.forEach {
