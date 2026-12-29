@@ -55,7 +55,7 @@ Robolectric 4.18.1 on the JVM, Android SDK 36, in-memory database:
 JaCoCo needs `isIncludeNoLocationClasses = true` on the test task to count Robolectric tests (set in `core-data/build.gradle.kts`).
 
 ## Known limits
-- realme RMX3997 (Android 16): the platform `Geocoder` fails every city lookup with a system `NullPointerException` (`OplusGeocodeRequester`), with Location off (#153) and on (#154). Since #156 the bundled city list finds the place instead. Names in other languages (GeoNames `alternatenames`) are not in the list, and places under 15,000 people are missing.
+- realme RMX3997 (Android 16): the platform `Geocoder` fails every city lookup with a system `NullPointerException` (`OplusGeocodeRequester`), with Location off (#153) and on (#154). Since #156 the bundled city list finds the place instead. realme check (#156): saving "Surat" logged the phone geocoder failure, then `city list: match` 40 ms later and `weather city saved: SAVED`; the city place was stored and the next weather run had a place. Names in other languages (GeoNames `alternatenames`) are not in the list, and places under 15,000 people are missing.
 - Migration tests (`MigrationTestHelper`) start with the first schema change (v2).
 - DataStore preferences (DATABASE_DESIGN §3.6): only the U1a app settings are built (`settings/`, #122); other preferences come with their features.
 - On a Windows PC, Robolectric's first download of `android-all-instrumented` failed once; the jar was fetched from Maven Central by hand, checked against its SHA-1 and SHA-512, and placed in `~/.m2/repository/org/robolectric/`.
