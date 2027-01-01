@@ -1,6 +1,6 @@
 ---
 name: feature-feature
-description: How the app screens in :feature and the design tokens in :core-design work (AppShell bottom navigation, Settings with its DataStore settings in :core-data, Licences list, SettingsTheme and the four Linen/Denim token sets). Home, Explore and Favourites on the widget registry and the user's library (favourites, saved presets). Detail/Customise with its −/+ steppers and live preview. Use when adding or changing an app screen, a tab or route, a setting, a licence notice or a theme colour, or when a feature, core-design, settings or library test fails.
+description: How the app screens in :feature and the design tokens in :core-design work (AppShell bottom bar or side rail, Settings with its DataStore settings in :core-data, Licences list, SettingsTheme and the four Linen/Denim token sets). Home, Explore and Favourites on the widget registry and the user's library (favourites, saved presets). Detail/Customise with its −/+ steppers and live preview. Use when adding or changing an app screen, a tab or route, a setting, a licence notice or a theme colour, or when a feature, core-design, settings or library test fails.
 ---
 
 # feature (app screens) and core-design (tokens)
@@ -24,6 +24,7 @@ Source of truth: `docs/features/feature.md`. Read it before changing anything he
 - New texture, font or library: add the ledger row and a `LicenceList` entry in the same PR.
 - New fabric control: add a `FabricKnob` with a step and the stored range (never a slider), a label, and a `CustomiseState` test at both limits.
 - Pro gates and the Paywall: skill `feature-billing`. Detail opens the Paywall through `onPaywall`; Settings through `onPro`.
+- Large screens (T1c): `AppShell` picks the bottom bar or the side rail from the window width (`navStyle`, 600 dp) and caps content at 640 dp (`readableWidth()`); screens never see a wider window. New screens get the `SPLIT_SCREEN` and `WIDE_SHORT` accessibility tests.
 - Screens are stateless (`SettingsScreen(settings, notice, actions)`); the route connects the ViewModel. Test screens with `createAndroidComposeRule<ComponentActivity>()` on Robolectric, without Hilt.
 
 ## Rules

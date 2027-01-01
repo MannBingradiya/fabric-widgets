@@ -252,6 +252,9 @@ The full check, on a debug build with `metno.contact` set (a public website cont
 - `WidgetsModuleTest`: renderer creation, the Glance refresher and provider lookup; the entry point needs the Hilt application unless a test overrides it.
 - Glance UI (`ui/`) is excluded from coverage (approved rule `*/ui/*`); it is checked on a device.
 
+## Device check (widget bitmap size, T1c, #164, realme RMX3997, Android 16)
+The launcher may refuse an update whose bitmaps pass 1.5 times the screen's pixels ("exceeds maximum bitmap memory usage"). An analog clock resized to the realme's largest size (312×534 dp: a 666k-pixel cloth and a 836k-pixel dial and hands, composed for all 11 launcher sizes) showed normally (user-confirmed) and the log had no such error, so no bitmap budget was added. Check again on the Samsung and Pixel launchers and on a tablet.
+
 ## Known limits
 - Bake time (PLAN_02 exit 4, met by user decision, #111): the engine bakes a 4x2 in 42.6 ms, but a 4x5 takes 157 ms, and bakes in the widget process ran 3–5 times slower while the launcher was in front (460×528: 282.5 ms). The placeholder shows first. Follow-up #110 (v0.9).
 - Removing all 8 widgets one by one on the realme ran `WidgetLifecycleWorker` with SUCCESS for each, then `ACTION_APPWIDGET_DISABLED` after the last.
