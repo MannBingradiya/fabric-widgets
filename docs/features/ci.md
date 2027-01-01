@@ -103,6 +103,7 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 - The push run on `main` costs one full CI run (6–8 min) per merge. It re-checks the merged result; a red run there needs a new issue.
 - Release signing is local only. CI has no signing secrets until `release.yml` is built. The upload keystore is not created yet (R1b); the R1a release smoke test used the release APK signed with the debug key (same key as the debug build, so it installs over it).
 - CI keeps the R8 mapping file (artifact `r8-mapping-<sha>`, 30 days) only for push runs on `main`.
+- CI builds the AAB with `-x checkMetnoContact`: it has no MET contact and its AAB is never shipped. Local and release bundles still stop without `metno.contact` (#150).
 - Promotion PRs must be merged with a merge commit; GitHub Free cannot enforce it. #28 (`main → dev`) was squashed by mistake, which made the next promotion conflict. Repaired with a merge commit in #36, after `main` was briefly reset to the files of `dev` (#35).
 - `CI Gate` is green on a draft PR, because the heavy jobs are skipped. GitHub cannot merge a draft, and "merge #N" is asked only after the PR is ready and the full CI is green.
 - `dev → prod` does not build. Release safety relies on the `main → dev` run on the same code; `release.yml` is not built yet.

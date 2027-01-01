@@ -121,7 +121,9 @@ jobs:
           retention-days: 3 # zipped about 11 MB per run; short to stay inside the quota
           if-no-files-found: error
       - name: Release build, APK and AAB (unsigned, R8 on)
-        run: ./gradlew assembleRelease bundleRelease
+        # CI has no metno.contact and its AAB is never shipped, so only here the guard that stops
+        # a bundle without the MET contact (#150) is skipped.
+        run: ./gradlew assembleRelease bundleRelease -x checkMetnoContact
       - name: Release checks (16 KB native alignment, secret scan)
         run: |
           python scripts/native_align_check.py app/build/outputs/apk/release/app-release-unsigned.apk
