@@ -258,7 +258,7 @@ The launcher may refuse an update whose bitmaps pass 1.5 times the screen's pixe
 
 ## Device check (backup and restore, T1, #168, realme RMX3997, Android 16)
 - The launcher-side id remap needs a new-phone restore (Android sends `onRestored` only when a launcher restores its home screen); it cannot be triggered on one phone, so it is covered by `RestoreFlowTest` only.
-- App-data restore: the user ran "Back up now" (our package was listed with a fresh backup time), then the app was uninstalled and reinstalled with `adb install`. Android did not restore: `restoreAtInstall ... restoreSet=0`, "Finishing install immediately" (restore at install needs a Play install). A manual `bmgr restore` was offered and skipped by the user decision; recheck with the closed-test Play install (R1b).
+- App-data restore: the user ran "Back up now" (our package was listed with a fresh backup time), then the app was uninstalled and reinstalled with `adb install`. Android did not restore: `restoreAtInstall ... restoreSet=0`, "Finishing install immediately" (restore at install needs a Play install). A manual `bmgr restore <token> com.widgets.widgetsapp` then ran but restored nothing: the Google transport logged "Skipping app with no doc url or kv pairs", so "Back up now" had not uploaded the app's data (a debug build installed with adb). Recheck with the closed-test Play install (R1b; user decision).
 
 ## Known limits
 - Bake time (PLAN_02 exit 4, met by user decision, #111): the engine bakes a 4x2 in 42.6 ms, but a 4x5 takes 157 ms, and bakes in the widget process ran 3–5 times slower while the launcher was in front (460×528: 282.5 ms). The placeholder shows first. Follow-up #110 (v0.9).
