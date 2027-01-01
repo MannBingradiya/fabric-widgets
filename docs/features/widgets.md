@@ -246,6 +246,7 @@ The full check, on a debug build with `metno.contact` set (a public website cont
   - delete removes rows, files inside the app folders and cached bakes;
   - delete keeps files outside the app folders, and `../` paths;
   - restore remaps ids and orphans widgets the launcher lost.
+  - `RestoreFlowTest` (T1, #168), end to end through `WidgetLifecycleWorker` with widgets bound in Robolectric's launcher: after `onRestored` with overlapping ids each widget is claimed under its new id with its own `FabricChoice` and texture key; a widget the launcher did not bring back is orphaned; a widget drawn before the remap shows the set-up note until the redraw; app data restored without its widgets (a reinstall) is orphaned by the daily maintenance.
 - `WidgetLifecycleWorkerTest`:
   - the worker's job (`handle`) for restore, delete and no action;
   - the receiver queues work through a real WorkManager. Robolectric has no job scheduler, so `doWork` itself is not run; no `work-testing` dependency is used.
@@ -254,6 +255,10 @@ The full check, on a debug build with `metno.contact` set (a public website cont
 
 ## Device check (widget bitmap size, T1c, #164, realme RMX3997, Android 16)
 The launcher may refuse an update whose bitmaps pass 1.5 times the screen's pixels ("exceeds maximum bitmap memory usage"). An analog clock resized to the realme's largest size (312×534 dp: a 666k-pixel cloth and a 836k-pixel dial and hands, composed for all 11 launcher sizes) showed normally (user-confirmed) and the log had no such error, so no bitmap budget was added. Check again on the Samsung and Pixel launchers and on a tablet.
+
+## Device check (backup and restore, T1, #168, realme RMX3997, Android 16)
+- The launcher-side id remap needs a new-phone restore (Android sends `onRestored` only when a launcher restores its home screen); it cannot be triggered on one phone, so it is covered by `RestoreFlowTest` only.
+- App-data restore: the user ran "Back up now" (our package was listed with a fresh backup time), then the app was uninstalled and reinstalled with `adb install`. Android did not restore: `restoreAtInstall ... restoreSet=0`, "Finishing install immediately" (restore at install needs a Play install). A manual `bmgr restore <token> com.widgets.widgetsapp` then ran but restored nothing: the Google transport logged "Skipping app with no doc url or kv pairs", so "Back up now" had not uploaded the app's data (a debug build installed with adb). Recheck with the closed-test Play install (R1b; user decision).
 
 ## Known limits
 - Bake time (PLAN_02 exit 4, met by user decision, #111): the engine bakes a 4x2 in 42.6 ms, but a 4x5 takes 157 ms, and bakes in the widget process ran 3–5 times slower while the launcher was in front (460×528: 282.5 ms). The placeholder shows first. Follow-up #110 (v0.9).
