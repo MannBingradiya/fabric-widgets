@@ -72,6 +72,7 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 - No app permission changes.
 
 ## Tests
+- `scripts/test_apk_secret_scan.py` (4 tests, #162): a clean archive passes and namespace URLs are ignored; each secret pattern fails and is masked; plain HTTP is a warning only; usage. Run the scan itself on a built APK or AAB before sharing it: `python scripts/apk_secret_scan.py app/build/outputs/apk/release/app-release-unsigned.apk` (not in CI: CI does not keep the APK).
 - `scripts/test_coverage_verify.py` (9 tests): missing report, skipped module, pass at the minimum, line and branch under the minimum, exclusions, `--print-tasks`, excluded module skipped, excluded module left out of `--print-tasks`.
 - `scripts/test_docs_sync.py` (7 tests): what counts as code, what counts as docs, test-only changes, empty diff, comment text, exit code 0.
 - `scripts/test_ci_scope.py` (10 tests): manual run, draft, `dev → prod` skip, `main → dev` and `hotfix/*` heavy, empty diff, docs-only paths, build-relevant paths, mixed change, output lines.
