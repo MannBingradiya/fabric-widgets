@@ -51,6 +51,13 @@ class AppPickerTest {
         assertEquals(listOf(notes), picked)
     }
 
+    @Test
+    fun appRowsAreLabelledAndLargeEnoughAtLargeText() {
+        rule.setContent { FontScale(LARGE_FONT) { AppPickerList(onPick = {}, apps = apps) } }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTextCount("Notes") > 0 }
+        assertEquals(2, rule.assertAccessible(rule.density.density))
+    }
+
     private fun AndroidComposeTestRule<*, *>.onAllNodesWithTextCount(text: String) =
         onAllNodes(hasText(text)).fetchSemanticsNodes().size
 }

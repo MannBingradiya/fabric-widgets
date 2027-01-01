@@ -13,8 +13,11 @@ import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.core.fabric.color.Material
 import com.widgets.widgetsapp.feature.common.CLOCK
 import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
+import com.widgets.widgetsapp.feature.common.FontScale
+import com.widgets.widgetsapp.feature.common.LARGE_FONT
 import com.widgets.widgetsapp.feature.common.SHORTCUT
 import com.widgets.widgetsapp.feature.common.WEATHER
+import com.widgets.widgetsapp.feature.common.assertAccessible
 import com.widgets.widgetsapp.feature.common.registryOf
 import com.widgets.widgetsapp.feature.common.testUnlock
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
@@ -49,9 +52,11 @@ class DetailScreenTest {
 
     private val viewModel = viewModel()
 
-    private fun show(vm: DetailViewModel = viewModel) = rule.setContent {
-        SettingsTheme(AppSettings()) {
-            DetailRoute(onBack = { backs++ }, onPaywall = { paywalls++ }, viewModel = vm)
+    private fun show(vm: DetailViewModel = viewModel, scale: Float = 1f) = rule.setContent {
+        FontScale(scale) {
+            SettingsTheme(AppSettings()) {
+                DetailRoute(onBack = { backs++ }, onPaywall = { paywalls++ }, viewModel = vm)
+            }
         }
     }
 
@@ -160,5 +165,17 @@ class DetailScreenTest {
         rule.onNodeWithText("Choose an app").assertDoesNotExist()
         rule.onNodeWithText("Add to home screen").performScrollTo().performClick()
         rule.onNodeWithText("Choose an app first.").performScrollTo().assertExists()
+    }
+
+    @Test
+    fun itemsHaveLabelsAndLargeTouchTargets() {
+        show(scale = 1f)
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    fun itemsStayAccessibleWithLargeText() {
+        show(scale = LARGE_FONT)
+        rule.assertAccessible(rule.density.density)
     }
 }

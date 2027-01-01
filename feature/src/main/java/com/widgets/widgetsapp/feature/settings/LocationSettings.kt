@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
@@ -22,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.widgets.widgetsapp.core.data.weather.WeatherPlaceState
 import com.widgets.widgetsapp.feature.R
 import timber.log.Timber
@@ -77,13 +79,16 @@ internal fun LocationSection(
     actions: SettingsActions
 ) {
     Label(stringResource(R.string.settings_location))
+    // The whole row is the switch, so TalkBack reads its label with the state (T1b, #162).
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier
+            .fillMaxWidth()
+            .toggleable(place.useDevice, role = Role.Switch, onValueChange = actions.location),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(stringResource(R.string.settings_location_use))
-        Switch(checked = place.useDevice, onCheckedChange = actions.location)
+        Switch(checked = place.useDevice, onCheckedChange = null)
     }
     val status = when {
         place.useDevice && place.deviceFound -> R.string.settings_location_on
