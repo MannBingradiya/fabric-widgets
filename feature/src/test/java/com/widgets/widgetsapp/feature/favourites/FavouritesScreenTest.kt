@@ -10,6 +10,8 @@ import com.widgets.widgetsapp.feature.common.CLOCK
 import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
 import com.widgets.widgetsapp.feature.common.FontScale
 import com.widgets.widgetsapp.feature.common.LARGE_FONT
+import com.widgets.widgetsapp.feature.common.SPLIT_SCREEN
+import com.widgets.widgetsapp.feature.common.WIDE_SHORT
 import com.widgets.widgetsapp.feature.common.assertAccessible
 import com.widgets.widgetsapp.feature.common.preset
 import com.widgets.widgetsapp.feature.common.registryOf
@@ -88,6 +90,20 @@ class FavouritesScreenTest {
     @Test
     fun itemsStayAccessibleWithLargeText() {
         show(LARGE_FONT)
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    @Config(qualifiers = SPLIT_SCREEN)
+    fun itemsFitASplitScreenWindow() {
+        show()
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    @Config(qualifiers = WIDE_SHORT)
+    fun itemsFitTheWidestShortWindow() {
+        show()
         rule.assertAccessible(rule.density.density)
     }
 }

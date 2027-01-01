@@ -20,6 +20,8 @@ import com.widgets.widgetsapp.core.fabric.color.FabricPresets
 import com.widgets.widgetsapp.feature.common.FontScale
 import com.widgets.widgetsapp.feature.common.LARGE_FONT
 import com.widgets.widgetsapp.feature.common.MemoryPrefs
+import com.widgets.widgetsapp.feature.common.SPLIT_SCREEN
+import com.widgets.widgetsapp.feature.common.WIDE_SHORT
 import com.widgets.widgetsapp.feature.common.assertAccessible
 import com.widgets.widgetsapp.feature.common.testUnlock
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
@@ -170,6 +172,20 @@ class PaywallTest {
     @Test
     fun itemsStayAccessibleWithLargeText() {
         show(scale = LARGE_FONT)
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    @Config(qualifiers = SPLIT_SCREEN)
+    fun itemsFitASplitScreenWindow() {
+        show()
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    @Config(qualifiers = WIDE_SHORT)
+    fun itemsFitTheWidestShortWindow() {
+        show()
         rule.assertAccessible(rule.density.density)
     }
 }
