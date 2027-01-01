@@ -30,7 +30,7 @@ import com.widgets.widgetsapp.widgets.pin.QuickPickOption
 @Composable
 fun QuickPickScreen(options: List<QuickPickOption>, onPick: (QuickPickOption) -> Unit) {
     Scaffold(modifier = Modifier.fillMaxSize()) { padding ->
-        Column(modifier = Modifier.padding(padding).padding(16.dp)) {
+        Column(modifier = Modifier.padding(padding).centredReadable().padding(16.dp)) {
             Text(
                 text = stringResource(R.string.quick_pick_title),
                 style = MaterialTheme.typography.titleLarge
