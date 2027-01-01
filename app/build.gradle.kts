@@ -7,6 +7,13 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Release version (R1a, #166): set in gradle.properties. versionCode = major * 10000 +
+// minor * 100 + patch, so 0.9.0 is 900 and 1.0.0 is 10000; raise it for every Play upload.
+fun versionPart(name: String): Int = providers.gradleProperty("version.$name").get().toInt()
+val versionMajor = versionPart("major")
+val versionMinor = versionPart("minor")
+val versionPatch = versionPart("patch")
+
 // Release signing placeholder (PLAN_01 F2). Values come from the git-ignored keystore.properties
 // (template: keystore.properties.example). Without that file the release build stays unsigned.
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -25,8 +32,8 @@ android {
         applicationId = "com.widgets.widgetsapp"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
+        versionName = "$versionMajor.$versionMinor.$versionPatch"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -48,8 +55,11 @@ android {
         }
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }
+            // R8 code and resource shrinking (R1a, #166). Keep rules: src/main/keepRules/*.keep.
+            // The mapping file (build/outputs/mapping/release/mapping.txt) goes to Play Console
+            // with each upload so crash stack traces can be read.
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
