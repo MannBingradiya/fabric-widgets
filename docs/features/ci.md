@@ -21,8 +21,9 @@ GitHub Free on a private repo cannot enforce rulesets, so the gates report but d
 
 ## Entry points
 - Workflows run on `pull_request` into `main`, `dev`, `prod`; `ci.yml` also on manual `workflow_dispatch`, when a draft PR is marked ready for review, and on `push` to `main` (each merge; full run, no APK upload, no diff-cover). `dev` and `prod` get no push runs.
-- Release signing: `app/build.gradle.kts` reads the git-ignored `keystore.properties` (template `keystore.properties.example`, steps in `CONTRIBUTING.md`). Without it, `assembleRelease` builds `app-release-unsigned.apk`, as in CI.
-- Gradle tasks: `detekt`, `ktlintCheck`, `ktlintFormat` (local only), `assembleDebug`, `testDebugUnitTest`, `:<module>:createDebugUnitTestCoverageReport`, `lintDebug`, `assembleRelease`.
+- Release signing: `app/build.gradle.kts` reads the git-ignored `keystore.properties` (template `keystore.properties.example`, steps in `CONTRIBUTING.md`). Without it, `assembleRelease` builds `app-release-unsigned.apk` and `bundleRelease` an unsigned `app-release.aab`, as in CI.
+- Release build (R1a, #166): version from `gradle.properties` (`version.major/minor/patch`; `versionName` `0.9.0`, `versionCode` = major×10000 + minor×100 + patch = 900; raise it for every Play upload). R8 code and resource shrinking on (AGP 9.3 `optimization { enable = true }`; app keep rules in `app/src/main/keepRules/*.keep`, none needed so far); release APK 34 MB to 8.5 MB, AAB 9.9 MB. The mapping file `app/build/outputs/mapping/release/mapping.txt` goes to Play Console with each upload.
+- Gradle tasks: `detekt`, `ktlintCheck`, `ktlintFormat` (local only), `assembleDebug`, `testDebugUnitTest`, `:<module>:createDebugUnitTestCoverageReport`, `lintDebug`, `assembleRelease`, `bundleRelease`.
 - Scripts: `python scripts/coverage_verify.py`, `python scripts/coverage_verify.py --print-tasks`, `git diff --name-only BASE...HEAD | python scripts/docs_sync.py`, `git diff --name-only BASE...HEAD | python scripts/ci_scope.py` (env `EVENT`, `DRAFT`, `HEAD_REF`, `BASE_REF`), `python -m unittest discover -s scripts`.
 
 ## Workflows
@@ -72,7 +73,8 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 - No app permission changes.
 
 ## Tests
-- `scripts/test_apk_secret_scan.py` (4 tests, #162): a clean archive passes and namespace URLs are ignored; each secret pattern fails and is masked; plain HTTP is a warning only; usage. Run the scan itself on a built APK or AAB before sharing it: `python scripts/apk_secret_scan.py app/build/outputs/apk/release/app-release-unsigned.apk` (not in CI: CI does not keep the APK).
+- `scripts/test_native_align_check.py` (7 tests, #166): ELF LOAD alignment read, non-ELF rejected, 16 KB libraries pass, a 4 KB library fails, 32-bit libraries skipped, an uncompressed library off a 16 KB zip boundary fails in an APK, exit codes. CI runs `scripts/native_align_check.py` on the release APK and AAB (today: `libandroidx.graphics.path.so` and `libdatastore_shared_counter.so`, both 16 KB aligned) and `apk_secret_scan.py` on the AAB.
+- `scripts/test_apk_secret_scan.py` (4 tests, #162): a clean archive passes and namespace URLs are ignored; each secret pattern fails and is masked; plain HTTP is a warning only; usage. Run the scan itself on a built APK or AAB before sharing it: `python scripts/apk_secret_scan.py app/build/outputs/apk/release/app-release-unsigned.apk` (CI scans the release AAB since #166).
 - `scripts/test_coverage_verify.py` (9 tests): missing report, skipped module, pass at the minimum, line and branch under the minimum, exclusions, `--print-tasks`, excluded module skipped, excluded module left out of `--print-tasks`.
 - `scripts/test_docs_sync.py` (7 tests): what counts as code, what counts as docs, test-only changes, empty diff, comment text, exit code 0.
 - `scripts/test_ci_scope.py` (10 tests): manual run, draft, `dev → prod` skip, `main → dev` and `hotfix/*` heavy, empty diff, docs-only paths, build-relevant paths, mixed change, output lines.
@@ -99,7 +101,8 @@ The APK is kept 3 days; after that, re-run the CI workflow to get a new one. It 
 - No Dependabot (removed in #26): dependency and action upgrades are done on purpose, each with its own issue. Its grouped PR #25 failed (capitalised title; Kotlin 2.5.0 breaks Hilt 2.61; Compose 1.13.1 needs compileSdk 37.1).
 - `dev` and `prod` have had `.githooks/` and the workflows since promotions #28 and #29; both step-8 gaps are closed (re-test in #43, see Tests).
 - The push run on `main` costs one full CI run (6–8 min) per merge. It re-checks the merged result; a red run there needs a new issue.
-- Release signing is local only. CI has no signing secrets until `release.yml` is built.
+- Release signing is local only. CI has no signing secrets until `release.yml` is built. The upload keystore is not created yet (R1b); the R1a release smoke test used the release APK signed with the debug key (same key as the debug build, so it installs over it).
+- CI keeps the R8 mapping file (artifact `r8-mapping-<sha>`, 30 days) only for push runs on `main`.
 - Promotion PRs must be merged with a merge commit; GitHub Free cannot enforce it. #28 (`main → dev`) was squashed by mistake, which made the next promotion conflict. Repaired with a merge commit in #36, after `main` was briefly reset to the files of `dev` (#35).
 - `CI Gate` is green on a draft PR, because the heavy jobs are skipped. GitHub cannot merge a draft, and "merge #N" is asked only after the PR is ready and the full CI is green.
 - `dev → prod` does not build. Release safety relies on the `main → dev` run on the same code; `release.yml` is not built yet.

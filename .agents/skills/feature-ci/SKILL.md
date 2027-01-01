@@ -9,7 +9,8 @@ Source of truth: `docs/features/ci.md`. Read it before changing anything here.
 
 ## Key files
 - `.github/workflows/ci.yml`: `Scope`, `Quality`, `Build and test`, `CI Gate`; runs on PRs into `main`/`dev`/`prod`, on push to `main` only, and manually
-- `app/build.gradle.kts` + `keystore.properties.example`: release signing from the git-ignored `keystore.properties`; unsigned without it (CI)
+- `app/build.gradle.kts` + `keystore.properties.example`: release signing from the git-ignored `keystore.properties`; unsigned without it (CI). Version from `gradle.properties` (`version.*`, code = major×10000 + minor×100 + patch); R8 on, keep rules in `app/src/main/keepRules/*.keep`
+- `scripts/native_align_check.py`: 64-bit native libraries aligned for 16 KB pages (release APK and AAB in CI)
 - `scripts/ci_scope.py` (+ `scripts/test_ci_scope.py`): skips the heavy jobs for draft PRs, docs-only changes and `dev → prod`
 - `.github/workflows/repo-rules.yml`: `PR rules`, `Secret scan`, `Docs sync (warning only)`, `Rules Gate`
 - `scripts/docs_sync.py` (+ `scripts/test_docs_sync.py`)

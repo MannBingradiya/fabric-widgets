@@ -47,7 +47,7 @@ Code that adds logging follows `POLICY_FILES.md` §11. When the logging code is 
 
 ## 7. Deferred until just before go-live (issue #46)
 Decided by the user: not built now, tracked in #46.
-1. Production destination for release-build `w`/`e` logs and crashes. Options: Firebase Crashlytics, Sentry, Play Console vitals only. A third-party service changes the Play Data safety form and the privacy policy and needs explicit approval (`POLICY_FILES.md` §10.5); its merged-manifest permissions must be checked against §7. PLAN_03 R1 lists crash reporting for the closed test, so decide by then at the latest **[Assumption]**.
+1. **Decided for the closed test (user, R1a #166): Play Console vitals only** (no crash SDK, no Data safety change). Revisit before v1.0. Production destination for release-build `w`/`e` logs and crashes. Options: Firebase Crashlytics, Sentry, Play Console vitals only. A third-party service changes the Play Data safety form and the privacy policy and needs explicit approval (`POLICY_FILES.md` §10.5); its merged-manifest permissions must be checked against §7. PLAN_03 R1 lists crash reporting for the closed test, so decide by then at the latest **[Assumption]**.
 2. On-device rolling log file in app-private storage, plus a "Share diagnostics" item in Settings (approved in principle; not yet in `04_SCREENS_AND_FLOWS.md`).
 3. R8 mapping upload for readable stack traces, if the chosen tool needs it.
 4. Backend (`fabric-backend`, Firebase, D5): structured logs without personal data (05 §6) through the `firebase-functions` logger to Cloud Logging; rules in that repo's `docs/logging.md`.

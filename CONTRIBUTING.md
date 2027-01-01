@@ -57,9 +57,10 @@ python scripts/coverage_verify.py
 Coverage targets live in `config/coverage.properties` (80% line, 70% branch, 90% new code). See `docs/features/ci.md`.
 
 ## Release signing (local)
+0. Create the upload keystore once, outside the repo, and back it up with its password off this PC (a lost upload key needs a Play support request): `keytool -genkeypair -v -keystore <home>/keys/fabric-widgets-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Fabric Widgets"`.
 1. Copy `keystore.properties.example` to `keystore.properties` (git-ignored) and fill in `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
 2. Keep the keystore outside the repo; `storeFile` may be an absolute path.
-3. `./gradlew assembleRelease` then produces a signed `app-release.apk`. Without `keystore.properties` the release build stays unsigned (`app-release-unsigned.apk`), which is what CI builds.
+3. `./gradlew assembleRelease bundleRelease` then produces a signed `app-release.apk` and `app-release.aab`. Without `keystore.properties` the release build stays unsigned (`app-release-unsigned.apk`), which is what CI builds.
 
 ## Never commit
 Keystores (`*.jks`, `*.keystore`), `keystore.properties`, `local.properties`, `.env*`, Play service-account JSON, API keys or tokens. CI runs gitleaks on every PR.
