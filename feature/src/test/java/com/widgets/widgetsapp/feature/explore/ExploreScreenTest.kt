@@ -10,6 +10,9 @@ import androidx.compose.ui.test.performTextInput
 import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.feature.common.CLOCK
 import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
+import com.widgets.widgetsapp.feature.common.FontScale
+import com.widgets.widgetsapp.feature.common.LARGE_FONT
+import com.widgets.widgetsapp.feature.common.assertAccessible
 import com.widgets.widgetsapp.feature.common.definition
 import com.widgets.widgetsapp.feature.common.registryOf
 import com.widgets.widgetsapp.feature.detail.FakeDetailBackend
@@ -32,7 +35,7 @@ class ExploreScreenTest {
     private val opened = mutableListOf<String>()
     private val library = FakeLibraryRepository()
 
-    private fun show() {
+    private fun show(scale: Float = 1f) {
         val viewModel = ExploreViewModel(
             registryOf(CLOCK, definition("bat-bat0", category = "battery")),
             library,
@@ -40,7 +43,11 @@ class ExploreScreenTest {
             FakeDetailBackend()
         ) { LocalTime.NOON }
         rule.setContent {
-            SettingsTheme(AppSettings()) { ExploreRoute({ opened += it }, viewModel = viewModel) }
+            FontScale(scale) {
+                SettingsTheme(AppSettings()) {
+                    ExploreRoute({ opened += it }, viewModel = viewModel)
+                }
+            }
         }
     }
 
@@ -70,5 +77,17 @@ class ExploreScreenTest {
         rule.onNodeWithText("bat-bat0").assertExists()
         rule.onNodeWithText("All").performClick()
         rule.onNodeWithText("Analog clock").assertExists()
+    }
+
+    @Test
+    fun itemsHaveLabelsAndLargeTouchTargets() {
+        show(1f)
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    fun itemsStayAccessibleWithLargeText() {
+        show(LARGE_FONT)
+        rule.assertAccessible(rule.density.density)
     }
 }

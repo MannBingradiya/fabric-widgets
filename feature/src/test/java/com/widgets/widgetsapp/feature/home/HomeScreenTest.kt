@@ -15,6 +15,9 @@ import com.widgets.widgetsapp.core.data.settings.AppearanceMode
 import com.widgets.widgetsapp.core.data.settings.ThemeMaterial
 import com.widgets.widgetsapp.feature.common.CLOCK
 import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
+import com.widgets.widgetsapp.feature.common.FontScale
+import com.widgets.widgetsapp.feature.common.LARGE_FONT
+import com.widgets.widgetsapp.feature.common.assertAccessible
 import com.widgets.widgetsapp.feature.common.preset
 import com.widgets.widgetsapp.feature.common.registryOf
 import com.widgets.widgetsapp.feature.detail.FakeDetailBackend
@@ -43,14 +46,18 @@ class HomeScreenTest {
     )
     private val library = FakeLibraryRepository()
 
-    private fun showRoute() {
+    private fun showRoute(scale: Float = 1f) {
         val viewModel = HomeViewModel(
             FakeSettingsRepository(),
             registryOf(CLOCK),
             library,
             FakeDetailBackend()
         ) { LocalTime.NOON }
-        rule.setContent { SettingsTheme(AppSettings()) { HomeRoute(nav, viewModel = viewModel) } }
+        rule.setContent {
+            FontScale(scale) {
+                SettingsTheme(AppSettings()) { HomeRoute(nav, viewModel = viewModel) }
+            }
+        }
     }
 
     /** Lazy rows off screen are not composed until the list scrolls to them. */
@@ -102,5 +109,17 @@ class HomeScreenTest {
         showContent(HomeContent(AppSettings(), listOf(CLOCK), null, emptySet(), emptyMap()))
         scrollTo(hasContentDescription("Loading"))
         rule.onNodeWithContentDescription("Loading").assertExists()
+    }
+
+    @Test
+    fun itemsHaveLabelsAndLargeTouchTargets() {
+        showRoute(1f)
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    fun itemsStayAccessibleWithLargeText() {
+        showRoute(LARGE_FONT)
+        rule.assertAccessible(rule.density.density)
     }
 }

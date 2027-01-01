@@ -14,6 +14,9 @@ import com.widgets.widgetsapp.core.data.settings.TemperatureUnit
 import com.widgets.widgetsapp.core.data.settings.ThemeMaterial
 import com.widgets.widgetsapp.core.fabric.engine.FabricEngine
 import com.widgets.widgetsapp.core.fabric.engine.FabricRenderer
+import com.widgets.widgetsapp.feature.common.FontScale
+import com.widgets.widgetsapp.feature.common.LARGE_FONT
+import com.widgets.widgetsapp.feature.common.assertAccessible
 import com.widgets.widgetsapp.feature.theme.SettingsTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -40,9 +43,11 @@ class SettingsRouteTest {
         places
     ) {}
 
-    private fun show() = rule.setContent {
-        SettingsTheme(AppSettings()) {
-            SettingsRoute(onLicences = {}, viewModel = viewModel)
+    private fun show(scale: Float = 1f) = rule.setContent {
+        FontScale(scale) {
+            SettingsTheme(AppSettings()) {
+                SettingsRoute(onLicences = {}, viewModel = viewModel)
+            }
         }
     }
 
@@ -121,5 +126,17 @@ class SettingsRouteTest {
             .assertExists()
         rule.onNodeWithText("Clear cached fabric images").performScrollTo().performClick()
         rule.onNodeWithText("Cached fabric images cleared").assertExists()
+    }
+
+    @Test
+    fun itemsHaveLabelsAndLargeTouchTargets() {
+        show(1f)
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    fun itemsStayAccessibleWithLargeText() {
+        show(LARGE_FONT)
+        rule.assertAccessible(rule.density.density)
     }
 }

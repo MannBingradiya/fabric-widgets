@@ -8,6 +8,9 @@ import androidx.compose.ui.test.performClick
 import com.widgets.widgetsapp.core.data.settings.AppSettings
 import com.widgets.widgetsapp.feature.common.CLOCK
 import com.widgets.widgetsapp.feature.common.FakeLibraryRepository
+import com.widgets.widgetsapp.feature.common.FontScale
+import com.widgets.widgetsapp.feature.common.LARGE_FONT
+import com.widgets.widgetsapp.feature.common.assertAccessible
 import com.widgets.widgetsapp.feature.common.preset
 import com.widgets.widgetsapp.feature.common.registryOf
 import com.widgets.widgetsapp.feature.detail.FakeDetailBackend
@@ -32,7 +35,7 @@ class FavouritesScreenTest {
     private val nav = ShellNav({ went += it }, { went += it }, {})
     private val library = FakeLibraryRepository()
 
-    private fun show() {
+    private fun show(scale: Float = 1f) {
         val viewModel = FavouritesViewModel(
             registryOf(CLOCK),
             library,
@@ -40,7 +43,9 @@ class FavouritesScreenTest {
             FakeDetailBackend()
         ) { LocalTime.NOON }
         rule.setContent {
-            SettingsTheme(AppSettings()) { FavouritesRoute(nav, viewModel = viewModel) }
+            FontScale(scale) {
+                SettingsTheme(AppSettings()) { FavouritesRoute(nav, viewModel = viewModel) }
+            }
         }
     }
 
@@ -72,5 +77,17 @@ class FavouritesScreenTest {
             }
         }
         rule.onNodeWithContentDescription("Loading").assertExists()
+    }
+
+    @Test
+    fun itemsHaveLabelsAndLargeTouchTargets() {
+        show(1f)
+        rule.assertAccessible(rule.density.density)
+    }
+
+    @Test
+    fun itemsStayAccessibleWithLargeText() {
+        show(LARGE_FONT)
+        rule.assertAccessible(rule.density.density)
     }
 }
